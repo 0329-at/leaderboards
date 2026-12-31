@@ -139,6 +139,7 @@ const bars = computed(() => {
   align-content: center;
   gap: .1rem;
   width: calc(100% + 1.5rem);
+  container-type: inline-size;
   min-height: 5.7rem;
   margin-top: .3rem;
   padding: .55rem .6rem .5rem;
@@ -148,7 +149,7 @@ const bars = computed(() => {
 
 .belt-card b {
   max-width: 100%;
-  font: italic 900 1.55rem/1 var(--shout);
+  font: italic 900 min(1.55rem, 14cqi)/1 var(--shout);
   text-transform: uppercase;
   overflow-wrap: anywhere;
   color: color-mix(in srgb, var(--c) 52%, #fff);
@@ -156,7 +157,8 @@ const bars = computed(() => {
 }
 
 .belt-card em {
-  font: 900 1.25rem/1.2 var(--shout);
+  font: 900 min(1.25rem, 10.5cqi)/1.2 var(--shout);
+  white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 

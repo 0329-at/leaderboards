@@ -165,7 +165,7 @@ export function hit(attacker: 0 | 1, script: string | null, power: number, roll:
   return { clips, ms: Math.max(act.ms, take.ms), lands: blows.map((ms) => ({ ms, on: attacker ? 0 : 1, clean: true })) }
 }
 
-/** Too close to call: both attack, both defend, nobody gets through. */
+/** A dead heat: both attack, both defend, nobody gets through. */
 export function clash(roll: Dice = Math.random): Scene {
   const first = roll() < 0.5 ? 0 : 1
   const go = pace(perform('dash|leap|slide|blink @strike @exit', roll), 0.9)

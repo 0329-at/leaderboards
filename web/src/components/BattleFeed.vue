@@ -58,15 +58,15 @@ watch(bout.log, async () => {
   <div class="feed">
     <h2>{{ t('tape.title') }}</h2>
     <div class="card">
-      <i class="spot" :class="{ on: fighting }" :style="spot" aria-hidden="true" />
+      <i class="spot" :class="[{ on: fighting }, bout.axis.value === null ? '' : won(bout.axis.value)]" :style="spot" aria-hidden="true" />
       <ol ref="tape" class="tape" :class="{ fighting }">
         <li
           v-for="({ id }, i) in data.axes" :key="id" :class="[won(i), { now: bout.axis.value === i, done: done(i), hot: hotAxis === i }]"
           :aria-current="bout.axis.value === i ? 'step' : undefined" @pointerenter="hotAxis = i" @pointerleave="hotAxis = null"
         >
-          <b :key="picks[0].id">{{ cell(0, i) }}</b>
+          <b :key="picks[0].id" :class="{ long: cell(0, i).length > 10 }">{{ cell(0, i) }}</b>
           <span>{{ t(`axis.${id}`) }}</span>
-          <b :key="`${picks[1].id}-2`">{{ cell(1, i) }}</b>
+          <b :key="`${picks[1].id}-2`" :class="{ long: cell(1, i).length > 10 }">{{ cell(1, i) }}</b>
           <u class="p1"><s :style="{ width: width(0, i) }" /></u><u class="p2"><s :style="{ width: width(1, i) }" /></u>
           <small :class="{ open: tag(i) }"><i>{{ tag(i) || '&nbsp;' }}</i></small>
         </li>
@@ -125,6 +125,12 @@ watch(bout.log, async () => {
 .tape b {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+/* Two numbers in the room of one. */
+.tape .long {
+  font-size: .66rem;
+  letter-spacing: -.01em;
 }
 
 .tape span {
@@ -216,7 +222,7 @@ watch(bout.log, async () => {
 
 @media (max-width:54rem) {
   .feed {
-    grid-row: 5;
+    grid-row: 4;
     margin-top: .9rem;
   }
 }
@@ -361,6 +367,26 @@ watch(bout.log, async () => {
   right: 0;
   background: var(--two);
   box-shadow: 0 0 .6rem var(--two);
+}
+
+/* On the row being fought the arrow says who took it. The notch comes when the light moves on. */
+.tape .now::before,
+.tape .now::after,
+.spot.won1::after,
+.spot.won2::before {
+  display: none;
+}
+
+.spot.won1::before {
+  border-width: .7rem;
+  top: calc(50% - .7rem);
+  border-left-color: color-mix(in srgb, var(--one) 55%, #fff);
+}
+
+.spot.won2::after {
+  border-width: .7rem;
+  top: calc(50% - .7rem);
+  border-right-color: color-mix(in srgb, var(--two) 55%, #fff);
 }
 
 @media (prefers-reduced-motion:no-preference) {

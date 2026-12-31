@@ -50,11 +50,11 @@ async function work() {
     const x = pair ? Math.max(wide * 0.86, w * 0.25) : -w * 2
     it.mood(1)
     pair?.forEach((f, n) => it.dress(n as 0 | 1, f, f.color))
-    it.size(w, h, [{ x, floor: h * 0.9, width: wide }, { x: w - x, floor: h * 0.9, width: wide }], 0)
+    it.size(w, h, [{ x, floor: h * 0.9, width: wide }, { x: w - x, floor: h * 0.9, width: wide }], 0, null)
     const shots: HTMLCanvasElement[] = []
     for (const poses of job.poses) {
       if (pair) poses.forEach((p, n) => it.pose(n as 0 | 1, p, w - x * 2 - wide * 0.72))
-      else it.size(w, h, [{ x, floor: h * 0.9, width: wide }, { x: w - x, floor: h * 0.9, width: wide }], 0)
+      else it.size(w, h, [{ x, floor: h * 0.9, width: wide }, { x: w - x, floor: h * 0.9, width: wide }], 0, null)
       // The ring draws in this frame, before we get our turn in it.
       await frame()
       const shot = document.createElement('canvas')

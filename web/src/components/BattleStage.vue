@@ -11,6 +11,7 @@ import FighterHud from './FighterHud.vue'
 import RadarChart from './RadarChart.vue'
 import { t } from '../lib/words'
 import SceneArt from './SceneArt.vue'
+import SelectPanel from './SelectPanel.vue'
 import SkillTag from './SkillTag.vue'
 import SpecialBanner from './SpecialBanner.vue'
 import SpeechBubble from './SpeechBubble.vue'
@@ -18,7 +19,7 @@ import StageFighter from './StageFighter.vue'
 
 const props = defineProps<{ stage: number }>()
 const arena = useArena()
-const { picks, corner, entrances, walks, enter, bout, play } = arena
+const { picks, corner, picking, select, entrances, walks, enter, bout, play } = arena
 const CORNERS: Corner[] = [0, 1]
 const cam = ref<HTMLElement>()
 const canvas = ref<HTMLCanvasElement>()
@@ -26,7 +27,7 @@ const solid = ref<HTMLCanvasElement>()
 const speech = useSpeech(arena)
 const { lines, poke } = speech
 const ring = useRing(arena, speech, () => props.stage, cam, solid)
-const { deep } = ring
+const { deep, behind } = ring
 const { reach } = useCamera(arena, cam, canvas, ring)
 const bodies = CORNERS.map(ring.pose)
 const special = computed(() => {
@@ -46,25 +47,26 @@ onMounted(() => CORNERS.forEach(enter))
 </script>
 
 <template>
-  <div class="stage" :class="{ dark: special, busy: bout.status.value === 'running', deep, playing }">
+  <div class="stage" :class="{ dark: special, busy: bout.status.value === 'running', deep, playing, behind, picking }">
     <div ref="cam" class="cam">
       <Transition name="curtain"><SceneArt :key="stage" :stage="stage" /></Transition>
       <canvas ref="solid" class="solid" aria-hidden="true" />
       <div class="hud"><FighterHud v-for="n in CORNERS" :key="n" :corner="n" /></div>
       <p v-if="playing" class="count" :class="{ gone: play.status.value === 'done' }"><b :aria-label="t('play.clock')" :class="{ late: play.clock.value <= 10 }">{{ play.clock.value }}</b><small>{{ t(`play.level.${play.level.value}` as 'play.level.0') }}</small></p>
       <p v-else class="call" role="status"><b :key="bout.call.value.head">{{ bout.call.value.head }}</b> <small :key="bout.call.value.line">{{ bout.call.value.line }}</small></p>
-      <!-- Clicking a fighter picks for that corner. The radio buttons do the same for keyboards. -->
+      <!-- Clicking a fighter swaps that one. The button below does the same for keyboards. -->
       <StageFighter
         v-for="n in CORNERS" :key="n" :corner="n" :fighter="picks[n]" :entrance="entrances[n]" :walk="walks[n]" :reach="reach" :body="bodies[n]"
         :clip="bout.scene.value?.clips[n]" :pose="bout.pose(n)" :drive="playing ? drives[n] : null" :look="bout.pose(n) ? bout.styles[bout.pose(n)!] : ''"
-        @click="playing || (corner = n)" @pointerenter="poke(n)"
+        @click="playing || select(n, false)" @pointerenter="picking || (corner = n); poke(n)"
       >
         <b v-if="play.status.value === 'ready' && play.me.value === n" class="here">{{ t('play.you') }}</b>
         <!-- A new key per round restarts it when the same fighter swings twice. -->
         <strong v-if="ouch(n)" :key="`m${bout.played.value}`" class="pop" :class="{ small: !swing(other(n))?.big }">{{ ouch(n) }}</strong>
       </StageFighter>
       <SpeechBubble v-for="n in CORNERS" :key="`s${n}`" :corner="n" :line="lines[n]" />
-      <RadarChart v-if="!playing" :fighters="picks" :now="bout.axis.value" />
+      <RadarChart v-if="!playing" :fighters="picks" :now="bout.axis.value" @paint="ring.chart" />
+      <Transition name="select"><SelectPanel v-if="picking" /></Transition>
       <canvas ref="canvas" class="sparks" aria-hidden="true" />
     </div>
     <template v-for="n in CORNERS" :key="`t${n}`"><SkillTag v-if="swing(n)?.special" :key="bout.played.value" :corner="n" :special="swing(n)!.special!" :big="!swing(n)!.scored || swing(n)!.big" /></template>
@@ -137,7 +139,7 @@ onMounted(() => CORNERS.forEach(enter))
 }
 
 .call {
-  grid-column: 1/-1;
+  grid-area: 2/1/auto/-1;
   justify-self: center;
   margin: .5rem 0 0;
   padding: .4rem .9rem .45rem;
@@ -182,7 +184,7 @@ onMounted(() => CORNERS.forEach(enter))
 }
 
 .count {
-  grid-column: 1/-1;
+  grid-area: 2/1/auto/-1;
   justify-self: center;
   margin: .3rem 0 0;
   text-align: center;
@@ -220,11 +222,23 @@ onMounted(() => CORNERS.forEach(enter))
   clip-path: polygon(0 0, 100% 0, 100% 68%, 62% 68%, 50% 100%, 38% 68%, 0 68%);
 }
 
+/* Between the fighters. On a phone, under them. */
+.stage .radar {
+  grid-area: 3/2;
+}
+
 /* The chart steps back while people fight in front of it. */
 .busy .radar {
   scale: .66;
   translate: 0 -14%;
   opacity: .85;
+}
+
+/* In 3D it goes up behind them instead. This one stays where it was, unseen, for the pointer and for screen readers. */
+.behind .radar {
+  scale: none;
+  translate: none;
+  opacity: 0;
 }
 
 .splash {
@@ -276,9 +290,16 @@ onMounted(() => CORNERS.forEach(enter))
     min-width: 0;
   }
 
-  .busy .radar {
+  .stage .radar {
+    grid-area: 4/1/5/-1;
+    max-height: 15rem;
+  }
+
+  .busy .radar,
+  .behind .radar {
     scale: none;
     translate: none;
+    opacity: 1;
   }
 }
 

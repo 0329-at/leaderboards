@@ -1,5 +1,6 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { Ref } from 'vue'
+import type { RadarPicture } from '../lib/radar'
 import { loadKit } from '../lib/ring'
 import { calm } from '../lib/storage'
 import type { Corner } from '../lib/types'
@@ -17,6 +18,7 @@ export function useRing(arena: Arena, { lines, balloons }: ReturnType<typeof use
   const deep = ref(false)
   let ring: Ring | null = null
   let gone = false
+  let picture: RadarPicture | null = null
   const watcher = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => fit())
 
   function fit() {
@@ -27,8 +29,17 @@ export function useRing(arena: Arena, { lines, balloons }: ReturnType<typeof use
       return { x: f.offsetLeft + f.offsetWidth / 2, floor: f.offsetTop + f.offsetHeight, width: f.offsetWidth }
     })
     const hud = room.querySelector<HTMLElement>('.hud')
-    ring.size(room.offsetWidth, room.offsetHeight, spots as [Spot, Spot], hud ? hud.offsetTop + hud.offsetHeight : 0)
+    const chart = room.querySelector('.radar')?.getBoundingClientRect()
+    const all = room.getBoundingClientRect()
+    // The camera may be shaking or leaning in, so measure against the room itself.
+    const zoom = room.offsetWidth / all.width
+    // On a phone the chart has a row of its own under the fighters, so there is nothing to put behind them.
+    const under = chart && (chart.y - all.y) * zoom >= Math.min(...spots.map((s) => s.floor)) - 1
+    const box = chart && !under ? { x: (chart.x + chart.width / 2 - all.x) * zoom, y: (chart.y + chart.height / 2 - all.y) * zoom, width: chart.width * zoom, height: chart.height * zoom } : null
+    ring.size(room.offsetWidth, room.offsetHeight, spots as [Spot, Spot], hud ? hud.offsetTop + hud.offsetHeight : 0, box)
   }
+  /** From the first bell until somebody picks again, the chart stands behind the fighters. */
+  const behind = computed(() => deep.value && bout.status.value !== 'idle' && play.status.value === 'off')
   const mood = computed(() => (play.status.value === 'done' ? 1 : play.status.value !== 'off' ? 0.75 : bout.status.value === 'running' ? 0.75 : bout.status.value === 'done' ? 1 : 0))
   const point = (e: PointerEvent) => {
     const box = cam.value?.getBoundingClientRect()
@@ -50,6 +61,7 @@ export function useRing(arena: Arena, { lines, balloons }: ReturnType<typeof use
     })
     ring.pick(corner.value)
     ring.mood(mood.value)
+    if (picture) ring.chart(picture)
     fit()
     watcher?.observe(cam.value!)
     window.addEventListener('pointermove', point, { passive: true })
@@ -63,14 +75,18 @@ export function useRing(arena: Arena, { lines, balloons }: ReturnType<typeof use
     ring = null
   })
   for (const n of CORNERS) watch(() => [picks[n].id, colors.value[n]] as const, () => ring?.dress(n, picks[n], colors.value[n]))
+  for (const n of CORNERS) watch(() => bout.pose(n) === 'ko' && bout.styles.ko === 'flag', (yes) => ring?.surrender(n, yes))
   for (const n of CORNERS) watch(() => lines[n], (line) => ring?.say(n, line, balloons[n]))
   watch(stage, (n) => ring?.scene(n))
   watch(corner, (n) => ring?.pick(n))
+  watch(behind, (up) => ring?.board(up))
   watch(mood, (m) => ring?.mood(m))
   watch(() => bout.outcome.value, (o) => ring?.result(o?.winner ?? null), { flush: 'post' })
 
   return {
     deep,
+    behind,
+    chart: (p: RadarPicture) => { picture = p; ring?.chart(p) },
     pose: (n: Corner) => (p: Pose, distance: number) => ring?.pose(n, p, distance),
     hit: (h: Hit) => ring?.hit(h),
     result: (winner: Corner | null) => ring?.result(winner),

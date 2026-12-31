@@ -5,7 +5,7 @@ import BattleStage from '../components/BattleStage.vue'
 import BeltCard from '../components/BeltCard.vue'
 import BoutShelf from '../components/BoutShelf.vue'
 import ControlBar from '../components/ControlBar.vue'
-import FighterRoster from '../components/FighterRoster.vue'
+import RankPanel from '../components/RankPanel.vue'
 import StagePicker from '../components/StagePicker.vue'
 import { useArena } from '../composables/useArena'
 import { calm } from '../lib/storage'
@@ -14,7 +14,7 @@ import { t } from '../lib/words'
 
 defineProps<{ stage: number }>()
 defineEmits<{ stage: [n: number] }>()
-const { data, seat, enter, eager, bout, play } = useArena()
+const { data, seat, enter, eager, bout, play, cancel } = useArena()
 const show = ref<HTMLElement>()
 /** Long enough for both to walk on. */
 const WALK_MS = 1500
@@ -37,6 +37,7 @@ onMounted(() => {
 })
 onBeforeUnmount(() => {
   window.clearTimeout(timer)
+  cancel()
   play.quit()
   bout.reset()
 })
@@ -44,7 +45,7 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="game">
-    <FighterRoster />
+    <RankPanel />
     <div class="floor">
       <div class="marquee">
         <h1 tabindex="-1">{{ t('arena.title') }}</h1>

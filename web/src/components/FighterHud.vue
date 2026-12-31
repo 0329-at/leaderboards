@@ -32,6 +32,7 @@ const marks = computed(() => (bout.sparring.value ? [] : data.axes.map((axis, i)
         type="color" class="paint" :value="fighter.color" :aria-label="t('hud.color', { name: fighter.name })" :title="t('hud.recolor', { name: fighter.name })"
         @input="recolor(fighter, ($event.target as HTMLInputElement).value)"
       >
+      <SkinPicker v-if="!playing" :skins="team(data, fighter)" :on="fighter.id" :label="t('page.skins')" @pick="dress(corner, $event)" />
       <b v-if="playing && play.me.value === corner" class="you">{{ t('play.you') }}</b>
       <span v-if="playing" class="pips" aria-hidden="true"><i v-for="i in 2" :key="i" :class="{ won: play.wins[corner] >= i }" /></span>
       <button v-else-if="fighter.color !== fighter.own" type="button" class="unpaint" @click="recolor(fighter, fighter.own)">{{ t('hud.reset') }}</button>
@@ -44,7 +45,6 @@ const marks = computed(() => (bout.sparring.value ? [] : data.axes.map((axis, i)
     <ol v-if="marks.length && bout.status.value !== 'idle'" class="marks">
       <li v-for="m in marks" :key="m.id" :class="m.how" :title="m.title"><span>{{ m.title }}</span></li>
     </ol>
-    <SkinPicker v-if="!playing" :skins="team(data, fighter)" :on="fighter.id" :label="t('page.skins')" @pick="dress(corner, $event)" />
     <ul :key="fighter.lang" class="kit" :class="{ many: kit.length > 3 }">
       <li v-for="m in kit" :key="m.id" :class="{ now: lit(m.id) }" :title="`${m.name}: ${m.feature}`">
         <MoveIcon :path="m.icon" /><span>{{ m.name }}</span>
@@ -305,6 +305,37 @@ const marks = computed(() => (bout.sparring.value ? [] : data.axes.map((axis, i)
   min-width: 0;
 }
 
+/* A narrow plate still has to hold a long name and its skins on one line. */
+.hud > div {
+  container-type: inline-size;
+}
+
+@container (max-width:22rem) {
+  .who {
+    gap: .35rem;
+  }
+
+  .who h2 {
+    flex: none;
+    font-size: 1.2rem;
+  }
+
+  .who .paint {
+    width: 1.2rem;
+    height: 1.2rem;
+  }
+
+  .hud .who .skins {
+    gap: .2rem;
+    margin: 0;
+  }
+
+  .who .skins button {
+    padding: .1rem .35rem;
+    font-size: .74rem;
+  }
+}
+
 .p2 .who {
   flex-direction: row-reverse;
 }
@@ -457,14 +488,36 @@ const marks = computed(() => (bout.sparring.value ? [] : data.axes.map((axis, i)
   }
 }
 .hud .skins {
-  margin: .3rem 0 0;
+  flex-wrap: nowrap;
+  margin-left: .3rem;
 }
 
 .p2 .skins {
-  justify-content: flex-end;
+  margin: 0 .3rem 0 0;
 }
 
 @media (max-width:54rem) {
+  .hud .who {
+    flex-wrap: wrap;
+    gap: .3rem .5rem;
+  }
+
+  .hud .who h2 {
+    flex: 0 1 auto;
+    max-width: calc(100% - 1.6rem);
+    font-size: 1rem;
+  }
+
+  .hud .skins {
+    order: 1;
+    width: 100%;
+    margin: 0;
+  }
+
+  .p2 .skins {
+    justify-content: flex-end;
+  }
+
   .hud .skins button {
     padding: .1rem .35rem;
   }

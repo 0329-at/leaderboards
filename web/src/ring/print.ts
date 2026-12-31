@@ -1,4 +1,5 @@
 import { Color, DoubleSide, FloatType, HalfFloatType, Mesh, NearestFilter, OrthographicCamera, PlaneGeometry, Scene, ShaderMaterial, Vector2, WebGLRenderTarget } from 'three'
+import { FXAAShader } from 'three/addons/shaders/FXAAShader.js'
 import type { Camera, Material, Object3D, Texture, WebGLRenderer } from 'three'
 import { f } from './cel'
 import { LOOK } from './look'
@@ -70,6 +71,9 @@ export function createPrint(renderer: WebGLRenderer) {
           float k=step(.5,me.a)*step(.34,lum(o)); k=me.a>.5&&me.b>.9?k:rays; o=mix(${vec(impact.ink)},${vec(impact.paper)},bang>1.5?1.-k:k); }
         gl_FragColor=vec4(o,1.); }`,
   })
+  // The scene is smoothed before it gets its colours, and a bright edge comes out in steps again. So the finished picture is smoothed once more.
+  const done = new WebGLRenderTarget(8, 8, { depthBuffer: false })
+  const smooth = new ShaderMaterial({ ...FXAAShader, vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }', depthTest: false, depthWrite: false, uniforms: { tDiffuse: { value: done.texture }, resolution: { value: uniforms.px.value } } })
   const quad = new Mesh<PlaneGeometry, ShaderMaterial>(new PlaneGeometry(2, 2), post)
   quad.frustumCulled = false
   const page = new Scene()
@@ -104,6 +108,7 @@ export function createPrint(renderer: WebGLRenderer) {
     size(w: number, h: number, dpr: number) {
       shot.setSize(w * dpr, h * dpr)
       who.setSize(w * dpr, h * dpr)
+      done.setSize(w * dpr, h * dpr)
       glow.forEach((g) => g.setSize(Math.ceil(w / 4), Math.ceil(h / 4)))
       uniforms.px.value.set(1 / (w * dpr), 1 / (h * dpr))
       uniforms.dpr.value = dpr
@@ -141,6 +146,9 @@ export function createPrint(renderer: WebGLRenderer) {
         renderer.render(page, flat)
       }
       quad.material = post
+      renderer.setRenderTarget(done)
+      renderer.render(page, flat)
+      quad.material = smooth
       renderer.setRenderTarget(null)
       renderer.render(page, flat)
       over.forEach((o, i) => { o.visible = said[i]! })
@@ -160,6 +168,8 @@ export function createPrint(renderer: WebGLRenderer) {
       glow.forEach((g) => g.dispose())
       blur.dispose()
       post.dispose()
+      done.dispose()
+      smooth.dispose()
       tag.dispose()
       quad.geometry.dispose()
     },

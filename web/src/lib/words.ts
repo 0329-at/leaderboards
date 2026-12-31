@@ -29,7 +29,7 @@ export function prefer(asked: string | null, saved: string | null, browser: read
   if (chosen) return chosen
   for (const want of browser) {
     const low = want.toLowerCase()
-    if (/^zh\b.*(tw|hk|mo|hant)/.test(low)) return has('tchinese') ?? 'english'
+    if (/^zh\b(?!.*hans).*(tw|hk|mo|hant)/.test(low)) return has('tchinese') ?? 'english'
     const found = TONGUES.find((t) => t.web.toLowerCase() === low) ?? TONGUES.find((t) => t.web.toLowerCase().split('-')[0] === low.split('-')[0])
     if (found) return found.code
   }

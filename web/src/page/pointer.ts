@@ -1,6 +1,6 @@
 import { calm } from '../lib/storage'
 
-const LIT = '.belt-card,.shelf button,.roster button,.controls button,.moveset button,.go'
+const LIT = '.belt-card,.shelf button,.select .tile,.controls button,.moveset button,.go'
 
 /** Light, tilt and parallax follow the pointer. One frame at a time, mouse and pen only. */
 export function followPointer(): void {

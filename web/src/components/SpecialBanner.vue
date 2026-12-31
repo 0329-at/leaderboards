@@ -3,6 +3,7 @@ import type { Special } from '../lib/bout'
 import type { Fighter } from '../lib/types'
 import { t } from '../lib/words'
 import FighterSprite from './FighterSprite.vue'
+import SpeedLines from './SpeedLines.vue'
 
 /** With the 3D stage the camera shows the fighter, so the banner is only the name. */
 defineProps<{ fighter: Fighter; move: Special | null; corner: number; deep: boolean }>()
@@ -10,6 +11,7 @@ defineProps<{ fighter: Fighter; move: Special | null; corner: number; deep: bool
 
 <template>
   <div class="special" :class="[`p${corner + 1}`, { film: deep }]" aria-hidden="true">
+    <SpeedLines kind="focus" />
     <div class="blade">
       <span v-if="!deep" class="who"><FighterSprite :fighter="fighter" /></span>
       <p><small>{{ move?.feature ?? t('special.none') }}</small><b>{{ move?.name ?? t('special.bare') }}</b></p>
@@ -106,6 +108,11 @@ defineProps<{ fighter: Fighter; move: Special | null; corner: number; deep: bool
   color: color-mix(in srgb, var(--side) 60%, #fff);
 }
 
+/* Everything points at the fighter. */
+.special .focus {
+  fill: color-mix(in srgb, var(--side) 18%, #fff);
+}
+
 @media (max-width:54rem) {
   .special .who {
     width: 7.5rem;
@@ -124,6 +131,10 @@ defineProps<{ fighter: Fighter; move: Special | null; corner: number; deep: bool
 
   .blade {
     animation: slice var(--time) cubic-bezier(.2, .9, .3, 1) both, rush .5s linear infinite;
+  }
+
+  .film .blade {
+    animation: slice var(--time) cubic-bezier(.2, .9, .3, 1) both;
   }
 
   .special .who {

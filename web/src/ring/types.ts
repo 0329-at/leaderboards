@@ -1,9 +1,12 @@
 import type { Balloon, Corner, Fighter } from '../lib/types'
 import type { Pose } from '../motion/clip'
+import type { RadarPicture } from '../lib/radar'
 import type { Show } from '../motion/particles'
 
 /** Where a fighter stands, in page pixels inside the canvas. */
 export interface Spot { x: number; floor: number; width: number }
+/** A place on the page, by its middle. */
+export interface Box { x: number; y: number; width: number; height: number }
 export interface Hit { on: Corner; power: number; clean: boolean }
 
 export interface RingOptions {
@@ -15,10 +18,12 @@ export interface RingOptions {
 
 /** What the page can ask of the 3D stage. It knows nothing about three.js. */
 export interface Ring {
-  /** `bars` is how much of the top the life bars cover. */
-  size(width: number, height: number, spots: [Spot, Spot], bars: number): void
+  /** `bars` is how much of the top the life bars cover, `chart` is where the six stats are drawn. */
+  size(width: number, height: number, spots: [Spot, Spot], bars: number, chart: Box | null): void
   dress(corner: Corner, fighter: Fighter, color: string): void
   pose(corner: Corner, pose: Pose, distance: number): void
+  /** Puts a white flag in the raised glove. */
+  surrender(corner: Corner, yes: boolean): void
   scene(n: number): void
   pick(corner: Corner): void
   hit(hit: Hit): void
@@ -28,6 +33,10 @@ export interface Ring {
   mood(level: number): void
   /** A close-up of one corner, for its big moment. Null steps back again. */
   focus(corner: Corner | null): void
+  /** The six stats, for the board behind the fighters. */
+  chart(picture: RadarPicture): void
+  /** Puts that board up or takes it down. */
+  board(up: boolean): void
   /** Sparks, words and flying objects, in page pixels. */
   show: Show
   /** The fight is over. Null clears it all up again. */

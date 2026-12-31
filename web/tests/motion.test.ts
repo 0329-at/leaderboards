@@ -85,7 +85,7 @@ test('the winner of a round lands every blow, and only on the other one', () => 
   }
 })
 
-test('too close means both attack and nothing gets through', () => {
+test('a dead heat means both attack and nothing gets through', () => {
   for (let seed = 1; seed < 60; seed++) {
     const { lands } = clash(dice(seed))
     expect(new Set(lands.map((l) => l.on)).size).toBe(2)

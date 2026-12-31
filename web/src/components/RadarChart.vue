@@ -1,17 +1,23 @@
 <script setup lang="ts">
-import { computed, useId } from 'vue'
+import { computed, ref, useId, watch, watchEffect } from 'vue'
 import { useArena } from '../composables/useArena'
 import { useTween } from '../composables/useTween'
 import { find, reach, verdict } from '../lib/arena'
 import { t } from '../lib/words'
-import { GLYPHS, RADIUS, outline, point, territory } from '../lib/radar'
+import { GLOW, GLYPHS, RADIUS, SPREAD, along, broken, outline, point, slice, swing, territory } from '../lib/radar'
+import type { RadarPicture } from '../lib/radar'
 import type { Fighter } from '../lib/types'
 
-/** One or two fighters over the six stats. Wider is better, and each wedge glows for whoever leads it. */
+/** One or two fighters over the six stats. Wider is better, and each corner of the rim glows for whoever leads it. */
 const props = defineProps<{ fighters: readonly Fighter[]; now?: number | null }>()
-const { data, hotAxis } = useArena()
+/** The 3D stage draws the same picture behind the fighters. */
+const emit = defineEmits<{ paint: [picture: RadarPicture] }>()
+const { data, hotAxis, colors } = useArena()
 const id = useId()
 const RINGS = [0.25, 0.5, 0.75]
+/** Slices of one trailing sweep that is soft in front too, and the strokes of one comet: long and thin to short and thick. */
+const TRAIL = Array.from({ length: 14 }, (_, i) => slice(-5 * (i + 1), 7 - i * 0.5))
+const COMET = [[150, 1.2], [105, 1.8], [68, 2.5], [38, 3.2], [16, 4]] as const
 const FULL = outline(data.axes.map(() => 1))
 const BADGE = 'M0-17 14.700-8.500V8.500L0 17-14.700 8.500V-8.500Z'
 const spots = data.axes.map(({ id: axis }, i) => {
@@ -19,8 +25,6 @@ const spots = data.axes.map(({ id: axis }, i) => {
   const side = i % 3 === 0 ? 0 : i < 3 ? 1 : -1
   return { axis, glyph: GLYPHS[axis], x, y, tx: side * 25, ty: side ? 6 : i ? 36 : -25, anchor: side === 0 ? 'middle' : side > 0 ? 'start' : 'end' }
 })
-/** A long label at the side breaks before its last word, so it stays inside the picture. */
-const lines = (label: string, side: boolean) => side && label.length > 13 ? label.split(/ (?=\S+$)/) : [label]
 const goal = () => props.fighters.flatMap((f) => data.axes.map((_, i) => reach(data, f.loads?.[i], i)))
 const now = useTween(goal, 620, true)
 const shapes = computed(() => props.fighters.map((_, n) => now.value.slice(n * 6, n * 6 + 6)))
@@ -31,53 +35,81 @@ const leads = computed(() => data.axes.map((_, i) => {
   return { a: 'p1', b: 'p2', '=': '' }[verdict(data, a, b, i)]
 }))
 const isHot = (i: number) => props.now === i || hotAxis.value === i
+/** One light for all six. It turns to the next stat, the shorter way round. */
+const lit = computed(() => hotAxis.value ?? props.now ?? null)
+const aim = ref((lit.value ?? 0) * 60)
+watch(lit, (axis) => { if (axis !== null) aim.value = swing(aim.value, axis) })
+const beam = useTween(() => [aim.value, lit.value === null ? 0 : 1], 750)
+/** The mark that rides along each outline, under the light. */
+const riders = computed(() => shapes.value.map((s) => point(beam.value[0]! / 60, along(s, beam.value[0]!)).join(' ')))
 const summary = computed(() => t('radar.alt', { names: props.fighters.map((f) => f.name).join(', ') }))
+watchEffect(() => emit('paint', {
+  shapes: shapes.value, colors: [...colors.value], leads: leads.value, now: lit.value, turn: beam.value[0]!, glow: beam.value[1]!,
+  axes: data.axes.map(({ id: axis }) => ({ id: axis, label: t(`axis.${axis}`) })),
+}))
 </script>
 
 <template>
   <svg class="radar" viewBox="-310 -240 620 480" role="img" :aria-label="summary">
     <defs>
       <radialGradient :id="`${id}core`" gradientUnits="userSpaceOnUse" cx="0" cy="0" :r="RADIUS">
-        <stop offset="0" stop-color="#7a66bd" stop-opacity=".85" /><stop offset=".55" stop-color="#2c2350" stop-opacity=".85" /><stop offset="1" stop-color="#130e20" stop-opacity=".9" />
+        <stop offset="0" stop-color="#4b3d80" stop-opacity=".9" /><stop offset=".6" stop-color="#241c42" stop-opacity=".9" /><stop offset="1" stop-color="#120d1f" stop-opacity=".92" />
       </radialGradient>
-      <radialGradient v-for="n in back" :id="`${id}fill${n}`" :key="n" :class="`p${n + 1}`" gradientUnits="userSpaceOnUse" cx="0" cy="0" :r="RADIUS">
-        <stop class="tint" offset=".1" stop-opacity=".04" /><stop class="tint" offset="1" stop-opacity=".5" />
+      <linearGradient :id="`${id}sheen`" x1="0" y1="0" x2=".35" y2="1">
+        <stop offset="0" stop-color="#fff" stop-opacity=".2" /><stop offset=".42" stop-color="#fff" stop-opacity=".03" /><stop offset=".43" stop-color="#fff" stop-opacity="0" />
+      </linearGradient>
+      <linearGradient :id="`${id}rim`" gradientUnits="userSpaceOnUse" x1="-90" y1="-160" x2="90" y2="160">
+        <stop offset="0" stop-color="#fff" stop-opacity=".85" /><stop offset=".45" stop-color="#8f7fce" stop-opacity=".45" /><stop offset="1" stop-color="#cfc4f5" stop-opacity=".7" />
+      </linearGradient>
+      <template v-for="n in back" :key="n">
+        <radialGradient :id="`${id}fill${n}`" :class="`p${n + 1}`" gradientUnits="userSpaceOnUse" cx="0" cy="0" :r="RADIUS">
+          <stop class="tint" offset="0" stop-opacity=".03" /><stop class="tint" offset=".55" stop-opacity=".16" /><stop class="tint" offset="1" stop-opacity=".46" />
+        </radialGradient>
+        <linearGradient :id="`${id}edge${n}`" :class="`p${n + 1}`" gradientUnits="userSpaceOnUse" x1="-90" y1="-160" x2="90" y2="160">
+          <stop class="bright" offset="0" /><stop class="tint" offset=".5" /><stop class="bright" offset="1" />
+        </linearGradient>
+        <radialGradient :id="`${id}orb${n}`" :class="`p${n + 1}`"><stop offset="0" stop-color="#fff" /><stop class="tint" offset=".3" stop-opacity=".75" /><stop class="tint" offset="1" stop-opacity="0" /></radialGradient>
+      </template>
+      <radialGradient :id="`${id}light`" :class="lit === null ? '' : leads[lit]" gradientUnits="userSpaceOnUse" cx="0" cy="0" :r="RADIUS">
+        <stop class="lamp" offset="0" stop-opacity="0" /><stop class="lamp" offset="1" stop-opacity=".17" />
       </radialGradient>
-      <linearGradient :id="`${id}beam`" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" :y2="-RADIUS">
-        <stop offset="0" stop-color="#fff" stop-opacity="0" /><stop offset="1" stop-color="#fff" stop-opacity=".9" />
-      </linearGradient>
-      <linearGradient :id="`${id}scan`" gradientUnits="userSpaceOnUse" x1="-95" y1="-95" x2="0" y2="-120">
-        <stop offset="0" stop-color="#cbbcff" stop-opacity="0" /><stop offset="1" stop-color="#cbbcff" stop-opacity=".3" />
-      </linearGradient>
+      <radialGradient :id="`${id}scan`" gradientUnits="userSpaceOnUse" cx="0" cy="0" :r="RADIUS">
+        <stop offset=".1" stop-color="#cbbcff" stop-opacity="0" /><stop offset="1" stop-color="#cbbcff" stop-opacity=".028" />
+      </radialGradient>
       <clipPath :id="`${id}hex`"><polygon :points="FULL" /></clipPath>
     </defs>
 
     <g class="radar-bezel"><circle r="172" /><circle class="ticks" r="172" pathLength="360" /></g>
     <polygon class="radar-core" :points="FULL" :fill="`url(#${id}core)`" />
-    <polygon v-for="(_, i) in spots" :key="`t${i}`" class="radar-wedge" :class="[leads[i], { now: isHot(i) }]" :points="territory(i)" />
-    <g :clip-path="`url(#${id}hex)`"><path class="radar-scan" d="M0 0-160-160A226 226 0 0 1 0-226Z" :fill="`url(#${id}scan)`" /></g>
     <g class="web">
       <polygon v-for="r in RINGS" :key="r" :points="outline(data.axes.map(() => r))" />
       <line v-for="(_, i) in spots" :key="i" :x2="point(i, 1)[0]" :y2="point(i, 1)[1]" />
-      <polygon class="rim" :points="FULL" />
     </g>
-    <path v-for="(_, i) in spots" v-show="isHot(i)" :key="`b${i}`" class="radar-beam" :d="`M-13 ${-RADIUS}H13L0 0Z`" :transform="`rotate(${60 * i})`" :fill="`url(#${id}beam)`" />
+    <g :clip-path="`url(#${id}hex)`">
+      <g class="radar-scan" :class="{ off: lit !== null }"><path v-for="d in TRAIL" :key="d" :d="d" :fill="`url(#${id}scan)`" /></g>
+      <g class="radar-beam" :transform="`rotate(${beam[0]})`" :opacity="beam[1]"><path v-for="s in SPREAD" :key="s" :d="slice(-s, s)" :fill="`url(#${id}light)`" /></g>
+    </g>
 
     <polygon v-for="n in back" :key="`f${n}`" class="radar-fill" :points="outline(shapes[n]!)" :fill="`url(#${id}fill${n})`" />
+    <polygon class="radar-sheen" :points="FULL" :fill="`url(#${id}sheen)`" />
+    <polygon class="radar-rim" :points="FULL" :stroke="`url(#${id}rim)`" />
+    <template v-for="(_, i) in spots" :key="`t${i}`"><g v-if="leads[i]" class="radar-lead" :class="leads[i]"><polyline v-for="[w, o] in GLOW.slice(1)" :key="w" :points="territory(i)" :stroke-width="w * .7" :stroke-opacity="o" /><polyline :points="territory(i)" stroke-width="2.5" /></g></template>
+
     <g v-for="n in back" :key="n" class="radar-blade" :class="`p${n + 1}`">
-      <polygon class="radar-halo" :points="outline(shapes[n]!)" />
-      <polygon class="area" :points="outline(shapes[n]!)" />
-      <polygon class="radar-spark" :points="outline(shapes[n]!)" pathLength="1000" />
+      <polygon v-for="[w, o] in GLOW" :key="w" class="radar-halo" :points="outline(shapes[n]!)" :stroke-width="w" :stroke-opacity="o" />
+      <polygon class="area" :points="outline(shapes[n]!)" :stroke="`url(#${id}edge${n})`" />
+      <polygon v-for="[long, w] in COMET" :key="long" class="radar-spark" :points="outline(shapes[n]!)" pathLength="1000" :stroke-width="w" :style="{ '--long': long, strokeDasharray: `${long} ${1000 - long}` }" />
       <template v-if="fighters[n]!.loads">
         <g v-for="(r, i) in shapes[n]" :key="i" :transform="`translate(${point(i, r).join(' ')})`">
           <circle v-if="props.now === i" class="radar-wave" r="10" />
-          <g class="radar-gem" :class="{ now: isHot(i) }"><path v-if="n === 0" d="M0-8 8 0 0 8-8 0Z" /><circle v-else r="6" /></g>
+          <circle r="11" :fill="`url(#${id}orb${n})`" /><path v-if="n === 0" class="radar-gem" d="M0-4.500 4.500 0 0 4.500-4.500 0Z" /><circle v-else class="radar-gem" r="3.500" />
         </g>
+        <g class="radar-rider" :transform="`translate(${riders[n]})`" :opacity="beam[1]"><circle r="24" :fill="`url(#${id}orb${n})`" /><circle class="radar-gem" r="6" /></g>
       </template>
     </g>
 
     <g
-      v-for="(s, i) in spots" :key="`s${i}`" class="radar-spot" :class="[leads[i], { now: isHot(i) }]" :transform="`translate(${s.x} ${s.y})`"
+      v-for="(s, i) in spots" :key="`s${i}`" class="radar-spot" :class="[leads[i], { now: isHot(i), blank: fighters.every((f) => typeof f.loads?.[i] !== 'number') }]" :transform="`translate(${s.x} ${s.y})`"
       @pointerenter="hotAxis = i" @pointerleave="hotAxis = null"
     >
       <g class="radar-badge">
@@ -85,7 +117,7 @@ const summary = computed(() => t('radar.alt', { names: props.fighters.map((f) =>
         <path v-if="s.glyph" class="radar-glyph" transform="translate(-9 -9) scale(.75)" :d="s.glyph" />
         <circle v-else class="radar-dot" r="4" />
       </g>
-      <text :x="s.tx" :y="s.ty" :text-anchor="s.anchor" :class="{ now: props.now === i, hot: hotAxis === i }"><tspan v-for="(line, l) in lines(t(`axis.${s.axis}`), s.anchor !== 'middle')" :key="l" :x="s.tx" :dy="l ? '1.1em' : 0">{{ line }}</tspan></text>
+      <text :x="s.tx" :y="s.ty" :text-anchor="s.anchor" :class="{ now: props.now === i, hot: hotAxis === i }"><tspan v-for="(line, l) in broken(t(`axis.${s.axis}`), s.anchor !== 'middle')" :key="l" :x="s.tx" :dy="l ? '1.1em' : 0">{{ line }}</tspan></text>
     </g>
   </svg>
 </template>
@@ -111,6 +143,14 @@ const summary = computed(() => t('radar.alt', { names: props.fighters.map((f) =>
   stop-color: var(--ink-of);
 }
 
+.radar .bright {
+  stop-color: color-mix(in srgb, var(--ink-of) 45%, #fff);
+}
+
+.radar .lamp {
+  stop-color: color-mix(in srgb, var(--ink-of, #b7a9e6) 60%, #fff);
+}
+
 .radar-bezel circle {
   fill: none;
   stroke: #6d5fa3;
@@ -123,64 +163,62 @@ const summary = computed(() => t('radar.alt', { names: props.fighters.map((f) =>
   stroke-dasharray: 1 5;
 }
 
-.radar-wedge {
-  fill: var(--ink-of, transparent);
-  fill-opacity: .1;
-}
-
-.radar-wedge.now {
-  fill: var(--ink-of, var(--none));
-  fill-opacity: .34;
-}
-
 .web * {
   fill: none;
-  stroke: #a99bd8;
-  stroke-opacity: .28;
+  stroke: #b5a7e6;
+  stroke-opacity: .2;
 }
 
-.web .rim {
-  stroke: #cfc4f5;
-  stroke-opacity: .75;
-  stroke-width: 2.5;
+.radar-rim {
+  fill: none;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
 }
 
+.radar-lead polyline {
+  fill: none;
+  stroke: var(--ink-of);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.radar-lead polyline:last-child {
+  stroke: color-mix(in srgb, var(--ink-of) 70%, #fff);
+}
+
+.radar-sheen,
 .radar-beam {
-  opacity: .55;
+  pointer-events: none;
 }
 
 .radar-blade .radar-halo {
   fill: none;
   stroke: var(--ink-of);
-  stroke-width: 15;
-  stroke-opacity: .2;
   stroke-linejoin: round;
 }
 
 .radar-blade .area {
   fill: none;
-  stroke: color-mix(in srgb, var(--ink-of) 78%, #fff);
-  stroke-width: 3.5;
+  stroke-width: 2.6;
   stroke-linejoin: round;
 }
 
+/* Every stroke ends at the same head, so the tail thins out behind it. */
 .radar-blade .radar-spark {
   fill: none;
   stroke: #fff;
-  stroke-width: 3.5;
   stroke-linecap: round;
-  stroke-dasharray: 46 454;
-  stroke-opacity: .85;
+  stroke-linejoin: round;
+  stroke-opacity: .28;
+  stroke-dashoffset: calc(var(--long) * 1px);
 }
 
-.radar-gem > * {
+.radar-gem {
   fill: #fff;
-  stroke: var(--ink-of);
-  stroke-width: 3.5;
 }
 
-.radar-gem.now {
-  transform: scale(1.7);
+.radar-scan.off {
+  opacity: 0;
 }
 
 .radar-wave {
@@ -239,11 +277,9 @@ const summary = computed(() => t('radar.alt', { names: props.fighters.map((f) =>
   fill: #fff;
 }
 
-@media (max-width:54rem) {
-  .stage .radar {
-    grid-column: 1/-1;
-    max-height: 15rem;
-  }
+/* Nobody measured it, which is not the same as a zero. */
+.radar-spot.blank {
+  opacity: .38;
 }
 
 @media (prefers-reduced-motion:no-preference) {
@@ -253,6 +289,7 @@ const summary = computed(() => t('radar.alt', { names: props.fighters.map((f) =>
 
   .radar-scan {
     animation: radar-turn 7s linear infinite;
+    transition: opacity .3s;
   }
 
   .radar-blade .radar-spark {
@@ -261,19 +298,21 @@ const summary = computed(() => t('radar.alt', { names: props.fighters.map((f) =>
 
   .radar-blade.p2 .radar-spark {
     animation-duration: 5.6s;
-    animation-direction: reverse;
+    animation-delay: -2.8s;
   }
 
   .radar-wave {
     animation: radar-hit .9s cubic-bezier(.1, .7, .3, 1) 2;
   }
 
-  .radar-gem,
   .radar-badge {
     transition: transform .3s cubic-bezier(.3, 2, .5, 1);
   }
 
-  .radar-wedge,
+  .radar .lamp {
+    transition: stop-color .5s;
+  }
+
   .radar-plate,
   .radar text {
     transition: fill .25s, fill-opacity .25s, stroke .25s;
@@ -288,7 +327,7 @@ const summary = computed(() => t('radar.alt', { names: props.fighters.map((f) =>
 
 @keyframes radar-run {
   to {
-    stroke-dashoffset: -1000;
+    stroke-dashoffset: calc(var(--long) * 1px - 1000px);
   }
 }
 

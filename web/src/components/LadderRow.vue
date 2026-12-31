@@ -24,7 +24,7 @@ const gap = computed(() => (props.axis === null || !props.best || props.best ===
       <span class="worn"><em v-for="{ axis: a, i } in belts" :key="i" :class="{ hot: i === axis }" :title="t('belt.holds', { belt: t(`axis.${a.id}.belt`) })">{{ t(`axis.${a.id}.belt`) }}</em></span>
       <span class="record"><b>{{ rank.wins }}-{{ rank.losses }}-{{ rank.draws }}</b><small>{{ t('rank.record') }}</small></span>
       <span class="meter"><s :style="{ transform: `scaleX(${bar})` }" /></span>
-      <span class="total"><b>{{ axis === null ? decimal(rank.score, 1) : headline(data, fighter, axis) }}</b><small>{{ axis === null ? t('rank.score') : gap }}</small></span>
+      <span class="total"><b :class="{ long: axis !== null && headline(data, fighter, axis).length > 10 }">{{ axis === null ? decimal(rank.score, 1) : headline(data, fighter, axis) }}</b><small>{{ axis === null ? t('rank.score') : gap }}</small></span>
     </a>
   </li>
 </template>
@@ -195,5 +195,11 @@ const gap = computed(() => (props.axis === null || !props.best || props.best ===
   .rungs-move {
     transition: transform .6s cubic-bezier(.4, 0, .1, 1.1);
   }
+}
+
+/* Startup shows two numbers, and they stay on one line. */
+.rung .total .long {
+  font-size: .7rem;
+  white-space: nowrap;
 }
 </style>

@@ -53,7 +53,6 @@ test('a skin is changed in the ring, and the link remembers it', async () => {
   await click(`.hud .p1 [data-skin=${second.id}]`)
   expect($(`.hud .p1 [data-skin=${second.id}]`).getAttribute('aria-pressed')).toBe('true')
   expect(window.location.search).toContain(`p1=${second.id}`)
-  expect(all('.roster li')).toHaveLength(raw.fighters.length)
 })
 
 test('two skins of one language can fight, and go by the names of the skins', async () => {
@@ -115,7 +114,10 @@ test('picking someone else resets the ring, and the link carries the matchup', a
   await click('.fight')
   await click('.fight')
   expect(text('.fight')).toBe('Rematch')
-  await click(`[data-id=${raw.ladder[2]!.id}]`)
+  $('.fighter.p1').click()
+  await nextTick()
+  await click(`.tile[data-id=${raw.ladder[2]!.id}]`)
+  await vi.advanceTimersByTimeAsync(2000)
   expect(all('.stage .ko')).toHaveLength(0)
   expect(text('.fight')).toBe('Fight')
   expect(window.location.search).toContain(`p1=${raw.ladder[2]!.id}`)
@@ -156,6 +158,7 @@ test('every fighter has a page, and Fight there starts the bout in the ring', as
     await visit(`#/fighter/${f.id}`)
     expect(text('.bill h1')).toBe(f.name)
     expect(all('.stats li')).toHaveLength(6)
+    expect(all('.dial .grade').map((g) => g.textContent).join('')).toMatch(/^[A-E]{6}$/)
     expect(all('.duels li')).toHaveLength(raw.fighters.length + f.skins.length - 2)
   }
   await visit(`#/fighter/${one}`)
@@ -189,7 +192,7 @@ test('a fighter nobody measured says so and shows no numbers', async () => {
 
 test('adding a fighter goes straight to the guide on GitHub', () => {
   open()
-  expect(text('.join')).toBe('Add your fighter')
+  expect(text('.join')).toBe('Add your lang')
   expect($('.join').getAttribute('href')).toBe('https://github.com/CompilerBench/leaderboards/blob/main/CONTRIBUTING.md')
 })
 
@@ -201,17 +204,97 @@ test('names are text, never markup', () => {
   expect(text('.hud .p1 .name')).toContain('<img')
 })
 
-test('hundreds of languages fit, and search narrows them', async () => {
+test('hundreds of languages fit in character select, and one tile each', async () => {
   const data = published()
   for (let i = 0; i < 300; i += 1) data.fighters.push(rookie(`lang-${i}`, `Lang ${i}`))
   open(data)
-  expect(all('.roster li')).toHaveLength(data.fighters.length)
   expect(all('.shelf li').length).toBeLessThanOrEqual(6)
-  const search = $('.sift input') as HTMLInputElement
-  search.value = 'lang 29'
-  search.dispatchEvent(new Event('input'))
+  expect($('.select')).toBeNull()
+  await click('.controls .pick')
+  expect(all('.tile[data-id]')).toHaveLength(data.fighters.length)
+})
+
+const names = () => all('.hud .name').map((e) => e.textContent)
+const others = () => raw.fighters.filter((f) => f.id !== one && f.id !== two) as [RawFighter, RawFighter]
+
+test('pointing only introduces somebody, and the ring waits until both are picked', async () => {
+  open(published(), `?p1=${one}&p2=${two}`)
+  const before = names()
+  const [first, second] = others()
+  await click('.controls .pick')
+  expect($('.controls .fight').hasAttribute('disabled')).toBe(true)
+  $(`.tile[data-id="${first.id}"]`).focus()
   await nextTick()
-  expect(all('.roster li')).toHaveLength(11)
+  expect(text('.pick-card.c1 h3')).toBe(first.name)
+  expect(text('.pick-card.c1 q')).not.toBe('')
+  await click(`.tile[data-id="${first.id}"]`)
+  expect(text('.select header p')).toContain('Player 2')
+  expect(all('.pick-card .stamp')).toHaveLength(1)
+  expect(names()).toEqual(before)
+  await click(`.tile[data-id="${second.id}"]`)
+  // It closes by itself. There is nothing left to confirm, and no way to change it meanwhile.
+  expect(all('.pick-card .stamp')).toHaveLength(2)
+  expect($('.tiles').hasAttribute('inert')).toBe(true)
+  await click(`.tile[data-id="${one}"]`)
+  await vi.advanceTimersByTimeAsync(1000)
+  expect($('.stage').classList.contains('picking')).toBe(false)
+  expect(names()).toEqual([first.name, second.name])
+  expect(window.location.search).toContain('p2=')
+})
+
+test('Esc takes one step back at a time, and brings the old pair back', async () => {
+  open(published(), `?p1=${one}&p2=${two}`)
+  const before = names()
+  await click('.controls .pick')
+  await click(`.tile[data-id="${others()[0].id}"]`)
+  const esc = () => { $('.select').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); return nextTick() }
+  await esc()
+  expect(text('.select header p')).toContain('Player 1')
+  await esc()
+  expect($('.stage').classList.contains('picking')).toBe(false)
+  expect(names()).toEqual(before)
+})
+
+test('clicking a fighter swaps only that one', async () => {
+  open(published(), `?p1=${one}&p2=${two}`)
+  const [stays] = names()
+  const [next] = others()
+  $('.fighter.p2').click()
+  await nextTick()
+  await click(`.tile[data-id="${next.id}"]`)
+  await vi.advanceTimersByTimeAsync(1000)
+  expect($('.stage').classList.contains('picking')).toBe(false)
+  expect(names()).toEqual([stays, next.name])
+})
+
+test('a bout from the shelf ends the picking, and nobody half picked gets in', async () => {
+  open(published(), `?p1=${one}&p2=${two}`)
+  await click('.controls .pick')
+  await click(`.tile[data-id="${others()[0].id}"]`)
+  const card = $('.shelf button')
+  await click('.shelf button')
+  expect($('.stage').classList.contains('picking')).toBe(false)
+  expect(names()).toEqual([card.dataset.a, card.dataset.b].map((id) => load(published()).skins.find((f) => f.id === id)!.name))
+})
+
+test('every link to another site opens in a new tab', async () => {
+  let count = 0
+  for (const hash of ['', '#/rankings', `#/fighter/${one}`, '#/rules']) {
+    open(published(), '', hash)
+    await nextTick()
+    const outside = all('a[href^=http]')
+    count += outside.length
+    for (const a of outside) expect([a.getAttribute('target'), a.getAttribute('rel')], a.textContent!).toEqual(['_blank', 'noopener'])
+  }
+  expect(count).toBeGreaterThanOrEqual(4)
+})
+
+test('the rankings always stand beside the ring, for all six stats or one', async () => {
+  open()
+  expect(all('.ranks li')).toHaveLength(raw.fighters.length)
+  expect(text('.ranks li em')).toBe(raw.ladder[0]!.score.toFixed(1))
+  await click('.ranks .tabs button:nth-child(3)')
+  expect(text('.ranks .by')).toBe(english['axis.dev-loop'])
 })
 
 test('whoever lost can be played by hand, and the ladder does not care', async () => {
@@ -222,7 +305,7 @@ test('whoever lost can be played by hand, and the ladder does not care', async (
   await vi.advanceTimersByTimeAsync(WHOLE)
   const loser = $('.fighter.p1').classList.contains('ko') ? 1 : 2
   expect(text('.controls .play')).toContain('Not happy seeing')
-  const ladder = text('.roster')
+  const ladder = text('.ranks')
   const tape = all('.hud .life').map((e) => e.getAttribute('aria-valuenow'))
   await click('.controls .play')
   expect($(`.hud .p${loser} .you`)).toBeTruthy()
@@ -235,13 +318,16 @@ test('whoever lost can be played by hand, and the ladder does not care', async (
   await nextTick()
   expect($('.count')).toBeNull()
   expect($('.controls .fight')).toBeTruthy()
-  expect(text('.roster')).toBe(ladder)
+  expect(text('.ranks')).toBe(ladder)
 })
 
-test('picking somebody else ends the game', async () => {
+test('nobody swaps fighters in the middle of a game', async () => {
   open()
   await click('.controls .play')
   expect($('.count')).toBeTruthy()
-  await click('.roster li:last-child button')
+  $('.fighter.p1').click()
+  await nextTick()
+  expect($('.select')).toBeNull()
+  await click('.controls .quit')
   expect($('.count')).toBeNull()
 })

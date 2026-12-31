@@ -4,6 +4,7 @@ import { markPaint, markParts, monogram } from '../lib/mark'
 import { mix, oklab } from '../lib/color'
 import type { Corner, Fighter } from '../lib/types'
 import type { Channel, Pose } from '../motion/clip'
+import { createFlag } from './flag'
 import { DEEP, createGear } from './gear'
 import { paint } from './paint'
 import { nextGroup, pen } from './cel'
@@ -114,6 +115,11 @@ export function createBody(scene: Object3D, corner: Corner, fighter: Fighter, si
     return fist
   })
   const arms: Arm[] = fists.map((fist, n) => ({ upper: joints[n ? 'uf' : 'ub'], lower: joints[n ? 'lf' : 'lb'], fist }))
+  const flag = createFlag()
+  // On the forearm, next to the glove: a pole is no body part, and may reach the floor.
+  flag.root.position.copy(fists[1]!.position)
+  flag.root.quaternion.copy(fists[1]!.quaternion)
+  arms[1]!.lower.add(flag.root)
   const legs = [
     limbs('tb', 'sb', at(82, 134 + sink, -0.1), at(75, 159 + sink * 0.5, -0.12), at(70, 179, -0.12), 0.076),
     limbs('tf', 'sf', at(118, 134 + sink, 0.08), at(127, 158 + sink * 0.5, 0.12), at(124, 179, 0.12), 0.076),
@@ -175,11 +181,14 @@ export function createBody(scene: Object3D, corner: Corner, fighter: Fighter, si
         skins.forEach((m, i) => m.color.copy(resting[i]!).offsetHSL(heat / 360, 0, 0))
       }
     },
+    /** Gives up, or takes it back. */
+    surrender: flag.raise,
     flash(power: number) { flash = Math.max(flash, power) },
     tick(time: number, dt: number) {
       flash = Math.max(0, flash - dt * 7)
       skins.forEach((m, i) => m.emissive.setScalar(flash * 0.55 / m.emissiveIntensity).add(lit[i]!))
       wear.tick(time)
+      flag.tick(time, dt)
       const high = Math.max(0, root.position.y)
       patch.position.set(root.position.x, 0.012, root.position.z)
       patch.scale.setScalar(1 + high * 0.22)

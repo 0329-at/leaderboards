@@ -3,6 +3,7 @@ import type { Material, Object3D } from 'three'
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js'
 import type { Corner, Fighter } from '../lib/types'
 import { createBody } from './body'
+import { createChart } from './chart'
 import type { Body } from './body'
 import { ROOM, cel } from './cel'
 import { createLens } from './lens'
@@ -145,10 +146,14 @@ function createWeather(scene: Scene, map: ReturnType<typeof puff>) {
 }
 
 export const createRing: CreateRing = (canvas, { speed, still }) => {
-  const renderer = new WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' })
+  const renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' })
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = PCFShadowMap
-  let sharp = Math.min(window.devicePixelRatio || 1, 2)
+  // From everything down to the least. A busy machine steps down, and back up when it has room again.
+  const most = Math.min(window.devicePixelRatio || 1, 2)
+  const levels = [[most, true], [most, false], ...[1.5, 1].filter((n) => n < most).map((n) => [n, false] as const)] as const
+  let level = 0
+  let sharp = most
 
   const scene = new Scene()
   const distance = new Scene()
@@ -294,6 +299,8 @@ export const createRing: CreateRing = (canvas, { speed, still }) => {
   rush.visible = false
   scene.add(rush)
 
+  const chart = createChart(scene)
+
   const print = createPrint(renderer)
   // The billboard films them live, unless this machine is slow.
   let rich = true
@@ -324,6 +331,8 @@ export const createRing: CreateRing = (canvas, { speed, still }) => {
   let seen = true
   let slow = 0
   let frames = 0
+  let good = 0
+  let tries = 6
   /** Goes from 1 to 0 while the camera swings around the last blow. */
   let swing = 0
   /** Goes from 0 to 1 for a close-up of one corner. */
@@ -369,6 +378,7 @@ export const createRing: CreateRing = (canvas, { speed, still }) => {
       u.at!.value.set(there, 1.2)
       u.tint!.value.copy(colors[face]!)
     }
+    chart.tick(real, ease, still)
     air.tick(dt * 1000, frameOf())
     set.tick(time, dt, rig)
     set.show.tick(time, dt, calm)
@@ -423,15 +433,21 @@ export const createRing: CreateRing = (canvas, { speed, still }) => {
     print.draw(scene, distance, camera, talk.roots, time, bang > 0.045 ? 2 : bang > 0 ? 1 : 0, where)
   }
 
-  /** A slow machine gets fewer pixels first, then loses the glow. */
+  function step(to: number) {
+    level = to
+    ;[sharp, rich] = levels[level]!
+    fit()
+  }
+  /** A slow machine loses the live billboard first, then pixels. After ten good seconds it may try again, but not forever. */
   function watch(ms: number) {
     if (ms > 250) return
     slow += ms
     if (++frames < 90) return
     const each = slow / frames
     slow = frames = 0
-    if (each < 26) return
-    if (sharp > 1) { sharp = Math.max(1, sharp - 0.5); fit() } else rich = false
+    good = each < 20 ? good + 1 : 0
+    if (each >= 26 && level < levels.length - 1) step(level + 1)
+    else if (good > 6 && level && tries) { tries--; good = 0; step(level - 1) }
   }
 
   function tick(t: number) {
@@ -475,13 +491,14 @@ export const createRing: CreateRing = (canvas, { speed, still }) => {
 
   if (!still) frame = requestAnimationFrame(tick)
   return {
-    size(w, h, spots, bars) {
+    size(w, h, spots, bars, box) {
       if (!w || !h) return
       roof = bars
       size = { w, h }
       unit = spots[0].width / 1.8
       low = (h - spots[0].floor) / unit
       lens.fit(w / unit, h / unit, h / unit / 2 - low)
+      chart.place(box && { x: (box.x - w / 2) / unit, y: (h - box.y) / unit - low, width: box.width / unit, height: box.height / unit }, lens)
       spots.forEach((s: Spot, n) => {
         homes[n] = (s.x - w / 2) / unit
         bodies[n]?.place(homes[n]!)
@@ -509,6 +526,10 @@ export const createRing: CreateRing = (canvas, { speed, still }) => {
     },
     pose(n, p, far) {
       bodies[n]?.pose(p, far / unit)
+      redraw()
+    },
+    surrender(n, yes) {
+      bodies[n]?.surrender(yes)
       redraw()
     },
     scene(n) {
@@ -623,6 +644,8 @@ export const createRing: CreateRing = (canvas, { speed, still }) => {
       face = n
       there = chests[n]!.x
     },
+    chart(picture) { chart.show(picture); redraw() },
+    board(up) { chart.raise(up); redraw() },
     show: air.show,
     look(x) { look = x },
     stop() {
@@ -640,6 +663,7 @@ export const createRing: CreateRing = (canvas, { speed, still }) => {
       view.drop()
       talk.drop()
       air.drop()
+      chart.drop()
       print.drop()
       studio?.dispose()
       renderer.dispose()

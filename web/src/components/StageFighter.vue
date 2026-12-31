@@ -80,6 +80,11 @@ watch(() => props.pose, (pose) => {
   filter: saturate(.55) brightness(.8);
 }
 
+/* Only in the drawing. The 3D fighter holds a real one. */
+.deep .flag {
+  display: none;
+}
+
 /* Rises out of the raised fist, which is the front one. */
 .flag {
   position: absolute;
@@ -137,13 +142,6 @@ watch(() => props.pose, (pose) => {
   inset: -34% 18% auto;
   opacity: .34;
   filter: grayscale(.8) brightness(1.7);
-}
-
-.show:has([value="0"]:checked) .fighter.p1 .puppet::after,
-.show:has([value="1"]:checked) .fighter.p2 .puppet::after {
-  background: var(--side);
-  box-shadow: 0 0 1.5rem .4rem var(--side);
-  opacity: .75;
 }
 
 @media (hover:hover) {

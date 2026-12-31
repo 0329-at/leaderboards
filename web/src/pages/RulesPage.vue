@@ -31,14 +31,14 @@ const { season } = data
         <h2 class="shelf-title">{{ t('rules.winner') }}</h2>
         <p>{{ t('rules.winner.1') }}</p>
         <p>{{ t('rules.winner.2') }}</p>
-        <p>{{ t('rules.winner.3', { n: season.rounds }) }}</p>
+        <p>{{ t('rules.winner.3') }}</p>
         <p>{{ t('rules.winner.4') }}</p>
       </section>
       <section>
         <h2 class="shelf-title">{{ t('rules.join') }}</h2>
         <p>{{ t('rules.join.1') }}</p>
         <p>{{ t('rules.join.2') }}</p>
-        <p><a class="go" :href="data.join">{{ t('roster.join') }}</a></p>
+        <p><a class="go" :href="data.join" target="_blank" rel="noopener">{{ t('roster.join') }}</a></p>
       </section>
       <section>
         <h2 class="shelf-title">{{ t('rules.season') }}</h2>
@@ -46,7 +46,7 @@ const { season } = data
           <div><dt>{{ t('rules.season.date') }}</dt><dd>{{ season.date }}</dd></div>
           <div><dt>{{ t('rules.season.machine') }}</dt><dd>{{ t('rules.season.machine.value', { cpu: season.cpu, n: season.cpus }) }}</dd></div>
           <div><dt>{{ t('rules.season.system') }}</dt><dd>{{ season.system }}, {{ season.arch }}</dd></div>
-          <div><dt>{{ t('rules.season.where') }}</dt><dd><a v-if="season.ci_run" :href="season.ci_run">{{ t('rules.season.ci') }}</a><template v-else>{{ t('rules.season.home') }}</template></dd></div>
+          <div><dt>{{ t('rules.season.where') }}</dt><dd><a v-if="season.ci_run" :href="season.ci_run" target="_blank" rel="noopener">{{ t('rules.season.ci') }}</a><template v-else>{{ t('rules.season.home') }}</template></dd></div>
         </dl>
       </section>
     </div>

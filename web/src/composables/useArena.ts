@@ -3,7 +3,7 @@ import type { InjectionKey } from 'vue'
 import { find as seek, load, other, team } from '../lib/arena'
 import { isHex, kits } from '../lib/color'
 import { entrance } from '../lib/showtime'
-import { keep, recall } from '../lib/storage'
+import { calm, keep, recall } from '../lib/storage'
 import type { Balloon, Corner, Fighter, RawData } from '../lib/types'
 import { tongue } from '../lib/words'
 import { useBout } from './useBout'
@@ -18,12 +18,19 @@ export function useArena(): Arena {
   return arena
 }
 
+/** How long both stand there, ready, before character select closes. */
+const READY_MS = 900
+
 /** Everything the page knows: who is in, who is picked, their colours, and the running bout. */
 export function createArena(raw: RawData) {
   const data = reactive(load(raw))
   const find = (id: string | null) => seek(data, id)
   const picks = reactive([data.fighters[0]!, data.fighters[1] ?? data.fighters[0]!]) as [Fighter, Fighter]
+  /** Whoever a click would swap. They stand in the lit ring. */
   const corner = ref<Corner>(0)
+  /** Set while character select is open: whom each corner looks at, and who is sure. The ring only hears about it once everybody is. */
+  const picking = ref<{ both: boolean; pair: [Fighter, Fighter]; ready: [boolean, boolean] } | null>(null)
+  let closing = 0
   /** Counts walk-ons per corner, so the same fighter can walk on twice. */
   const entrances = reactive<[number, number]>([0, 0])
   /** How each corner walks on. */
@@ -56,6 +63,7 @@ export function createArena(raw: RawData) {
   }
 
   function seat(one: Fighter, two: Fighter) {
+    cancel()
     picks[0] = one
     picks[1] = two
     play.quit()
@@ -75,13 +83,52 @@ export function createArena(raw: RawData) {
     enter(1)
   }
 
-  function choose(id: string) {
-    const f = find(id)
-    if (!f) return
-    const at = corner.value
-    corner.value = other(at)
-    seat(at === 0 ? f : picks[0], at === 1 ? f : picks[1])
-    enter(at)
+  /** Opens character select, for one corner or for both. */
+  function select(from: Corner = 0, both = true) {
+    if (picking.value) return
+    corner.value = from
+    play.quit()
+    bout.reset()
+    picking.value = { both, pair: [...picks], ready: [!both && from === 1, !both && from === 0] }
+  }
+  const done = () => !!picking.value?.ready.every(Boolean)
+
+  /** Whoever is pointed at introduces itself. The ring does not change yet. */
+  function aim(f: Fighter) {
+    if (picking.value && !done() && picking.value.pair[corner.value].lang !== f.lang) picking.value.pair[corner.value] = f
+  }
+
+  /** This corner is sure. Then it is the other one's turn. After the last one it closes by itself, a beat later, so you see who you got. */
+  function choose(f: Fighter) {
+    if (!picking.value || done()) return
+    aim(f)
+    picking.value.ready[corner.value] = true
+    if (done()) closing = window.setTimeout(settle, calm() ? 0 : READY_MS)
+    else corner.value = other(corner.value)
+  }
+
+  /** Both are sure. Whoever is new walks on. */
+  function settle() {
+    if (!picking.value) return
+    const { pair } = picking.value
+    const fresh = ([0, 1] as const).filter((n) => pair[n].id !== picks[n].id)
+    seat(...pair)
+    fresh.forEach(enter)
+  }
+
+  /** One step back: first the other corner's choice, then the door. */
+  function back() {
+    if (done()) return
+    if (picking.value?.both && corner.value === 1) {
+      picking.value.ready[0] = false
+      corner.value = 0
+    } else cancel()
+  }
+
+  /** It closes and nothing happened. */
+  function cancel() {
+    window.clearTimeout(closing)
+    picking.value = null
   }
 
   /** The same fighter, dressed differently. Nobody has to walk in again. */
@@ -119,8 +166,11 @@ export function createArena(raw: RawData) {
   picks[0] = find(asked.get('p1')) ?? picks[0]
   picks[1] = find(asked.get('p2')) ?? picks[1]
 
+  // The bell ends the picking. Whoever stands there now fights.
+  watch(() => bout.status.value !== 'idle' || play.status.value !== 'off', (busy) => { if (busy) cancel() })
+
   // A bout is told in the language it was fought in.
   watch(tongue, bout.reset)
 
-  return { data, dress, picks, corner, lines, balloons, entrances, walks, enter, hotAxis, eager, toast, colors, bout, play, leave, announce, remember, seat, choose, shuffle, recolor }
+  return { data, dress, picks, corner, picking, select, aim, choose, back, cancel, lines, balloons, entrances, walks, enter, hotAxis, eager, toast, colors, bout, play, leave, announce, remember, seat, shuffle, recolor }
 }

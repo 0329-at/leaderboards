@@ -1,5 +1,5 @@
 export type Corner = 0 | 1
-/** Who took a round: a, b, or = when it was too close or nobody was measured. */
+/** Who took a round: a, b, or = when both numbers are the same or one is missing. */
 export type Verdict = 'a' | 'b' | '='
 export type AxisId = 'expressiveness' | 'dev-loop' | 'startup' | 'peak' | 'memory' | 'disk'
 export type Unit = 'tokens' | 'x' | 'ms' | 'MiB'
@@ -144,7 +144,7 @@ export interface RawData {
   real: string[]
   /** One letter per round for every pair of measured skins. */
   verdicts: string
-  /** The skin that beats every other language, per round. Null while it is too close. */
+  /** The skin that beats every other language, per round. Null when nobody does. */
   holders: (string | null)[]
   bonus: { holder: string | null; values: Record<string, number> }
   ladder: Rank[]

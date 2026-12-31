@@ -24,7 +24,7 @@ test('five times faster beats 1.1 times quicker to build', () => {
 test('one round stops paying at a full win, and tiny leads add up to a draw', () => {
   const full = judge(NONE, [1, 0, 0, 0, 0, 0], calls('a====='), data.draw)
   expect(judge(NONE, [90, 0, 0, 0, 0, 0], calls('a====='), data.draw)).toEqual(full)
-  expect(judge(NONE, [0.1, 0, 0, 0, 0, 0], calls('a====='), data.draw).winner).toBeNull()
+  expect(judge(NONE, [0.05, 0, 0, 0, 0, 0], calls('a====='), data.draw).winner).toBeNull()
   expect(judge(NONE, NONE.map(() => 1), calls('aaaaaa'), data.draw)).toMatchObject({ score: 100, knockout: true })
 })
 
@@ -137,6 +137,8 @@ test('the shelf opens with the top of the ladder and never repeats a bout', () =
 test('numbers, reaches and standings read naturally', () => {
   expect([shown(1100, 'ms'), shown(2048, 'MiB'), shown(12.34, 'ms'), shown(5853, 'tokens'), shown(3.004, 'x')]).toEqual(['1.1 s', '2,048 MiB', '12.3 ms', '5,853 tokens', '3.00×'])
   expect([1.05, 4.13, 5000].map(ratio)).toEqual(['1.05×', '4.1×', '5,000×'])
+  // A win never reads as 1.00 times better.
+  expect([1.0002, 1.003].map(ratio)).toEqual(['1.0002×', '1.003×'])
   expect(margin(data, real[0]!, real[0]!, 0)).toBe('1.00×')
   expect(reach(data, data.best[0], 0)).toBe(1)
   expect(reach(data, data.best[0]! + 99, 0)).toBe(0.05)

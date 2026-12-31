@@ -2,8 +2,8 @@
 
 **Everyone shipped a language this weekend. Did yours fight?**
 
-This is the arena. Languages walk in, do the same jobs on the same machine, and
-get clocked. Get one answer wrong and you're out. Beat everybody at something
+This is the arena. Languages walk in, do the same jobs on the same kind of
+machine, and get clocked. Get one answer wrong and you're out. Beat everybody at something
 and you wear the belt until somebody comes to take it.
 
 - **[Choose your fighter](https://compilerbench.github.io/leaderboards/)**. Pick two, change skins, hit Fight, share the link. Lost? Grab the controls and beat them yourself
@@ -28,7 +28,8 @@ Lower is better in every column. Bold means that language holds the belt.
    Compiling is just part of your edit-to-green loop. JITs get their warm-up.
 3. **Win big or don't bother.** Eight times faster is a full win. Five times faster
    in one round beats 1.1 times quicker in another.
-4. **Close doesn't count.** A round needs 15 paired runs that agree and a gap you can see.
+4. **A win is a win.** The better median takes the round, however small the gap. Only the
+   same number twice is a dead heat. The results page tells you which leads could flip.
 5. **Nobody types in a score.** The raw season is in
    [docs/data/season.json](docs/data/season.json). The page is built from it.
 
@@ -40,6 +41,8 @@ want to watch fight.
     python3 arena.py fight                    # everybody you have installed
     python3 arena.py fight rust go --rounds 8 # just these two
     python3 arena.py fight --docker           # everybody, on the same empty Linux
+    python3 arena.py fight --out mine.json    # keep the numbers
+    python3 arena.py preview mine.json        # see the site with them, just for you
     python3 arena.py verify                   # check every published answer again
 
 ## Under the hood

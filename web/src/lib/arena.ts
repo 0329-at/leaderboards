@@ -1,4 +1,4 @@
-import type { ArenaData, Fighter, RawData, Unit, Verdict } from './types'
+import type { ArenaData, Fighter, Rank, RawData, Unit, Verdict } from './types'
 import type { Corner } from './types'
 import { count, decimal, say, t } from './words'
 
@@ -32,6 +32,15 @@ export const called = (f: Fighter, rival: Fighter) => (f.lang === rival.lang ? f
 /** 1 for the top of the ladder, 0 when not ranked. */
 export const place = (data: ArenaData, f: Fighter) => data.ladder.findIndex((r) => r.id === f.lang) + 1
 export const beltsOf = (data: ArenaData, f: Fighter) => data.axes.map((axis, i) => ({ axis, i })).filter(({ i }) => find(data, data.holders[i] ?? '')?.lang === f.lang)
+export interface Row { fighter: Fighter; rank: Rank; place: string }
+/** The ladder, overall or for one round. Only equal numbers share a place. */
+export function standings(data: ArenaData, at: number | null): { list: Row[]; best: Fighter | null } {
+  if (at === null) return { list: data.ladder.map((rank, n) => ({ rank, fighter: find(data, rank.skin)!, place: String(n + 1) })), best: null }
+  const { holder, rows } = field(data, at, data.ladder.map((r) => find(data, r.skin)!))
+  const list = rows.map((fighter, n) => ({ fighter, rank: data.ladder.find((r) => r.id === fighter.lang)!, place: !holder && rows.length > 1 && verdict(data, rows[0]!, fighter, at) === '=' ? '=' : String(n + 1) }))
+  return { list, best: rows[0] ?? null }
+}
+
 export const standing = (data: ArenaData, f: Fighter) => (place(data, f) ? `#${place(data, f)}` : t('roster.unranked'))
 
 export function shown(value: number, unit: Unit): string {
@@ -41,12 +50,14 @@ export function shown(value: number, unit: Unit): string {
   return `${decimal(value, value >= 100 ? 0 : value >= 1 ? 1 : 2)} ${unit}`
 }
 
-/** One number for a whole stat: the average of like with like, otherwise its first part. */
+/** A whole stat in a few characters: the average of like with like, both of a pair, otherwise the first part. */
 export function headline(data: ArenaData, f: Fighter, axis: number): string {
   const { parts } = data.axes[axis]!
   const values = f.skin.parts?.[axis]
   if (!values) return f.loads ? '–' : '?'
   const alike = parts.every((p) => p.unit === parts[0]!.unit)
+  // Time and memory decide together, so showing only one could make the winner look slower.
+  if (!alike && parts.length === 2) return parts.map((p, i) => shown(values[i]!, p.unit)).join(' · ')
   return shown(alike ? Math.exp(values.reduce((sum, v) => sum + Math.log(v), 0) / values.length) : values[0]!, parts[0]!.unit)
 }
 
@@ -56,7 +67,10 @@ export function reach(data: ArenaData, value: number | null | undefined, axis: n
   return Math.min(1, Math.max(0.05, 1 - (value - (data.best[axis] ?? value)) / SPAN))
 }
 
-/** The season's paired evidence for one round. */
+/** A letter for how close to the best that is, one per fifth of the chart. */
+export const grade = (far: number) => (far >= 0.8 ? 'A' : far >= 0.6 ? 'B' : far >= 0.4 ? 'C' : far >= 0.2 ? 'D' : 'E')
+
+/** Who has the better number in one round. */
 export function verdict(data: ArenaData, a: Fighter, b: Fighter, axis: number): Verdict {
   const x = data.real.indexOf(a.id)
   const y = data.real.indexOf(b.id)
@@ -73,10 +87,11 @@ export function times(data: ArenaData, a: number, b: number, axis: number): numb
   const { parts } = data.axes[axis]!
   return Math.exp((Math.abs(a - b) * parts.reduce((sum, p) => sum + Math.log(p.full), 0)) / parts.length)
 }
-export const ratio = (n: number) => `${n >= 10 ? count(Math.round(n)) : decimal(n, n < 1.1 ? 2 : 1)}×`
+/** A tiny lead gets the digits it needs. It never reads as 1.00 times better. */
+export const ratio = (n: number) => `${n >= 10 ? count(Math.round(n)) : decimal(n, n > 1 && n < 1.0005 ? 4 : n > 1 && n < 1.005 ? 3 : n < 1.1 ? 2 : 1)}×`
 export const margin = (data: ArenaData, a: Fighter, b: Fighter, axis: number) => ratio(times(data, a.loads![axis]!, b.loads![axis]!, axis))
 
-/** Everybody measured in one round, best first. The holder leads even when a median ties. */
+/** Everybody measured in one round, best first. The holder leads. */
 export function field(data: ArenaData, axis: number, fighters = data.fighters) {
   const holder = find(data, data.holders[axis] ?? '')
   // The champion may be a skin that is not its language's best overall.

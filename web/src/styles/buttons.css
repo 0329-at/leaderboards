@@ -25,6 +25,11 @@
   box-shadow: none;
 }
 
+.controls > button:disabled {
+  opacity: .4;
+  pointer-events: none;
+}
+
 .controls .fight {
   padding-inline: 2.2rem;
   font-size: 1.15rem;
@@ -61,20 +66,9 @@
 
 .go,
 :is(.controls, .pad, .end-card div) > button,
-.controls fieldset label,
 .stages button,
-.sift input,
-.sift select,
-.roster button {
+.find input {
   border-radius: .5rem;
-}
-
-.lobby .go {
-  display: grid;
-  place-items: center;
-  font-size: .86rem;
-  white-space: nowrap;
-  padding-inline: .4rem;
 }
 
 :is(.controls, .pad, .end-card div) > button,

@@ -3,7 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import BeltPlate from '../components/BeltPlate.vue'
 import LogoMark from '../components/LogoMark.vue'
 import PuppetSprite from '../components/PuppetSprite.vue'
-import RadarChart from '../components/RadarChart.vue'
+import StatDial from '../components/StatDial.vue'
 import PlaceShot from '../components/PlaceShot.vue'
 import MoveIcon from '../components/MoveIcon.vue'
 import SkinPicker from '../components/SkinPicker.vue'
@@ -165,9 +165,12 @@ onBeforeUnmount(() => {
         <PuppetSprite ref="hero" :fighter="me" :reach="() => (box?.clientWidth ?? 700) * .3" @click="talk()" />
       </div>
       <div class="bill">
-        <p class="rank"><b>{{ spot ? `#${spot}` : t('page.unranked') }}</b></p>
+        <div class="rank">
+          <b>{{ spot ? `#${spot}` : t('page.unranked') }}</b>
+          <SkinPicker :skins="skins" :on="me.id" :label="t('page.skins')" :title="t('page.skins.about')" @pick="dress" />
+          <label class="tint" :title="t('page.color')"><span class="sr">{{ t('page.color') }}</span><input type="color" :value="me.color" @input="recolor(me, ($event.target as HTMLInputElement).value)"></label>
+        </div>
         <h1 tabindex="-1" :style="{ '--long': me.name.length }">{{ me.name }}</h1>
-        <SkinPicker :skins="skins" :on="me.id" :label="t('page.skins')" :title="t('page.skins.about')" @pick="dress" />
         <p class="how">{{ howOf(me) }}<template v-if="me.skin.version"> · {{ me.skin.version }}</template></p>
         <dl v-if="rank && me.loads" class="figures">
           <div><dt>{{ t('rank.score') }}</dt><dd>{{ decimal(total[0]!, 1) }}</dd></div>
@@ -180,13 +183,12 @@ onBeforeUnmount(() => {
         <p v-else class="how">{{ t('page.nobouts') }}</p>
         <div class="acts">
           <button v-if="duels[0]" type="button" class="go" @click="fight(duels[0].rival)">{{ t('page.fight', { name: called(duels[0].rival, me) }) }}</button>
-          <a v-if="me.code" class="go quiet" :href="me.code">{{ t('page.source') }}</a>
-          <a v-if="me.url" class="go quiet" :href="me.url">{{ t('page.website') }}</a>
-          <label class="tint">{{ t('page.color') }}<input type="color" :value="me.color" @input="recolor(me, ($event.target as HTMLInputElement).value)"></label>
+          <a v-if="me.code" class="go quiet" :href="me.code" target="_blank" rel="noopener">{{ t('page.source') }}</a>
+          <a v-if="me.url" class="go quiet" :href="me.url" target="_blank" rel="noopener">{{ t('page.website') }}</a>
         </div>
       </div>
       <div class="shape">
-        <RadarChart :fighters="[me]" />
+        <StatDial :key="me.lang" :fighter="me" />
         <ul v-if="belts.length" class="trophies" :aria-label="t('page.belts')">
           <li v-for="{ axis, i } in belts" :key="i"><a :href="`#/rankings/${axis.id}`" :title="headline(data, find(data, data.holders[i]!)!, i)"><BeltPlate :holder="me" /><b>{{ t(`axis.${axis.id}.belt`) }}</b></a></li>
         </ul>
@@ -246,9 +248,9 @@ onBeforeUnmount(() => {
 .hero {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, .96fr) minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, .92fr) minmax(0, 1.06fr) minmax(0, 1.42fr);
   align-items: end;
-  min-height: 27rem;
+  min-height: 28.5rem;
   overflow: hidden;
   border: 1px solid color-mix(in srgb, var(--c) 60%, var(--border));
   border-radius: .9rem;
@@ -266,7 +268,7 @@ onBeforeUnmount(() => {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(100deg, transparent 34%, color-mix(in srgb, var(--c) 58%, #0f0c18) 34.2% 35.2%, color-mix(in srgb, var(--c) 26%, #100d1a) 35.2%);
+  background: linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--c) 58%, #0f0c18) 30.2% 31.2%, color-mix(in srgb, var(--c) 26%, #100d1a) 31.2%);
 }
 
 .hero > div {
@@ -277,13 +279,23 @@ onBeforeUnmount(() => {
 .flip {
   position: absolute;
   z-index: 3;
-  inset: .8rem .8rem auto;
+  inset: .8rem auto auto .8rem;
   display: flex;
   justify-content: space-between;
+  gap: .5rem;
+  /* Over the picture, clear of the chart. */
+  width: 29%;
+}
+
+.flip span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .flip a {
   display: flex;
+  min-width: 0;
   align-items: center;
   gap: .5rem;
   padding: .35rem .7rem;
@@ -327,7 +339,7 @@ onBeforeUnmount(() => {
 .bill {
   align-self: center;
   container-type: inline-size;
-  padding: 3.4rem .6rem 1.6rem 3.6rem;
+  padding: 1.4rem 0 1.4rem 3.7rem;
 }
 
 .bill h1 {
@@ -342,8 +354,9 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   gap: .7rem;
-  margin: 0 0 .3rem;
-  font: 900 1.6rem/1 var(--shout);
+  flex-wrap: wrap;
+  margin: 0 0 .7rem;
+  font: 900 1.7rem/1 var(--shout);
   color: #ffd977;
 }
 
@@ -354,8 +367,8 @@ onBeforeUnmount(() => {
 
 .figures {
   display: flex;
-  gap: 1.8rem;
-  margin: 1.1rem 0;
+  gap: 1.5rem;
+  margin: 1rem 0;
 }
 
 .figures dt {
@@ -374,8 +387,15 @@ onBeforeUnmount(() => {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: .8rem;
-  margin-top: 1.1rem;
+  gap: .6rem .7rem;
+  margin-top: 1rem;
+}
+
+.acts .go {
+  display: inline-grid;
+  place-content: center;
+  padding: .6rem .8rem;
+  font-size: .84rem;
 }
 
 .go.quiet {
@@ -392,9 +412,10 @@ onBeforeUnmount(() => {
 }
 
 .tint input {
-  width: 2.2rem;
-  height: 2.2rem;
-  padding: .15rem;
+  width: 1.8rem;
+  height: 1.8rem;
+  min-height: 0;
+  padding: .12rem;
   border: 1px solid var(--border);
   border-radius: .4rem;
   background: var(--bg);
@@ -408,18 +429,19 @@ onBeforeUnmount(() => {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: .3rem .9rem;
+  gap: .2rem 1.2rem;
 }
 
 .trophies a {
-  display: grid;
-  justify-items: center;
-  width: 7.4rem;
+  display: flex;
+  align-items: center;
+  gap: .5rem;
   color: var(--ink);
   text-decoration: none;
 }
 
 .trophies .belt {
+  width: 4.6rem;
   filter: drop-shadow(0 .3rem .3rem rgb(0 0 0/.5));
 }
 
@@ -434,12 +456,12 @@ onBeforeUnmount(() => {
   align-self: stretch;
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto;
-  padding: 3.4rem 1rem .9rem 0;
+  padding: .5rem .6rem .7rem 0;
 }
 
-.shape .radar {
-  height: 18.5rem;
-  align-self: center;
+.shape .dial {
+  height: 100%;
+  min-height: 0;
 }
 
 .stats {
@@ -627,6 +649,11 @@ onBeforeUnmount(() => {
 }
 
 @media (max-width:54rem) {
+  .flip {
+    right: .8rem;
+    width: auto;
+  }
+
   .hero {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -636,7 +663,16 @@ onBeforeUnmount(() => {
   }
 
   .shape {
-    padding: 0 1rem 1.2rem;
+    padding: 0 .4rem 1rem;
+  }
+
+  .figures {
+    gap: .6rem 1rem;
+    flex-wrap: wrap;
+  }
+
+  .shape .dial {
+    height: auto;
   }
 
   .solo {
@@ -668,7 +704,7 @@ onBeforeUnmount(() => {
 
 @media (prefers-reduced-motion:no-preference) {
   .bill > * {
-    animation: slam .5s cubic-bezier(.2, 1.2, .4, 1) both;
+    animation: swing-in .5s cubic-bezier(.2, 1.2, .4, 1) both;
   }
 
   .bill > :nth-child(2) {
@@ -683,7 +719,7 @@ onBeforeUnmount(() => {
     animation-delay: .21s;
   }
 
-  @keyframes slam {
+  @keyframes swing-in {
     from { transform: translateX(16rem) skewX(-12deg); }
   }
 
@@ -715,13 +751,12 @@ onBeforeUnmount(() => {
   }
 }
 .bill .skins {
-  gap: .5rem;
-  margin: .7rem 0 .6rem;
+  gap: .4rem;
 }
 
 .bill .skins button {
-  padding: .35rem .8rem;
-  font-size: 1rem;
+  padding: .3rem .65rem;
+  font-size: .9rem;
 }
 
 .stats .made {

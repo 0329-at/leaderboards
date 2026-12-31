@@ -8,9 +8,8 @@ import PuppetSprite from '../components/PuppetSprite.vue'
 import SkinTag from '../components/SkinTag.vue'
 import TradeMap from '../components/TradeMap.vue'
 import { useArena } from '../composables/useArena'
-import { field, find, shown, verdict } from '../lib/arena'
+import { find, shown, standings } from '../lib/arena'
 import { victory } from '../lib/showtime'
-import type { Fighter, Rank } from '../lib/types'
 import { decimal, t } from '../lib/words'
 import { VICTORIES } from '../motion/moves'
 
@@ -20,14 +19,7 @@ const at = computed(() => { const i = data.axes.findIndex((a) => a.id === props.
 const axis = computed(() => (at.value === null ? null : data.axes[at.value]!))
 const waiting = computed(() => data.fighters.filter((f) => !f.loads))
 
-interface Row { fighter: Fighter; rank: Rank; place: string }
-/** Without a champion, everybody too close to the front shares it. A lucky millisecond never decides. */
-const real = computed((): { list: Row[]; best: Fighter | null } => {
-  if (at.value === null) return { list: data.ladder.map((rank, n) => ({ rank, fighter: find(data, rank.skin)!, place: String(n + 1) })), best: null }
-  const { holder, rows: order } = field(data, at.value, data.ladder.map((r) => find(data, r.skin)!))
-  const list = order.map((fighter, n) => ({ fighter, rank: data.ladder.find((r) => r.id === fighter.lang)!, place: !holder && verdict(data, order[0]!, fighter, at.value!) === '=' && order.length > 1 ? '=' : String(n + 1) }))
-  return { list, best: order[0] ?? null }
-})
+const real = computed(() => standings(data, at.value))
 const cheapest = computed(() => find(data, data.bonus.holder ?? ''))
 const MAPS = ['expressiveness', 'dev-loop', 'memory', 'disk'] as const
 const maps = computed(() => MAPS.filter((id) => data.best[data.axes.findIndex((a) => a.id === id)] !== null))
@@ -77,7 +69,7 @@ onBeforeUnmount(() => window.clearTimeout(timer))
       <h2 class="shelf-title">{{ t('rank.waiting') }}</h2>
       <ul class="bench">
         <li v-for="f in waiting" :key="f.id"><a :href="`#/fighter/${f.id}`"><LogoMark :fighter="f" />{{ f.name }}<small>{{ t('roster.unranked') }}</small></a></li>
-        <li><a class="open" :href="data.join">{{ t('rank.open') }}</a></li>
+        <li><a class="open" :href="data.join" target="_blank" rel="noopener">{{ t('rank.open') }}</a></li>
       </ul>
     </template>
 

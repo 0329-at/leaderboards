@@ -66,13 +66,14 @@ test('the link wins, then your last choice, then your browser', () => {
     expect(prefer(null, 'japanese', ['ko'])).toBe('japanese')
     expect(prefer(null, null, ['ko-KR'])).toBe('koreana')
     expect(prefer(null, null, ['zh-Hant-HK'])).toBe('tchinese')
+    expect(prefer(null, null, ['zh-Hans-HK'])).toBe('schinese')
     expect(prefer(null, null, ['zh'])).toBe('schinese')
   }
 })
 
 test('a token nobody translated falls back to English', () => {
   tongue.value = 'nowhere'
-  expect(t('controls.pick', { n: 2 })).toBe('Pick P2')
+  expect(t('select.turn', { n: 2 })).toBe('Player 2, pick')
 })
 
 test('old rivals talk to each other, and only to each other', () => {
@@ -93,4 +94,11 @@ test('old rivals talk to each other, and only to each other', () => {
   expect(meeting(data, [java, java])).toBeNull()
   // Nobody hears about a language that hasn't joined.
   for (const key of Object.keys(data.show.rivals)) for (const lang of key.split('+')) expect(raw.fighters.map((f) => f.id)).toContain(lang)
+})
+
+test('no two animations share a name, because the last one would win everywhere', () => {
+  const files = import.meta.glob<string>(['../src/**/*.vue', '../src/**/*.css'], { query: '?raw', import: 'default', eager: true })
+  const names = Object.values(files).flatMap((text) => [...text.matchAll(/@keyframes ([\w-]+)/g)].map((m) => m[1]!))
+  expect(names.length).toBeGreaterThan(20)
+  expect(names.filter((name, i) => names.indexOf(name) !== i)).toEqual([])
 })
