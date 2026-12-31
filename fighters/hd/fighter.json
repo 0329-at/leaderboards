@@ -1,6 +1,10 @@
 {
   "name": "hd-lang",
   "url": "https://herringtondarkholme.github.io/hd-lang/",
+  "safety": {
+    "types": "The compiler",
+    "memory": "Bounds checks, a garbage collector and the WebAssembly sandbox"
+  },
   "skins": {
     "hd": {
       "name": "hd",
@@ -13,6 +17,7 @@
       "fetch": null,
       "packages": null,
       "dev": {
+        "check": null,
         "build": "hd build",
         "run": "hd build/debug/arena.wasm",
         "test": "hd test"

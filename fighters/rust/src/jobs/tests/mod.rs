@@ -1,5 +1,9 @@
+mod base64;
 mod bigint;
+mod csv;
+mod dates;
 mod digest;
+mod files;
 mod json;
 mod life;
 mod lru;

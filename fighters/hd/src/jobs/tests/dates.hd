@@ -1,0 +1,9 @@
+use pkg.jobs.dates.{run}
+
+tests:
+    use std.testing.assert_equal
+
+    it("dates gives the known answers"):
+        assert_equal(run(1, 20), 0xcf77366d)
+        assert_equal(run(9, 20), 0x10e41e19)
+        assert_equal(run(2026, 20), 0x02a64521)
