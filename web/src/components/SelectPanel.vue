@@ -106,8 +106,10 @@ onBeforeUnmount(() => watcher?.disconnect())
         <input ref="field" v-model="sought" type="search" :placeholder="t('select.search')" :aria-label="t('select.search')" aria-keyshortcuts="/" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" :disabled="over">
         <kbd aria-hidden="true">/</kbd>
       </label>
-      <small>{{ t('select.hint') }}</small>
-      <button type="button" class="shut" :aria-label="t('select.back')" :title="t('select.back')" @click="cancel">×</button>
+      <div class="way">
+        <small>{{ t('select.hint') }}</small>
+        <button type="button" class="shut" :aria-label="t('select.back')" :title="t('select.back')" @click="cancel">×</button>
+      </div>
     </header>
     <PickCard :class="{ on: corner === 0 }" :fighter="pair[0]" :rival="pair[1]" :corner="0" :ready="ready[0]" />
     <ul ref="list" class="tiles" :inert="over">
@@ -127,7 +129,7 @@ onBeforeUnmount(() => watcher?.disconnect())
 <style>
 /* It lies over the ring, under the name plates, whatever is inside. */
 .select {
-  contain: size;
+  container: select/size;
   position: relative;
   z-index: 6;
   grid-area: 2/1/-1/-1;
@@ -146,15 +148,24 @@ onBeforeUnmount(() => watcher?.disconnect())
   box-shadow: 0 .6rem 2.4rem rgb(0 0 0/.5);
 }
 
+/* The sides are equally wide, so the search stands in the middle, over the tiles. */
 .select header {
   grid-column: 1/-1;
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(max-content, 1fr) minmax(0, 16rem) minmax(0, 1fr);
   align-items: center;
   gap: .7rem;
 }
 
-.select header > small {
-  margin-left: auto;
+.way {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: .7rem;
+  text-align: right;
+}
+
+.way small {
   color: #bdb6cd;
   font-size: .74rem;
   line-height: 1.25;
@@ -162,13 +173,14 @@ onBeforeUnmount(() => watcher?.disconnect())
 
 .select header p {
   --side: var(--one);
-  flex: none;
+  justify-self: start;
   margin: 0;
   padding: .4rem 1.3rem;
   background: var(--side);
   color: #14101f;
   font: 900 .95rem/1.1 var(--shout);
   text-transform: uppercase;
+  white-space: nowrap;
   clip-path: polygon(.7rem 0, 100% 0, calc(100% - .7rem) 100%, 0 100%);
 }
 
@@ -178,8 +190,6 @@ onBeforeUnmount(() => watcher?.disconnect())
 
 .seek {
   position: relative;
-  flex: 0 1 14rem;
-  min-width: 5rem;
   color: #bdb6cd;
 }
 
@@ -348,6 +358,13 @@ onBeforeUnmount(() => watcher?.disconnect())
   z-index: 3;
 }
 
+/* With no room for the hint, the hint goes first. */
+@container select (max-width:46rem) {
+  .way small {
+    display: none;
+  }
+}
+
 /* The chart, the call and the chatter wait behind it. */
 .picking .call,
 .picking .radar,
@@ -378,17 +395,9 @@ onBeforeUnmount(() => watcher?.disconnect())
 
 @media (max-width:54rem),
 (hover:none) {
-  .select header > small,
+  .way small,
   .seek kbd {
     display: none;
-  }
-
-  .seek {
-    flex-grow: 1;
-  }
-
-  .select .shut {
-    margin-left: auto;
   }
 }
 
@@ -399,13 +408,12 @@ onBeforeUnmount(() => watcher?.disconnect())
   }
 
   .select header {
-    flex-wrap: wrap;
+    grid-template-columns: minmax(0, 1fr) auto;
     row-gap: .5rem;
   }
 
   .seek {
-    order: 1;
-    flex-basis: 100%;
+    grid-area: 2/1/auto/-1;
   }
 }
 
