@@ -14,9 +14,14 @@ export interface RingOptions {
   speed: () => number
   /** Draw only when something changes, for people who asked for less motion. */
   still: boolean
+  /** Hears how far the stage is, from 0 to 1. At 1 the first picture is up. 0 again means it stopped, or broke. */
+  tell?: (done: number) => void
 }
 
-/** What the page can ask of the 3D stage. It knows nothing about three.js. */
+/**
+ * What the page can ask of the 3D stage. It knows nothing about three.js.
+ * Places, fighters and balloons take a moment. They are built in small pieces, and what was there before stays until they are done.
+ */
 export interface Ring {
   /** `bars` is how much of the top the life bars cover, `chart` is where the six stats are drawn. */
   size(width: number, height: number, spots: [Spot, Spot], bars: number, chart: Box | null): void
@@ -43,6 +48,8 @@ export interface Ring {
   result(winner: Corner | null): void
   /** The pointer, from -0.5 to 0.5 across the stage. */
   look(x: number): void
+  /** Resolves when everything asked for so far has been built and drawn. Fails if the stage broke. */
+  ready(): Promise<void>
   stop(): void
 }
 export type CreateRing = (canvas: HTMLCanvasElement, options: RingOptions) => Ring

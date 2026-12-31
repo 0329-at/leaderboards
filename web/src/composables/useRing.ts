@@ -1,7 +1,7 @@
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, watch } from 'vue'
 import type { Ref } from 'vue'
 import type { RadarPicture } from '../lib/radar'
-import { loadKit } from '../lib/ring'
+import { openRing, progress } from '../lib/ring'
 import { calm } from '../lib/storage'
 import type { Corner } from '../lib/types'
 import type { Pose } from '../motion/clip'
@@ -12,10 +12,10 @@ import type { useSpeech } from './useSpeech'
 
 const CORNERS: Corner[] = [0, 1]
 
-/** Puts the 3D stage behind the page and keeps it in step. `deep` is true once it has taken over. */
+/** Puts the 3D stage behind the page and keeps it in step. `deep` is true once it has taken over, and false again if it breaks. */
 export function useRing(arena: Arena, { lines, balloons }: ReturnType<typeof useSpeech>, stage: () => number, cam: Ref<HTMLElement | undefined>, canvas: Ref<HTMLCanvasElement | undefined>) {
   const { picks, colors, corner, bout, play } = arena
-  const deep = ref(false)
+  const deep = computed(() => progress.value === 1)
   let ring: Ring | null = null
   let gone = false
   let picture: RadarPicture | null = null
@@ -47,13 +47,10 @@ export function useRing(arena: Arena, { lines, balloons }: ReturnType<typeof use
   }
 
   onMounted(async () => {
-    const create = (await loadKit())?.createRing
-    if (!create || gone || !canvas.value) return
-    try {
-      ring = create(canvas.value, { speed: () => tempo.speed, still: calm() })
-    } catch {
-      return // No 3D here after all. The drawn stage is still up.
-    }
+    if (!canvas.value) return
+    ring = await openRing(canvas.value, { speed: () => tempo.speed, still: calm() })
+    if (gone) ring?.stop()
+    if (!ring || gone) return // No 3D here after all. The drawn stage is still up.
     ring.scene(stage())
     CORNERS.forEach((n) => {
       ring!.dress(n, picks[n], colors.value[n])
@@ -65,7 +62,6 @@ export function useRing(arena: Arena, { lines, balloons }: ReturnType<typeof use
     fit()
     watcher?.observe(cam.value!)
     window.addEventListener('pointermove', point, { passive: true })
-    deep.value = true
   })
   onBeforeUnmount(() => {
     gone = true
@@ -92,6 +88,6 @@ export function useRing(arena: Arena, { lines, balloons }: ReturnType<typeof use
     result: (winner: Corner | null) => ring?.result(winner),
     focus: (n: Corner | null) => ring?.focus(n),
     /** Where effects are drawn, once the 3D stage is up. */
-    show: () => ring?.show ?? null,
+    show: () => (deep.value && ring?.show) || null,
   }
 }

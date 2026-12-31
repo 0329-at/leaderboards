@@ -1,11 +1,13 @@
-import { AdditiveBlending, BoxGeometry, BufferAttribute, BufferGeometry, Color, CylinderGeometry, DoubleSide, HalfFloatType, HemisphereLight, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, PCFShadowMap, PlaneGeometry, PointLight, Points, PointsMaterial, Quaternion, RingGeometry, Scene, ShaderMaterial, SpotLight, Vector2, Vector3, Vector4, WebGLRenderTarget, WebGLRenderer } from 'three'
+import { AdditiveBlending, BoxGeometry, BufferAttribute, BufferGeometry, Color, CylinderGeometry, DoubleSide, Group, HalfFloatType, HemisphereLight, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, PCFShadowMap, PMREMGenerator, PlaneGeometry, PointLight, Points, PointsMaterial, Quaternion, RingGeometry, Scene, ShaderMaterial, SpotLight, Vector2, Vector3, Vector4, WebGLRenderTarget, WebGLRenderer } from 'three'
 import type { Material, Object3D } from 'three'
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js'
-import type { Corner, Fighter } from '../lib/types'
-import { createBody } from './body'
+import type { Balloon, Corner, Fighter } from '../lib/types'
+import type { Pose } from '../motion/clip'
+import { createBody, readyMade } from './body'
 import { createChart } from './chart'
 import type { Body } from './body'
 import { ROOM, cel } from './cel'
+import { release } from './keep'
 import { createLens } from './lens'
 import { LOOK } from './look'
 import { puff, rand } from './paint'
@@ -15,10 +17,13 @@ import type { Crowd } from './crowd'
 import { SETS } from './sets'
 import type { RingSet } from './sets'
 import { createPrint } from './print'
+import { breathe, createJobs } from './slices'
 import { createStudio } from './studio'
+import { releaseGrain } from './stuff'
 import { createTalk } from './talk'
 import { createTiles } from './tiles'
 import type { CreateRing, Spot } from './types'
+import { createWarmer, shadows } from './warm'
 
 const CORNERS: Corner[] = [0, 1]
 /** The stage ends here, and the crowd starts behind it. */
@@ -27,6 +32,8 @@ const BACK = -4.7
 const WIPE = 0.9
 const DEBRIS = 90
 const STEAM = 26
+/** Thrown at a job that is still busy when the ring stops. Not an Error: making one up here has the browser read this whole file two more times. */
+const GONE = Symbol('gone')
 /** Smooth things need stronger lamps than painted ones, which measure everything against the main lamp. */
 const BRIGHT = 2.5
 
@@ -116,17 +123,21 @@ function createWeather(scene: Scene, map: ReturnType<typeof puff>) {
   let now: RingSet['weather'] | null = null
   const wide = 6.5
   return {
-    dress(w: RingSet['weather']) {
+    make(w: RingSet['weather']) {
+      const g = new BufferGeometry()
+      g.setAttribute('position', new BufferAttribute(new Float32Array(Array.from({ length: w.n }, () => [rand(-wide, wide), rand(0, 5), rand(BACK, 2.4)]).flat()), 3))
+      const next = new Points(g, new PointsMaterial({ map, color: new Color(w.color).multiplyScalar(w.lit ? 1.7 : 1), size: w.size * 1.6, transparent: true, depthWrite: false, blending: w.lit ? AdditiveBlending : 1 }))
+      next.frustumCulled = false
+      return next
+    },
+    dress(w: RingSet['weather'], next: Points<BufferGeometry, PointsMaterial>) {
       if (cloud) {
         cloud.removeFromParent()
         cloud.geometry.dispose()
         cloud.material.dispose()
       }
       now = w
-      const g = new BufferGeometry()
-      g.setAttribute('position', new BufferAttribute(new Float32Array(Array.from({ length: w.n }, () => [rand(-wide, wide), rand(0, 5), rand(BACK, 2.4)]).flat()), 3))
-      cloud = new Points(g, new PointsMaterial({ map, color: new Color(w.color).multiplyScalar(w.lit ? 1.7 : 1), size: w.size * 1.6, transparent: true, depthWrite: false, blending: w.lit ? AdditiveBlending : 1 }))
-      cloud.frustumCulled = false
+      cloud = next
       scene.add(cloud)
     },
     tick(time: number, dt: number) {
@@ -145,8 +156,10 @@ function createWeather(scene: Scene, map: ReturnType<typeof puff>) {
   }
 }
 
-export const createRing: CreateRing = (canvas, { speed, still }) => {
+export const createRing: CreateRing = (canvas, { speed, still, tell }) => {
   const renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' })
+  // Asking after each shader whether it worked makes the page wait for it.
+  renderer.debug.checkShaderErrors = import.meta.env.DEV
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = PCFShadowMap
   // From everything down to the least. A busy machine steps down, and back up when it has room again.
@@ -156,7 +169,8 @@ export const createRing: CreateRing = (canvas, { speed, still }) => {
   let sharp = most
 
   const scene = new Scene()
-  const distance = new Scene()
+  /** What is far away. Every place brings its own. */
+  let distance = new Scene()
   const lens = createLens()
   const { camera } = lens
 
@@ -282,7 +296,7 @@ export const createRing: CreateRing = (canvas, { speed, still }) => {
   const view = createBackdrop()
   scene.add(view.quad)
   const debris = createDebris(scene)
-  const talk = createTalk(scene)
+  const talk = createTalk(scene, dot)
   const weather = createWeather(scene, dot)
   const air = createAir(scene)
   // Behind somebody's big moment there is only speed, in their colour.
@@ -305,21 +319,27 @@ export const createRing: CreateRing = (canvas, { speed, still }) => {
   // The billboard films them live, unless this machine is slow.
   let rich = true
   let bang = 0
-  let studio: ReturnType<typeof createStudio> | null = null
+  let studio: Awaited<ReturnType<typeof createStudio>> | null = null
   const where = new Vector2()
 
   const bodies: (Body | null)[] = [null, null]
+  /** What they stand in. */
+  const stands: (Group | null)[] = [null, null]
+  /** What each of them was last told, so a new body can pick up from there. */
+  const told: { pose: Pose; far: number; flag: boolean }[] = CORNERS.map(() => ({ pose: {}, far: 0, flag: false }))
   const homes = [-3, 3]
   const colors = [new Color(), new Color()]
   let unit = 119
   let low = 0
   let roof = 0
   let set: RingSet | null = null
+  /** What the materials know about the place, see cel.ts. */
+  const room = { uKey: { value: new Vector3(0, 1, 1) }, uGain: { value: 1 }, uLeft: { value: new Color() }, uRight: { value: new Color() }, uHaze: { value: new Color() } }
   let crowd: Crowd | null = null
   const worn: (Fighter | null)[] = [null, null]
   let size = { w: 0, h: 0 }
   let time = 0
-  let last = 0
+  let then = 0
   let frame = 0
   let wipe = 1
   let mood = 0
@@ -354,9 +374,11 @@ export const createRing: CreateRing = (canvas, { speed, still }) => {
 
   const frameOf = () => ({ middle: size.w / 2, floor: (lens.half.h * 2 - low) * unit, unit, width: size.w, height: size.h })
 
-  /** `dt` follows the slow motion. `real` does not: the camera keeps its pace. */
-  function draw(dt: number, real = dt) {
+  /** Draws one frame, in steps. Only the very first one takes a break between them. `dt` follows the slow motion. `real` does not: the camera keeps its pace. */
+  function* passes(dt: number, real = dt) {
     if (!set || !size.w) return
+    // Every ring has its own light, and they all share these.
+    for (const k of Object.keys(ROOM) as (keyof typeof ROOM)[]) (ROOM[k] as { value: unknown }).value = room[k].value
     time += dt
     // The room quietens down when nobody is fighting.
     calm += (mood - calm) * Math.min(1, dt * 2)
@@ -424,13 +446,20 @@ export const createRing: CreateRing = (canvas, { speed, still }) => {
     view.material.uniforms.wipe!.value = wipe
     view.material.uniforms.dim!.value = 1 - calm * 0.3
 
+    yield
     if (rich) set.show.film?.(renderer, scene, chests, [mirror, view.quad, spot], time)
+    yield
     renderer.setRenderTarget(view.target)
     renderer.render(distance, camera)
     renderer.setRenderTarget(null)
+    yield
     bang = Math.max(0, bang - real)
     // Two frames of ink and paper: first one way round, then the other.
-    print.draw(scene, distance, camera, talk.roots, time, bang > 0.045 ? 2 : bang > 0 ? 1 : 0, where)
+    print.draw(scene, distance, camera, talk.root, time, bang > 0.045 ? 2 : bang > 0 ? 1 : 0, where)
+  }
+  function draw(dt: number, real = dt) {
+    const all = passes(dt, real)
+    while (!all.next().done);
   }
 
   function step(to: number) {
@@ -452,22 +481,25 @@ export const createRing: CreateRing = (canvas, { speed, still }) => {
 
   function tick(t: number) {
     frame = requestAnimationFrame(tick)
-    const ms = t - (last || t)
-    last = t
-    if (!seen) return
+    const ms = t - (then || t)
+    then = t
+    if (!seen || !open) return
     watch(ms)
     draw(Math.min(50, ms) / 1000 * speed(), Math.min(50, ms) / 1000)
   }
   /** Without motion, one picture per change is enough. */
   function redraw() {
-    if (!still || frame) return
+    if (!still || frame || !open) return
     frame = requestAnimationFrame(() => {
       frame = 0
-      for (const n of CORNERS) bodies[n]?.settle()
-      draw(0)
+      snap()
     })
   }
-  const eyes = new IntersectionObserver(([e]) => { seen = e?.isIntersecting ?? true; last = 0 })
+  function snap() {
+    for (const n of CORNERS) bodies[n]?.settle()
+    draw(0)
+  }
+  const eyes = new IntersectionObserver(([e]) => { seen = e?.isIntersecting ?? true; then = 0 })
   eyes.observe(canvas)
 
   /** Each fighter has the coloured light of their side behind them. */
@@ -480,6 +512,7 @@ export const createRing: CreateRing = (canvas, { speed, still }) => {
   function clear(root: Object3D) {
     root.traverse((o) => {
       if (!(o instanceof Mesh)) return
+      if (o instanceof InstancedMesh) o.dispose()
       o.geometry.dispose()
       for (const m of [o.material].flat() as (Material & { map?: { dispose(): void } | null })[]) {
         m.map?.dispose()
@@ -487,6 +520,192 @@ export const createRing: CreateRing = (canvas, { speed, still }) => {
       }
     })
     root.removeFromParent()
+  }
+
+  // Everything slow is a job, done in small pieces between the frames. Until the first picture is up nothing is drawn at all.
+  let open = false
+  let gone = false
+  let broken: unknown = null
+  const mark = (done: number) => { if (!open && !gone) tell?.(done) }
+  async function pause() {
+    await breathe()
+    if (gone) throw GONE
+  }
+  const warm = createWarmer(renderer, camera, pause)
+  const maker = new PMREMGenerator(renderer)
+  const shade = new Group().add(...shadows())
+  const queue = createJobs(async () => {
+    if (!open && set && size.w) await unveil()
+    redraw()
+  }, (why) => {
+    if (gone) return
+    broken = why
+    stop()
+  })
+
+  const job = (name: string, work: () => Promise<void> | void) => { if (!gone) queue.add(name, work) }
+
+  job('shapes', () => readyMade(pause))
+
+  /** The first picture. What the page asks for in the meantime comes right after it. */
+  async function unveil() {
+    const { tags, inks, last, page } = print.samples
+    await warm(talk.samples, page, { last: true })
+    await warm(talk.root, page, { last: true })
+    await warm(last, page, { last: true })
+    await warm(inks, page)
+    await warm(tags, scene)
+    await warm(shade, scene)
+    await warm(distance, distance)
+    await warm(scene, scene, { tell: (n) => mark(0.7 + n * 0.2) })
+    const all = passes(0)
+    for (const n of [0.92, 0.94, 0.96, 0.98]) {
+      await pause()
+      if (all.next().done) break
+      mark(n)
+    }
+    then = 0
+    open = true
+    tell?.(1)
+    for (const n of CORNERS) job(`fade ${n}`, async () => { if (stands[n]) await warm(stands[n]!, scene, { faded: true }) })
+  }
+
+  async function build(n: number) {
+    const next = (SETS[n] ?? SETS[0]!)()
+    await pause()
+    const fans = createCrowd(next.fans)
+    await pause()
+    const { light } = next
+    const glass = await createStudio(maker, light, warm)
+    // Before anybody is dressed for the first time, so their shaders are the right ones.
+    scene.environment ??= glass.texture
+    mark(0.3)
+    for (const n of CORNERS) {
+      const f = worn[n]
+      if (!f) continue
+      await pause()
+      fans.dress(n, colors[n]!)
+      next.show.dress(n, f, colors[n]!)
+    }
+    const around = new Scene()
+    around.add(next.far, next.show.root, fans.root)
+    renderer.initTexture(next.floor.map)
+    // The pen draws without fog.
+    await warm(print.samples.tags, around)
+    around.fog = next.fog
+    await warm(around, around, { tell: (n) => mark(0.3 + n * 0.1) })
+    await warm(next.near, scene)
+    const sky = weather.make(next.weather)
+    await warm(sky, scene)
+    await pause()
+
+    // From here on it is all one step.
+    if (set) {
+      view.swap()
+      wipe = 0
+      clear(distance)
+      clear(set.near)
+      set.show.drop?.()
+      set.floor.map.dispose()
+    } else wipe = 1
+    set = next
+    crowd = fans
+    distance = around
+    scene.add(next.near)
+    tiles.dress(next.floor.map)
+    wet.uniforms.much!.value = next.floor.mirror
+    lip.color.set(next.edge).multiplyScalar(2.2)
+    apron.material.uniforms.tint!.value.set(next.edge)
+    key.color.set(light.key.color)
+    key.intensity = light.key.power * BRIGHT
+    key.position.set(...light.key.at)
+    key.angle = light.key.wide
+    key.penumbra = light.key.soft
+    fill.color.set(light.sky)
+    fill.groundColor.set(light.ground)
+    fill.intensity = light.ambient
+    lamps.forEach((l, i) => {
+      const to = light.lamps[i]!
+      l.color.set(to.color)
+      l.intensity = to.power
+      l.position.set(...to.at)
+    })
+    studio?.dispose()
+    studio = glass
+    scene.environment = studio.texture
+    room.uKey.value.set(...light.key.at).normalize()
+    room.uLeft.value.set(light.edges[0])
+    room.uRight.value.set(light.edges[1])
+    const { pool } = light
+    behind.color.set(pool.color)
+    behind.intensity = pool.lamp * BRIGHT
+    Object.assign(view.material.uniforms, { dark: { value: pool.dark }, tint: { value: new Color(pool.color).multiplyScalar(pool.power) }, pool: { value: new Vector4(...pool.at, pool.wide, pool.tall) } })
+    mist.forEach((m, i) => {
+      m.uniforms.tint!.value.set(pool.color)
+      m.uniforms.much!.value = light.mist * (i ? 0.22 : 0.42)
+    })
+    room.uGain.value = (Math.PI * new Vector3(...light.key.at).lengthSq()) / key.intensity
+    room.uHaze.value.copy(next.fog.color)
+    for (const n of CORNERS) if (worn[n]) rim(n)
+    for (const s of steam) (s.material as MeshBasicMaterial).color.set(next.edge).lerp(new Color('#fff'), 0.5)
+    weather.dress(next.weather, sky)
+  }
+
+  async function change(n: Corner, fighter: Fighter, color: string) {
+    const home = new Group()
+    const b = createBody(home, n, fighter, color, dot)
+    mark(n ? 0.6 : 0.45)
+    await pause()
+    await warm(home, scene, { tell: (d) => mark((n ? 0.6 : 0.45) + d * 0.1) })
+    // They also come and go, and are see-through while they do. The very first picture does not wait for that.
+    if (open) await warm(home, scene, { faded: true })
+    set?.show.dress(n, fighter, b.color)
+    await pause()
+    bodies[n]?.drop()
+    stands[n]?.removeFromParent()
+    stands[n] = home
+    scene.add(home)
+    b.place(homes[n]!)
+    b.pose(told[n]!.pose, told[n]!.far / unit)
+    b.surrender(told[n]!.flag)
+    b.settle()
+    bodies[n] = b
+    colors[n]!.copy(b.color)
+    worn[n] = fighter
+    rim(n)
+    beams[n]!.m.uniforms.tint!.value.copy(b.color)
+    crowd?.dress(n, b.color)
+    if (picked === n) (spot.material as MeshBasicMaterial).color.copy(b.color).multiplyScalar(1.6)
+  }
+
+  function stop() {
+    if (gone) return
+    gone = true
+    open = false
+    queue.clear()
+    cancelAnimationFrame(frame)
+    eyes.disconnect()
+    if (set) {
+      clear(set.near)
+      set.show.drop?.()
+      set.floor.map.dispose()
+    }
+    clear(distance)
+    clear(scene)
+    mirror.dispose()
+    view.drop()
+    talk.drop()
+    air.drop()
+    chart.drop()
+    print.drop()
+    studio?.dispose()
+    maker.dispose()
+    release()
+    releaseGrain()
+    renderer.dispose()
+    // The rest of its memory goes at once, and not whenever the browser gets around to it.
+    renderer.forceContextLoss()
+    tell?.(0)
   }
 
   if (!still) frame = requestAnimationFrame(tick)
@@ -506,95 +725,25 @@ export const createRing: CreateRing = (canvas, { speed, still }) => {
         rims[n]!.position.x = homes[n]! + (n ? 2.2 : -2.2)
       })
       fit()
+      // A stage without a size cannot open.
+      if (!open) job('size', () => {})
       redraw()
     },
     dress(n, fighter, color) {
-      bodies[n]?.drop()
-      const b = createBody(scene, n, fighter, color, dot)
-      b.place(homes[n]!)
-      b.pose({}, 0)
-      b.settle()
-      bodies[n] = b
-      colors[n]!.copy(b.color)
-      worn[n] = fighter
-      rim(n)
-      beams[n]!.m.uniforms.tint!.value.copy(b.color)
-      crowd?.dress(n, b.color)
-      set?.show.dress(n, fighter, b.color)
-      if (picked === n) (spot.material as MeshBasicMaterial).color.copy(b.color).multiplyScalar(1.6)
-      redraw()
+      told[n] = { pose: {}, far: 0, flag: false }
+      job(`dress ${n}`, () => change(n, fighter, color))
     },
     pose(n, p, far) {
+      Object.assign(told[n]!, { pose: p, far })
       bodies[n]?.pose(p, far / unit)
       redraw()
     },
     surrender(n, yes) {
+      told[n]!.flag = yes
       bodies[n]?.surrender(yes)
       redraw()
     },
-    scene(n) {
-      const next = (SETS[n] ?? SETS[0]!)()
-      if (set) {
-        view.swap()
-        wipe = 0
-        clear(set.far)
-        clear(set.near)
-        clear(set.show.root)
-        set.show.drop?.()
-        if (crowd) clear(crowd.root)
-        set.floor.map.dispose()
-      } else wipe = 1
-      set = next
-      crowd = createCrowd(next.fans)
-      distance.add(next.far, next.show.root, crowd.root)
-      distance.fog = next.fog
-      scene.add(next.near)
-      tiles.dress(next.floor.map)
-      wet.uniforms.much!.value = next.floor.mirror
-      lip.color.set(next.edge).multiplyScalar(2.2)
-      apron.material.uniforms.tint!.value.set(next.edge)
-      const { light } = next
-      key.color.set(light.key.color)
-      key.intensity = light.key.power * BRIGHT
-      key.position.set(...light.key.at)
-      key.angle = light.key.wide
-      key.penumbra = light.key.soft
-      fill.color.set(light.sky)
-      fill.groundColor.set(light.ground)
-      fill.intensity = light.ambient
-      lamps.forEach((l, i) => {
-        const to = light.lamps[i]!
-        l.color.set(to.color)
-        l.intensity = to.power
-        l.position.set(...to.at)
-      })
-      studio?.dispose()
-      studio = createStudio(renderer, light)
-      scene.environment = studio.texture
-      ROOM.uKey.value.set(...light.key.at).normalize()
-      ROOM.uLeft.value.set(light.edges[0])
-      ROOM.uRight.value.set(light.edges[1])
-      const { pool } = light
-      behind.color.set(pool.color)
-      behind.intensity = pool.lamp * BRIGHT
-      Object.assign(view.material.uniforms, { dark: { value: pool.dark }, tint: { value: new Color(pool.color).multiplyScalar(pool.power) }, pool: { value: new Vector4(...pool.at, pool.wide, pool.tall) } })
-      mist.forEach((m, i) => {
-        m.uniforms.tint!.value.set(pool.color)
-        m.uniforms.much!.value = light.mist * (i ? 0.22 : 0.42)
-      })
-      ROOM.uGain.value = (Math.PI * new Vector3(...light.key.at).lengthSq()) / key.intensity
-      ROOM.uHaze.value.copy(next.fog.color)
-      for (const n of CORNERS) {
-        const f = worn[n]
-        if (!f) continue
-        rim(n)
-        crowd.dress(n, colors[n]!)
-        next.show.dress(n, f, colors[n]!)
-      }
-      for (const s of steam) (s.material as MeshBasicMaterial).color.set(next.edge).lerp(new Color('#fff'), 0.5)
-      weather.dress(next.weather)
-      redraw()
-    },
+    scene(n) { job('scene', () => build(n)) },
     pick(n) {
       picked = n
       ;(spot.material as MeshBasicMaterial).color.copy(colors[n]!).multiplyScalar(1.6)
@@ -630,7 +779,7 @@ export const createRing: CreateRing = (canvas, { speed, still }) => {
       w.m.position.set(v.x, 0.012, 0)
       ;(w.m.material as MeshBasicMaterial).color.copy(colors[from]!).multiplyScalar(1.8)
     },
-    say(n, line, style) { talk.say(n, line, style, colors[n]!); redraw() },
+    say(n, line, style: Balloon | null) { job(`say ${n}`, () => talk.say(n, line, style, colors[n]!)) },
     mood(level) { mood = level; redraw() },
     result(winner) {
       crowd?.end(winner)
@@ -648,25 +797,15 @@ export const createRing: CreateRing = (canvas, { speed, still }) => {
     board(up) { chart.raise(up); redraw() },
     show: air.show,
     look(x) { look = x },
-    stop() {
+    async ready() {
+      await queue.idle()
+      if (broken) throw broken
+      if (gone) throw GONE
+      if (!still) return
       cancelAnimationFrame(frame)
-      eyes.disconnect()
-      if (set) {
-        clear(set.far)
-        clear(set.near)
-        clear(set.show.root)
-        set.show.drop?.()
-      }
-      if (crowd) clear(crowd.root)
-      clear(scene)
-      mirror.dispose()
-      view.drop()
-      talk.drop()
-      air.drop()
-      chart.drop()
-      print.drop()
-      studio?.dispose()
-      renderer.dispose()
+      frame = 0
+      snap()
     },
+    stop,
   }
 }

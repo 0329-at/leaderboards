@@ -1,6 +1,6 @@
 import type { Pose } from '../motion/clip'
 import type { Ring } from '../ring/types'
-import { loadKit } from './ring'
+import { afterStage, loadKit } from './ring'
 import type { Fighter } from './types'
 
 /** Pictures of the real 3D stage, for cards and backgrounds. A second ring takes them one at a time while nothing else is going on. */
@@ -14,7 +14,6 @@ let closing = 0
 /** How long the second ring waits for more work before it gives its memory back. */
 const LINGER = 5000
 
-const frame = () => new Promise((done) => requestAnimationFrame(done))
 const quiet = () => new Promise((done) => (window.requestIdleCallback ? window.requestIdleCallback(done, { timeout: 1500 }) : window.setTimeout(done, 120)))
 
 async function open() {
@@ -36,6 +35,7 @@ async function work() {
     // Building a place takes the longest, so do everything there first.
     const next = Math.max(0, queue.findIndex((j) => j.stage === ring?.stage))
     const job = queue.splice(next, 1)[0]!
+    await afterStage()
     await quiet()
     ring ??= await open()
     if (!ring) {
@@ -54,16 +54,19 @@ async function work() {
     const shots: HTMLCanvasElement[] = []
     for (const poses of job.poses) {
       if (pair) poses.forEach((p, n) => it.pose(n as 0 | 1, p, w - x * 2 - wide * 0.72))
-      else it.size(w, h, [{ x, floor: h * 0.9, width: wide }, { x: w - x, floor: h * 0.9, width: wide }], 0, null)
-      // The ring draws in this frame, before we get our turn in it.
-      await frame()
+      try {
+        await it.ready()
+      } catch {
+        ring = null
+        break
+      }
       const shot = document.createElement('canvas')
       shot.width = canvas.width
       shot.height = canvas.height
       shot.getContext('2d')?.drawImage(canvas, 0, 0)
       shots.push(shot)
     }
-    job.done(shots)
+    job.done(ring ? shots : null)
   }
   busy = false
   closing = window.setTimeout(() => {

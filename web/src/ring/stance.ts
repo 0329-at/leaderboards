@@ -33,19 +33,46 @@ const WAYS = Array.from({ length: 90 }, (_, i) => {
   const r = Math.sqrt(1 - y * y)
   return new Vector3(Math.cos(i * 2.39996) * r, y, Math.sin(i * 2.39996) * r)
 })
+/** Gloves and boots are the same on everybody. */
+const hulls = new Map<string, Vector3[]>()
 /** The outermost points of everything inside `part`, in its own space. */
 export function hull(part: Object3D): Vector3[] {
+  const { pack } = part.userData as { pack?: string }
+  const have = pack && hulls.get(pack)
+  if (have) return have
   part.updateWorldMatrix(true, true)
   const home = part.matrixWorld.clone().invert()
-  const points: Vector3[] = []
+  // Thousands of points, ninety times over: plain numbers are ten times as fast here as vectors.
+  const lists: Float64Array[] = []
   part.traverse((o) => {
     if (!(o instanceof Mesh)) return
     const at = o.geometry.getAttribute('position')
-    const to = home.clone().multiply(o.matrixWorld)
-    for (let i = 0; i < at.count; i++) points.push(new Vector3().fromBufferAttribute(at, i).applyMatrix4(to))
+    const [a, b, c, , d, e, f, , g, h, i, , p, q, r] = home.clone().multiply(o.matrixWorld).elements
+    const list = new Float64Array(at.count * 3)
+    for (let n = 0; n < at.count; n++) {
+      const [x, y, z] = [at.getX(n), at.getY(n), at.getZ(n)]
+      list[n * 3] = a! * x + d! * y + g! * z + p!
+      list[n * 3 + 1] = b! * x + e! * y + h! * z + q!
+      list[n * 3 + 2] = c! * x + f! * y + i! * z + r!
+    }
+    lists.push(list)
   })
-  if (!points.length) return []
-  return [...new Set(WAYS.map((w) => points.reduce((a, b) => (b.dot(w) > a.dot(w) ? b : a))))]
+  const found = new Map<string, Vector3>()
+  if (lists.length) for (const { x, y, z } of WAYS) {
+    let [best, far, of] = [0, -Infinity, lists[0]!]
+    for (const list of lists) for (let i = 0; i < list.length; i += 3) {
+      const d = list[i]! * x + list[i + 1]! * y + list[i + 2]! * z
+      if (d > far) {
+        far = d
+        best = i
+        of = list
+      }
+    }
+    found.set(`${lists.indexOf(of)} ${best}`, new Vector3().fromArray(of, best))
+  }
+  const points = [...found.values()]
+  if (pack) hulls.set(pack, points)
+  return points
 }
 
 export interface Arm { upper: Group; lower: Group; fist: Object3D }
