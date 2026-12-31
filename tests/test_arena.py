@@ -308,10 +308,37 @@ class MergeTests(unittest.TestCase):
     def test_a_slow_machine_is_noticed(self):
         files = self.alone("go", "c", "python", "zig")
         files[3]["yardstick"] = [[2 * a, b] for a, b in files[3]["yardstick"]]
-        with self.assertRaisesRegex(ValueError, "zig: its machine did the arithmetic yardstick 100% slower"):
+        with self.assertRaisesRegex(ValueError, "zig: its machine did the yardstick 100% slower"):
             self.merge(files[3:], [self.merge(files[:3])])
         with self.assertRaisesRegex(ValueError, "zig: .*slower"):
             self.merge(files)
+
+        files = self.alone("go", "c", "python", "zig")
+        files[3]["yardstick"] = [[a, b // 2] for a, b in files[3]["yardstick"]]
+        self.assertEqual(len(self.merge(files)["parts"]), 4, "memory goes up and down by itself")
+
+    def test_a_language_that_lost_a_round_is_measured_again(self):
+        go, c = self.alone("go", "c")
+        self.assertNotIn("go", seasons.due([go, c], lambda line: None))
+        go["runs"][0] = {"round": 0, "fighter": "go-gc", "error": "wrong answer"}
+        self.assertEqual(list(self.merge([], [go, c])["parts"]), ["c"])
+
+    def test_the_page_keeps_its_season_until_the_next_one_has_everybody(self):
+        page = self.merge(self.alone("go", "c"))
+        page["rules"]["engine/clock.c"] = "0" * 64
+        for part in page["parts"].values():
+            del part["yardstick"]  # a season from before the yardstick
+        said = []
+        with mock.patch.object(seasons, "verify"):
+            self.assertIs(seasons.show([page], page, said.append), page)
+            self.assertIn("Waiting for c, go", said[-1])
+            self.assertIs(seasons.show([page, *self.alone("go", "zig", day=2)], page, said.append), page)
+            self.assertIn("Waiting for c.", said[-1])
+            self.assertEqual(list(seasons.show([page, *self.alone("go", "c", "zig", day=2)], page, said.append)["parts"]), ["c", "go", "zig"])
+            self.assertEqual(list(seasons.show(self.alone("go"), None, said.append)["parts"]), ["go"])
+        self.assertIn("machines of the same kind", report.build(page))
+        with self.assertRaisesRegex(ValueError, "nothing to show"):
+            seasons.show([], None, said.append)
 
     def test_every_language_has_its_workflow(self):
         self.assertFalse(ci.write(check=True))
