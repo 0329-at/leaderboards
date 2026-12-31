@@ -179,5 +179,10 @@ export function useSound(arena: Arena, stage: Ref<number>) {
     })
   }
 
-  return { able, on, toggle, hover, click, meet, demo }
+  /** The chart on a language's page opens. The music makes room for it. */
+  function radar() {
+    live()?.radar()
+  }
+
+  return { able, on, toggle, hover, click, meet, demo, radar }
 }

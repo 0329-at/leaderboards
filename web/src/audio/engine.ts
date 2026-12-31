@@ -3,6 +3,7 @@ import type { Hit } from './effects'
 import { NEEDED } from './effects'
 import { record, take } from './instruments'
 import type { Instrument } from './instruments'
+import { layer, LAYERS } from './radar'
 import { BOX } from './spells'
 import type { Sound } from './spells'
 import { theme } from './theme'
@@ -74,6 +75,10 @@ export function createEngine(ctx: AudioContext) {
 
   /** Making a sound takes a few milliseconds, so make them one by one and let the page breathe. */
   async function warm(list: [Sound, number][]) {
+    for (const n of LAYERS.keys()) {
+      chartLayer(n)
+      await rest()
+    }
     for (const [name, midi] of list) {
       wave(name, midi)
       await rest()
@@ -100,6 +105,44 @@ export function createEngine(ctx: AudioContext) {
   function play(hits: Hit[]) {
     if (ctx.state !== 'running') return
     for (const hit of hits) sound(hit, ctx.currentTime + 0.01)
+  }
+
+  const chart: AudioBuffer[] = []
+  let opening: { level: GainNode; sources: AudioBufferSourceNode[] } | null = null
+  let opened = -Infinity
+  function chartLayer(n: number): AudioBuffer {
+    if (!chart[n]) {
+      const both = layer(LAYERS[n]!)
+      const b = ctx.createBuffer(2, both[0].length, RATE)
+      both.forEach((x, side) => b.copyToChannel(x, side))
+      chart[n] = b
+    }
+    return chart[n]
+  }
+
+  /** The radar chart opens. It stays behind the punches, and gets softer still for somebody who flips from page to page. */
+  function radar() {
+    if (ctx.state !== 'running') return
+    const now = ctx.currentTime
+    if (opening) {
+      opening.level.gain.setTargetAtTime(0, now, 0.03)
+      for (const s of opening.sources) s.stop(now + 0.2)
+    }
+    const level = new GainNode(ctx, { gain: now - opened < 20 ? 0.25 : 0.5 })
+    // Presses the layers together.
+    const glue = new DynamicsCompressorNode(ctx, { threshold: -14, ratio: 2.5, attack: 0.008, release: 0.18 })
+    glue.connect(level).connect(effects)
+    opened = now
+    const buffers = LAYERS.map((_, n) => chartLayer(n))
+    const from = ctx.currentTime + 0.01
+    const sources = buffers.map((buffer) => {
+      const s = new AudioBufferSourceNode(ctx, { buffer })
+      s.connect(glue)
+      s.start(from)
+      return s
+    })
+    opening = { level, sources }
+    duck(0.7, 1.2)
   }
 
   const talking: AudioBufferSourceNode[][] = [[], []]
@@ -204,5 +247,5 @@ export function createEngine(ctx: AudioContext) {
     else deck.bout.gain.setTargetAtTime(0, ctx.currentTime, 0.25)
   }
 
-  return { play, speak, duck, introduce, song, fight, warm: (more: [Sound, number][]) => warm([...NEEDED, ...more]) }
+  return { play, radar, speak, duck, introduce, song, fight, warm: (more: [Sound, number][]) => warm([...NEEDED, ...more]) }
 }

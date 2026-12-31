@@ -7,6 +7,7 @@ import App from '../src/App.vue'
 import { defend, NEEDED, swing } from '../src/audio/effects'
 import { filter, RATE } from '../src/audio/dsp'
 import { record, take } from '../src/audio/instruments'
+import { layer, LAYERS } from '../src/audio/radar'
 import { BOX, spells } from '../src/audio/spells'
 import type { Sound } from '../src/audio/spells'
 import { EFFECTS, direct } from '../src/motion/show'
@@ -94,6 +95,20 @@ describe('tunes and effects', () => {
     expect(new Set(all.map((defense) => JSON.stringify(defend([{ at: 1, side: 1, defense }])))).size).toBe(all.length)
     expect(new Set(main.map((h) => h.inst)).size).toBeGreaterThanOrEqual(all.length - 1)
     for (let n = 0; n < 40; n++) for (const l of clash().lands) expect(all).toContain(l.defense)
+  })
+  test('the radar chart: the wheel gives way, and the verdict waits for the last grade', () => {
+    const [ring, gun, bass, open, verdict] = LAYERS.map((l) => layer(l))
+    const level = (x: Float32Array, from: number, to: number) => Math.sqrt(x.slice(from * RATE, to * RATE).reduce((sum, v) => sum + v * v, 0) / ((to - from) * RATE))
+    const landed = 0.2 + 5 * 0.065 + 0.26
+    for (const side of [0, 1]) {
+      for (const x of [ring!, gun!]) expect(level(x[side]!, 0, 0.3)).toBeGreaterThan(4 * level(x[side]!, 1.2, 1.5))
+      expect(level(verdict![side]!, 0, landed)).toBeLessThan(0.001)
+      expect(level(verdict![side]!, 1, 1.3)).toBeGreaterThan(level(open![side]!, 1, 1.3))
+      for (const from of [0.1, 0.5, 1]) expect(level(bass![side]!, from, from + 0.3)).toBeGreaterThan(0.03)
+      const all = ring![side]!.map((_, i) => [ring!, gun!, bass!, open!, verdict!].reduce((sum, x) => sum + x[side]![i]!, 0))
+      expect(all.every((v) => Math.abs(v) < 1)).toBe(true)
+      expect(level(all, 3.1, 3.2)).toBeLessThan(0.003)
+    }
   })
   test('every effect makes a clean sound', () => {
     for (const [name, midi] of [...NEEDED, ...effects.map((n): [Sound, number] => [`fx-${n}`, 0])]) {
