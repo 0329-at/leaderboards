@@ -395,14 +395,14 @@ Then write your workflow file, the one that measures you in CI:
 
     Wrote .github/workflows/lang-your-lang.yml.
 
-It is the same for everybody, so never edit it. Want to watch yourself fight first?
+It is the same for everybody, so never edit it. Want to watch yourself fight first? You can skip this: your
+pull request gets a `site-preview` to download. Here it needs [Node.js](https://nodejs.org) 22 or later and pnpm:
 
+    (cd web && pnpm install && pnpm build)
     python3 arena.py render
 
-Open `docs/index.html` in your browser. You're on the list, with 0 bouts, and you can spar. Then put the
-page back, because it isn't part of your pull request. This throws away every change in `docs` and the README:
-
-    git checkout -- docs README.md
+Open `docs/index.html` in your browser. You're on the list, with 0 bouts, and you can spar. Git ignores all of it,
+so there is nothing to clean up.
 
 ## 9. Open the pull request
 

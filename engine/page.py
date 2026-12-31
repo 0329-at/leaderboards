@@ -23,7 +23,7 @@ def stamp(name):
     """The file's own hash in its address, so nobody keeps an old copy. A star stands for all files like it, and they share one."""
     files = sorted((DOCS / "assets").glob(name))
     if not files:
-        raise FileNotFoundError(f"docs/assets/{name} is missing. Run pnpm build in web/.")
+        raise ValueError(f"docs/assets/{name} is missing, because the site is not built yet. In web/, run pnpm install and then pnpm build.")
     return f"assets/{name}?v={sha256(b''.join(f.read_bytes() for f in files)).hexdigest()[:10]}"
 
 
