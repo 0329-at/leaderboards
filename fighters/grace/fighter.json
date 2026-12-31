@@ -1,0 +1,34 @@
+{
+  "name": "Grace",
+  "url": "https://grace.egoist.dev/",
+  "safety": {
+    "types": "Type, borrow, algebraic effect, and DBM static checker",
+    "memory": "Ownership, RAII, scoped arenas, and bounds checks"
+  },
+  "skins": {
+    "grace": {
+      "name": "grace",
+      "how": "Self-hosted native machine code compiler with direct ELF linking",
+      "tools": [
+        "grace"
+      ],
+      "version": "grace --version",
+      "says": "grace ",
+      "fetch": null,
+      "packages": null,
+      "dev": {
+        "check": null,
+        "build": "mkdir -p build/dev && grace build --dev -o build/dev/arena",
+        "run": "build/dev/arena",
+        "test": "grace test tests/all_test.grace"
+      },
+      "release": {
+        "build": "mkdir -p build/release && grace build --release -o build/release/arena",
+        "run": "build/release/arena"
+      },
+      "ships": [
+        "build/release/arena"
+      ]
+    }
+  }
+}
