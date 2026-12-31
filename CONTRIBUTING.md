@@ -26,7 +26,7 @@ you. One is enough. Two compilers are two skins, and the best one fights for the
 | `version`, `says` | How to ask for your version, and a text the answer must contain |
 | `fetch` | Gets your packages, once, with a network. Or `null` |
 | `packages` | Lists the exact package versions you ended up with. Or `null` |
-| `dev` | `build` and `run` for the edit loop. Your debug build |
+| `dev` | `build`, `run` and `test` for the edit loop. Your debug build, and all your unit tests |
 | `release` | `build` and `run` for everything else. Your optimized build |
 | `ships` | The files somebody needs to run you |
 
@@ -52,21 +52,31 @@ answers worked out ahead of time.
 
 Name version ranges, not lock files. CI picks the newest and the season writes it down.
 
-## 3. Do the change requests
+## 3. Write the unit tests
+
+One test file per job, 20 in all, in a `tests` folder or named like `mix_test.go`. Use
+the test tool people use in your language. Each file asks its job for three answers and
+expects them as `0x` and eight hex digits. `python3 arena.py review your-lang` names
+every answer that is missing. [Go's](fighters/go/jobs) are a good example.
+
+`dev.test` runs all 20 and exits with something other than 0 when one fails. The arena
+tries that with a wrong answer in each of them.
+
+## 4. Do the change requests
 
 `changes/` holds a full copy of each changed file. The arena builds with all eight
 changes in place, checks the answers, and counts the tokens you touched. The same
 eight in every language: shapes, vm, parse, words, lru, sort, markdown and csv.
 Compare a file with its copy in [fighters/python/changes](fighters/python/changes).
 
-## 4. Try it
+## 5. Try it
 
     python3 arena.py fight your-lang python --rounds 1
 
 If the tool isn't on your PATH: `--tool your-lang-skin:yours=/path/to/yours`. Add
 `--docker` to run it the way CI does.
 
-## 5. Give it a face and some moves
+## 6. Give it a face and some moves
 
 All optional, all for show. None of it touches a result, and none of it is code. It is
 two files in your folder, and [Java's](fighters/java/look.json) shows everything.
@@ -102,7 +112,7 @@ too: `logo-<skin>.svg`.
 - **`rivals`:** what you and one other language say only to each other. Under `meet` you
   open and then take turns. `me` and `them` have the lines for the fight.
 
-## 6. See what the reviewer sees
+## 7. See what the reviewer sees
 
     python3 arena.py review your-lang
     python3 arena.py render
@@ -110,16 +120,27 @@ too: `logo-<skin>.svg`.
 The first prints one page: what you run, what you download, any line that looks unusual
 for a benchmark, and your moves and lines. If that page is short, the review is too. The
 second puts you in `docs/index.html`, so you can open it and watch yourself fight. Don't
-commit the page. Your folder is the whole pull request.
+commit the page.
 
-## 7. Open the pull request
+    python3 arena.py ci
+
+That writes `.github/workflows/lang-your-lang.yml`, which measures your language in CI. It
+is the same for everybody, so nobody edits it. Your folder and that file are the whole
+pull request.
+
+## 8. Open the pull request
 
 CI runs your fighter for one round on a throwaway machine. Green means every answer
 was right. The same run has the review page and a `site-preview` to download, open and
 play. Your language joins the page with the next season.
 
-A season is 15 rounds with everybody on one machine. A maintainer starts it from
-the Actions tab. Numbers from different machines never mix.
+A season is 15 rounds. A maintainer starts **Season** from the Actions tab, or pushes a
+tag such as `season-1` (`trial-1` fights one round, to see that everything works). It measures
+every language at the same time, puts the numbers into one file and builds the site with
+it. The `season` download has everything to commit. If a language landed on another
+processor, the last step says so: press **Re-run** on that language and on the last step.
+
+To measure only one language, start the workflow with its name.
 
 ## Translate it
 

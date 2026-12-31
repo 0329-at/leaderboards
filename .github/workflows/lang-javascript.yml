@@ -1,0 +1,21 @@
+# Written by `python3 arena.py ci`. Don't edit: every language gets the same.
+name: 'JavaScript'
+on:
+  pull_request:
+    paths:
+      - 'fighters/javascript/**'
+      - '.github/workflows/lang-javascript.yml'
+  workflow_dispatch:
+    inputs:
+      rounds:
+        description: 'Rounds. A season needs 15'
+        type: string
+        default: '15'
+permissions:
+  contents: read
+jobs:
+  fight:
+    uses: ./.github/workflows/measure.yml
+    with:
+      lang: javascript
+      rounds: ${{ inputs.rounds || '1' }}

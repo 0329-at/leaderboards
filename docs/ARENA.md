@@ -37,8 +37,10 @@ Lower is better in all of them. Each one exists for every language, compiled or 
 | Expressiveness | **Size**: tokens in the source, comments removed, counted with the o200k tokenizer | 2 times |
 | | **Boilerplate**: how many times smaller gzip makes the source | 1.25 times |
 | | **Change**: tokens added and removed for eight change requests | 2 times |
-| Dev loop | **Warm**: change one number, build, get all 20 jobs right | 8 times |
-| | **Cold**: the same from a clean copy with no caches | 8 times |
+| Dev loop | **Run, warm**: change one number, build, get all 20 jobs right | 8 times |
+| | **Run, cold**: the same from a clean copy with no caches | 8 times |
+| | **Unit tests, warm**: change one number, get all 20 unit tests to pass | 8 times |
+| | **Unit tests, cold**: the same from a clean copy with no caches | 8 times |
 | Startup | **Time** from process start to the first tiny answer | 8 times |
 | | **Memory** of that process | 8 times |
 | Peak | One reading per group: the geometric mean of its four jobs, warmed up | 8 times |
@@ -49,6 +51,21 @@ Lower is better in all of them. Each one exists for every language, compiled or 
 Compile time is part of the dev loop, so nobody needs a compiler to be measured.
 Disk is what each image adds to the same empty Debian. A season fought outside
 Docker has no Disk numbers, and that round is nobody's.
+
+### How the unit tests work
+
+Every language has the same 20 unit tests, one per job, written with the test tool its
+people use: `go test`, `cargo test`, `zig build test`, `hd test`, `node --test`,
+`bun test`, unittest, minitest, JUnit, and a plain `make test` for C. Each one asks its
+job for three small answers and compares them with the right ones.
+
+The clock covers all of it: the edit in the code, the edit in the test that goes with
+it, the build, and the tests. Nothing is read from the tool's output. It has to exit
+with 0.
+
+A test that can't fail proves nothing. So before the first round, each of the 20 gets
+one wrong answer to expect, and has to fail. The arena also checks that all 60
+answers are in the test files. Tests don't count as source for Expressiveness.
 
 ### How Peak is timed
 
@@ -65,26 +82,35 @@ warm-up curve are kept in the season too.
 
 ## Who wins a round
 
-A season has 15 rounds. In each one everybody does everything once, one at a time,
-in shuffled order. Every second round runs the order backwards.
+A season has 15 rounds. Every language has a machine of its own in CI, and they all run
+at the same time. In each round every skin of that language does everything once, one at
+a time, in shuffled order. Every second round runs the order backwards.
 
-Two skins are compared round by round. A stat has a winner only when:
+The machines have to be alike: the same processor, number of threads, system and base
+image. `python3 arena.py merge` refuses the whole season when one is different, and says
+which language to run again. It can't see how busy the neighbours on a shared machine
+were. The medians over 15 rounds take out most of that, not all of it, so read a gap of
+a few percent between two languages with care.
 
-- there are at least 8 paired rounds
-- the 95% interval of the median gap is entirely on one side. It is found by
-  counting ranks, so it assumes nothing about the noise
-- the gap is above 1% of a full win, which is about 2% in time
+`fight` without `merge` puts everybody on one machine and shuffles them all together.
 
-Anything else is too close to call, and counts as zero. A belt goes to a skin that
-beats every skin of every other language. If nobody does, the belt is vacant.
+Two skins are compared by their medians over all rounds. The better number wins the
+stat, however small the gap. Only two equal numbers are a dead heat, and count as zero.
+A belt goes to a skin that beats every skin of every other language. It is vacant only
+when nobody was measured, or when the first two are equal.
+
+A tiny gap can turn around in the next season. The results page says so: it calls a
+leader clear only when, over at least 8 paired rounds, the 95% interval of the median gap
+is entirely on one side and above 1% of a full win, which is about 2% in time. The
+interval is found by counting ranks, so it assumes nothing about the noise.
 
 ## Who wins a fight
 
-    lead  = log(times better) / log(full win), at most 1, and 0 when too close
+    lead  = log(times better) / log(full win), at most 1
     score = 50 + 50 x the average lead over six stats
 
 Eight times faster is a full lead, five times is 0.77, and 1.1 times is 0.05. So one
-big win beats several tiny losses. An average lead under 0.02 is a draw. The life bar
+big win beats several tiny losses. An average lead under 0.01 shows as 50 to 50, and is a draw. The life bar
 shows the same leads, so the gap between the two bars is the gap in score. 70 to 30
 or better is a knockout.
 
@@ -96,7 +122,7 @@ once, however many skins it has.
 A round ends in one of five ways: big win, win, draw, loss or big loss. The gap that
 makes a win big is worked out from the season, separately for each stat. Every pair of
 fighters is compared, and the widest third of those fights are big wins. If fewer fights
-had a winner at all, at most half of the wins are big, so a stat where everybody is close
+had a winner at all, at most half of the wins are big, so a stat where most are equal
 doesn't hand them out for nothing.
 
 Every win names a special move. A big win also gets the close-up and the effects. It is worth no extra points: the score

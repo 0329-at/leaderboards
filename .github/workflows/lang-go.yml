@@ -1,0 +1,21 @@
+# Written by `python3 arena.py ci`. Don't edit: every language gets the same.
+name: 'Go'
+on:
+  pull_request:
+    paths:
+      - 'fighters/go/**'
+      - '.github/workflows/lang-go.yml'
+  workflow_dispatch:
+    inputs:
+      rounds:
+        description: 'Rounds. A season needs 15'
+        type: string
+        default: '15'
+permissions:
+  contents: read
+jobs:
+  fight:
+    uses: ./.github/workflows/measure.yml
+    with:
+      lang: go
+      rounds: ${{ inputs.rounds || '1' }}

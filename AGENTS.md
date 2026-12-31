@@ -33,8 +33,9 @@ Every round in roster.AXES must be measurable in CI for every language, compiled
 not. Never add one that some language can't have, such as compile speed, GC time or LSP.
 Never invent deadlines, view counts, scarcity or results for a real language.
 Only real languages get in. No made-up fighters.
-A new language is one folder in fighters/ and nothing else: programs, fighter.json, logo.svg
-and look.json. Keep it reviewable with python3 arena.py review <lang>: no shared file to edit,
+A new language is one folder in fighters/ (programs, fighter.json, logo.svg and look.json) and
+the workflow file that python3 arena.py ci writes for it. Never edit .github/workflows/lang-*.yml
+by hand: change engine/ci.py or measure.yml, the same for everybody. Keep it reviewable with python3 arena.py review <lang>: no shared file to edit,
 no drawing, sound or move code, and every mistake named by engine/look.py.
 Real languages wear their own marks from logo.svg in their folder, with the
 source noted. No season means no numbers: list them with 0 bouts.
