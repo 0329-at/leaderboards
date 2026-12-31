@@ -1,0 +1,6 @@
+///|
+test "sort" {
+  assert_eq(@jobs.sort(1, 100), 0x4469fb69)
+  assert_eq(@jobs.sort(9, 100), 0xf1ab87d8)
+  assert_eq(@jobs.sort(2026, 100), 0xd0eca2f6)
+}
