@@ -4,12 +4,12 @@ import { useArena } from '../composables/useArena'
 import { useTween } from '../composables/useTween'
 import { find, grade, headline, reach, verdict } from '../lib/arena'
 import { t } from '../lib/words'
-import { GLOW, GLYPHS, RADIUS, SPREAD, along, broken, outline, point, slice, swing, territory } from '../lib/radar'
+import { GLOW, GLYPHS, RADIUS, SPREAD, along, broken, outline, point, slice, swing } from '../lib/radar'
 import type { RadarPicture } from '../lib/radar'
 import type { Fighter } from '../lib/types'
 
 /**
- * One or two fighters over the six stats. Wider is better, and each corner of the rim glows for whoever leads it.
+ * One or two fighters over the six stats. Wider is better, and each badge has the colour of whoever leads that stat.
  * Graded, it makes an entrance: the ring spins, the shape opens from the middle, and the grades land while it does.
  */
 const props = defineProps<{ fighters: readonly Fighter[]; now?: number | null; graded?: boolean }>()
@@ -137,7 +137,6 @@ onBeforeUnmount(() => eyes?.disconnect())
     <polygon class="radar-sheen" :points="FULL" :fill="`url(#${id}sheen)`" />
     <polygon class="radar-rim" :points="FULL" :stroke="`url(#${id}rim)`" />
     <polygon v-if="graded" class="radar-boom" :points="FULL" />
-    <template v-for="(_, i) in spots" :key="`t${i}`"><g v-if="leads[i]" class="radar-lead" :class="leads[i]"><polyline v-for="[w, o] in GLOW.slice(1)" :key="w" :points="territory(i)" :stroke-width="w * .7" :stroke-opacity="o" /><polyline :points="territory(i)" stroke-width="2.5" /></g></template>
 
     <g v-for="n in back" :key="n" class="radar-blade" :class="`p${n + 1}`">
       <polygon v-for="[w, o] in GLOW" :key="w" class="radar-halo" :points="outline(shapes[n]!)" :stroke-width="w" :stroke-opacity="o" />
@@ -219,17 +218,6 @@ onBeforeUnmount(() => eyes?.disconnect())
   fill: none;
   stroke-width: 1.8;
   stroke-linejoin: round;
-}
-
-.radar-lead polyline {
-  fill: none;
-  stroke: var(--ink-of);
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.radar-lead polyline:last-child {
-  stroke: color-mix(in srgb, var(--ink-of) 70%, #fff);
 }
 
 .radar-sheen,
@@ -403,10 +391,6 @@ onBeforeUnmount(() => eyes?.disconnect())
 
   .radar.graded :is(.radar-fill, .radar-blade) {
     animation: radar-open .55s cubic-bezier(.25, 1.5, .45, 1) calc(var(--wait, 0s) + .14s) backwards;
-  }
-
-  .radar.graded .radar-lead {
-    animation: radar-show .3s linear calc(var(--wait, 0s) + .5s) backwards;
   }
 
   .radar-boom {
