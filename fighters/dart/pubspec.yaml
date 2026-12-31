@@ -1,0 +1,10 @@
+name: arena
+publish_to: none
+environment:
+  sdk: ^3.14.0
+dependencies:
+  collection: ^1.19.0
+  crypto: ^3.0.0
+  csv: ^9.0.0
+dev_dependencies:
+  test: ^1.30.0
