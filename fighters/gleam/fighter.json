@@ -1,0 +1,37 @@
+{
+  "name": "Gleam",
+  "url": "https://gleam.run/",
+  "safety": {
+    "types": "The compiler",
+    "memory": "Bounds checks, data that never changes and a garbage collector per process"
+  },
+  "skins": {
+    "beam": {
+      "name": "BEAM",
+      "how": "Compiled to Erlang, then to bytecode. Its virtual machine makes machine code at load",
+      "tools": [
+        "gleam",
+        "erl",
+        "erlc",
+        "escript"
+      ],
+      "version": "gleam --version",
+      "says": "gleam",
+      "fetch": "test -d build/packages || gleam deps download",
+      "packages": "sed -n 's/^  { name = \"\\([^\"]*\\)\", version = \"\\([^\"]*\\)\".*/\\1 \\2/p' manifest.toml",
+      "dev": {
+        "check": null,
+        "build": "gleam build",
+        "run": "gleam run --no-print-progress",
+        "test": "gleam test"
+      },
+      "release": {
+        "build": "gleam export erlang-shipment",
+        "run": "build/erlang-shipment/entrypoint.sh run"
+      },
+      "ships": [
+        "build/erlang-shipment"
+      ]
+    }
+  }
+}
