@@ -435,8 +435,7 @@ you picked and why, and whether you touched `engine/code.py`.
 checks. Then:
 
 - **The check with your language's name** runs you for one round on a throwaway machine. Green means every
-  answer was right. It needs one kind of processor and asks up to five times. If it says
-  `No Neoverse-N2 after five tries`, that's not you. Ask for a new run.
+  answer was right. Its times don't count: only a season makes numbers.
 - **`review`** shows the page from step 8 in its summary, and has a `site-preview` to download, open and play.
 - **`rules`** runs the tests of the arena.
 - **`web`** checks that the page still works with you in it. If it fails on a test that doesn't name your
@@ -472,4 +471,5 @@ Nothing piles up. The numbers of one language last 7 days, a trial 3 days and a 
 days, each well under 1 MB. A new run of the same branch or tag cancels the old one. To
 keep a season for good, commit its `season.json`.
 
-To measure only one language, start the workflow with its name.
+To measure only one language, start the workflow with its name. If GitHub hands it the wrong processor,
+it stops and says so: press **Re-run**.
