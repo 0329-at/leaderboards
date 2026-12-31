@@ -29,7 +29,7 @@ from public CI runs.
 
 | Every language has a page | Every number has a chart |
 |---|---|
-| ![TypeScript's page, with its rank, its six grades and its special moves](docs/images/language.webp) | ![The results page, with the main findings and the full table](docs/images/results.webp) |
+| ![Grace's page, with its rank, its belts, its six grades and its special moves](docs/images/language.webp) | ![The results page, with the main findings and the full table](docs/images/results.webp) |
 
 In the ring today: C, Go, hd-lang, Java, Python, Ruby, Rust, TypeScript and Zig.
 
