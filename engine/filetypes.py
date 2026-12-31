@@ -3,7 +3,7 @@
 Adding a kind of file here is not a new rule: it changes nothing for the languages that were there.
 `verify` counts every published language again, so a change that does touch one is noticed.
 """
-NOT_SOURCE = {"fighter.json", "look.json", "Dockerfile", ".DS_Store", "Cargo.lock", "Package.resolved", "package-lock.json"}
+NOT_SOURCE = {"fighter.json", "look.json", "Dockerfile", ".DS_Store", "Cargo.lock", "Package.resolved", "package-lock.json", "pion.lock"}
 OUTPUTS = {"build", "target", "zig-out", ".zig-cache", "node_modules", "lib", "testlib", "__pycache__", ".mypy_cache", "changes", "broken"}
 
 SLASHES = r"//[^\n]*|/\*.*?\*/"
@@ -15,7 +15,7 @@ HASH = r"\#[^\n]*"
 UNTYPED = r"\#(?!:|\s*@)[^\n]*"  # a comment that holds types for the checker is source, not a comment
 # suffix or file name: (comments, things that may hold a comment sign)
 SYNTAX = {
-    **{end: (SLASHES, rf"{QUOTED}|{LETTER}|`[^`]*`") for end in (".c", ".h", ".go", ".java", ".rs", ".swift", ".mod")},
+    **{end: (SLASHES, rf"{QUOTED}|{LETTER}|`[^`]*`") for end in (".c", ".h", ".go", ".java", ".rs", ".swift", ".mod", ".pion")},
     ".zig": (SLASHES, rf"{QUOTED}|{LETTER}|\\\\[^\n]*"),
     ".ts": (SLASHES, rf"{QUOTED}|{TEXTS}|`(?:\\.|[^`\\])*`|{PATTERN}"),
     ".py": (HASH, rf'"""(?:\\.|[^\\])*?"""|{QUOTED}|{TEXTS}'),
