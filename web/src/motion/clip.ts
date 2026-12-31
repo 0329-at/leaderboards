@@ -13,6 +13,7 @@ export type Channel =
   | 'uf' | 'lf' | 'ub' | 'lb' /** front arm, front forearm, back arm, back forearm */
   | 'tf' | 'sf' | 'tb' | 'sb' /** front thigh, front shin, back thigh, back shin */
   | 'glove' /** extra size of the front fist */
+  | 'af' | 'ab' | 'leg' /** how much longer the front arm, the back arm and both legs are than usual: 0.4 is 40% */
   | 'fade' /** 1 is invisible */
   | 'hue'
 export type Pose = Partial<Record<Channel, number>>
