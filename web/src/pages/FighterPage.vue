@@ -5,8 +5,10 @@ import LogoMark from '../components/LogoMark.vue'
 import PuppetSprite from '../components/PuppetSprite.vue'
 import RadarChart from '../components/RadarChart.vue'
 import PlaceShot from '../components/PlaceShot.vue'
+import MenaceMarks from '../components/MenaceMarks.vue'
 import MoveIcon from '../components/MoveIcon.vue'
 import SkinPicker from '../components/SkinPicker.vue'
+import SpeedLines from '../components/SpeedLines.vue'
 import { useArena } from '../composables/useArena'
 import { useTween } from '../composables/useTween'
 import { beltsOf, called, field, find, headline, howOf, kitOf, margin, place, reach, shown, team } from '../lib/arena'
@@ -16,7 +18,8 @@ import { calm } from '../lib/storage'
 import type { Fighter } from '../lib/types'
 import type { Token } from '../lib/words'
 import { count, decimal, t } from '../lib/words'
-import { perform } from '../motion/moves'
+import { BIZARRE, perform } from '../motion/moves'
+import type { Ending } from '../motion/moves'
 import type { Cue } from '../motion/show'
 import { createShow } from '../motion/particles'
 import { direct, outlines, perform as stageIt } from '../motion/show'
@@ -28,7 +31,7 @@ const emit = defineEmits<{ move: [lands: number[], cues: Cue[]] }>()
 const { data, hotAxis, eager, seat, recolor } = useArena()
 const me = computed(() => props.fighter)
 const { lang } = props.fighter
-/** Pressing the radar makes it enter again. */
+/** How often somebody pressed the radar. */
 const again = ref(0)
 const skins = team(data, props.fighter)
 const rank = data.ladder.find((r) => r.id === lang) ?? null
@@ -95,11 +98,16 @@ const sparks = ref<HTMLCanvasElement>()
 const line = ref('')
 const playing = ref(-1)
 const said: string[] = []
+let last: Ending | null = null
+/** Which of the strange poses is on, if any. */
+const bizarre = ref<Ending | null>(null)
 let timers: number[] = []
 const later = (ms: number, act: () => void) => { timers.push(window.setTimeout(act, ms)) }
 function hush() {
   timers.forEach((n) => window.clearTimeout(n))
   timers = []
+  if (bizarre.value) hero.value?.reset()
+  bizarre.value = null
 }
 
 function talk(mood: 'taunt' | 'enter' = 'taunt') {
@@ -119,6 +127,26 @@ function spray(cues: Cue[]) {
     ...show, wide: room.width, tall: room.height, shake: () => {}, slow: () => {}, outline: outlines(data, me.value),
   }, cues, { from, to: { x: from.x + room.width * 0.34, y: from.y }, floor: b.bottom - room.top, color: me.value.color, way: 1, power: 1, scale: b.width / 214 })
 }
+/** On a phone the fighter may have scrolled away. */
+function bring() {
+  const at = hero.value?.$el as HTMLElement | undefined
+  at?.scrollIntoView?.({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' })
+}
+/** Pressing the radar makes it enter again. The seventh time, its owner strikes a pose. */
+function press() {
+  if (++again.value % 7) return
+  // Never the same one twice in a row.
+  const poses = Object.values(BIZARRE).filter((p) => p !== last)
+  const next = last = poses[Math.floor(Math.random() * poses.length)]!
+  hush()
+  line.value = ''
+  playing.value = -1
+  bizarre.value = next
+  hero.value?.act(next.start, next.loop)
+  emit('move', [], direct(['spotlight', 'heartbeat', 'roller'], data.effects.combos, [500, 1300], 2600))
+  bring()
+  later(6000, hush)
+}
 /** The same moves they throw in a fight. */
 const kit = computed(() => kitOf(me.value))
 function demo(n: number) {
@@ -130,9 +158,7 @@ function demo(n: number) {
   const cues = direct(kit.value[n]!.fx, data.effects.combos, clip.lands, clip.ms)
   spray(cues)
   emit('move', clip.lands, cues)
-  // On a phone the fighter may have scrolled away.
-  const at = hero.value?.$el as HTMLElement | undefined
-  at?.scrollIntoView?.({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' })
+  bring()
   later(calm() ? 600 : clip.ms, () => { playing.value = -1 })
 }
 function fight(rival: Fighter) {
@@ -155,7 +181,7 @@ onBeforeUnmount(() => {
 
 <template>
   <article class="page dossier" :style="{ '--c': me.color, '--one': me.color }">
-    <section ref="box" class="hero">
+    <section ref="box" class="hero" :class="{ bizarre }">
       <PlaceShot :stage="stage" :w="1180" :h="440" />
       <nav class="flip" :aria-label="t('page.others')">
         <a :href="`#/fighter/${prev!.lang}`"><i aria-hidden="true">‹</i><LogoMark :fighter="prev!" :data-face="null" /><span>{{ prev!.name }}</span></a>
@@ -164,6 +190,7 @@ onBeforeUnmount(() => {
       <canvas ref="sparks" class="fx" aria-hidden="true" />
       <div class="solo">
         <Transition name="speak"><p v-if="line" :key="line" class="bubble from1" aria-hidden="true"><span>{{ line }}</span></p></Transition>
+        <template v-if="bizarre"><SpeedLines kind="focus" /><MenaceMarks /></template>
         <PuppetSprite ref="hero" :fighter="me" :reach="() => (box?.clientWidth ?? 700) * .3" @click="talk()" />
       </div>
       <div class="bill">
@@ -190,7 +217,7 @@ onBeforeUnmount(() => {
         </div>
       </div>
       <div class="shape">
-        <RadarChart :key="`${me.lang}${again}`" :fighters="[me]" graded :style="{ '--one': me.color }" @click="again++" />
+        <RadarChart :key="`${me.lang}${again}`" :fighters="[me]" graded :style="{ '--one': me.color, '--wait': again ? '0s' : '.16s' }" @click="press()" />
         <ul v-if="belts.length" class="trophies" :aria-label="t('page.belts')">
           <li v-for="{ axis, i } in belts" :key="i"><a :href="`#/rankings/${axis.id}`" :title="headline(data, find(data, data.holders[i]!)!, i)"><BeltPlate :holder="me" /><b>{{ t(`axis.${axis.id}.belt`) }}</b></a></li>
         </ul>
@@ -271,6 +298,11 @@ onBeforeUnmount(() => {
   position: absolute;
   inset: 0;
   background: linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--c) 58%, #0f0c18) 30.2% 31.2%, color-mix(in srgb, var(--c) 26%, #100d1a) 31.2%);
+}
+
+/* The colours turn strange along with everything else. */
+.hero.bizarre .scene {
+  filter: hue-rotate(95deg) saturate(1.9) contrast(1.25) brightness(.8);
 }
 
 .hero > div {

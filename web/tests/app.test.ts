@@ -55,6 +55,21 @@ test('a skin is changed in the ring, and the link remembers it', async () => {
   expect(window.location.search).toContain(`p1=${second.id}`)
 })
 
+test('pressing the radar seven times makes its owner strike a pose, until it is over', async () => {
+  open()
+  await visit(`#/fighter/${one}`)
+  const press = async () => {
+    $('.shape .radar').dispatchEvent(new Event('click'))
+    await nextTick()
+  }
+  for (let n = 0; n < 6; n++) await press()
+  expect($('.menace')).toBeNull()
+  await press()
+  expect(all('.menace svg').length).toBeGreaterThan(5)
+  await vi.advanceTimersByTimeAsync(6100)
+  expect($('.menace')).toBeNull()
+})
+
 test('two skins of one language can fight, and go by the names of the skins', async () => {
   const [a, b] = twins.skins as [RawSkin, RawSkin, ...RawSkin[]]
   open(published(), `?p1=${a.id}&p2=${b.id}`)

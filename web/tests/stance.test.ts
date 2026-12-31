@@ -2,7 +2,7 @@ import { Group, Mesh, Texture, Vector3 } from 'three'
 import { expect, test } from 'vitest'
 import { sample } from '../src/motion/clip'
 import type { Clip, Pose } from '../src/motion/clip'
-import { DEFEATS, ENTRANCES, VICTORIES, WORDS } from '../src/motion/moves'
+import { BIZARRE, DEFEATS, ENTRANCES, VICTORIES, WORDS } from '../src/motion/moves'
 import { createBody } from '../src/ring/body'
 import { DEEP } from '../src/ring/gear'
 import { SOLE } from '../src/ring/stance'
@@ -24,6 +24,7 @@ function feet(n: number, p: Pose) {
 const all: [string, Clip][] = [
   ...Object.entries(WORDS), ...Object.entries(ENTRANCES),
   ...Object.entries(VICTORIES).flatMap(([k, e]): [string, Clip][] => Object.entries(e).map(([part, c]) => [`${k} ${part}`, c as Clip])),
+  ...Object.entries(BIZARRE).flatMap(([k, e]): [string, Clip][] => Object.entries(e).map(([part, c]) => [`${k} ${part}`, c as Clip])),
   ...Object.entries(DEFEATS).flatMap(([k, e]): [string, Clip][] => Object.entries(e).map(([part, c]) => [`${k} ${part}`, c as Clip])),
 ]
 

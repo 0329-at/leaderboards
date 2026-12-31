@@ -217,6 +217,30 @@ export const VICTORIES: Record<string, Ending> = {
   joy: pose(to(UP, 160), seq(both(hop(4.2, 460), seq(to({ tf: -44, tb: 44 }, 200), to({ tf: 0, tb: 0 }, 220))), thump(120))),
   bow: pose(to({ uf: 40, lf: -80, ub: -100, lb: 20 }, 300), seq(to({ lean: 32, sy: -0.05 }, 520, 'both'), wait(520), to({ lean: 0, sy: 0 }, 460, 'both'), wait(700))),
 }
+/** A quick dip, a snap into place, and then it only sways. */
+const strange = (held: Pose): Ending => pose(
+  seq(to({ sy: -0.16, sx: 0.06, lean: -(held.lean ?? 0) * 0.6 }, 140, 'both'), to({ sy: 0, sx: 0, lean: 0, ...held }, 150, 'back')),
+  seq(to({ lean: (held.lean ?? 0) + 2.5 }, 900, 'both'), to({ lean: held.lean ?? 0 }, 900, 'both')),
+)
+/** Nobody stands like this. Press the radar of a language seven times to see one. */
+export const BIZARRE: Record<string, Ending> = {
+  brood: strange({ lean: -19, uf: -38, lf: -68, ub: -20, lb: 117, tf: -34, sf: 14, tb: 26, sb: 6 }),
+  accuse: strange({ lean: 13, uf: -40, lf: 97, ub: 116, lb: -48, tf: -44, sf: 34, tb: 42, sb: 10, glove: 0.35 }),
+  drape: strange({ lean: -15, uf: -150, lf: 96, ub: 24, lb: -96, tf: -64, sf: 78, tb: 8 }),
+  frame: strange({ lean: 11, uf: -104, lf: 118, ub: 40, lb: 96, tf: -20, sf: 34, tb: 46, sb: 34 }),
+  arch: strange({ lean: -30, uf: -99, lf: 74, ub: 60, lb: -20, tf: -48, sf: 40, tb: 14, sb: 30 }),
+  crane: strange({ lean: 8, uf: -110, lf: -60, ub: 110, lb: 60, tf: -86, sf: 96, tb: 4 }),
+  scissors: strange({ lean: -6, uf: 20, lf: -120, ub: 99, lb: -77, tf: 34, sf: 10, tb: -34, sb: 12 }),
+  lunge: strange({ lean: 24, uf: -66, lf: 40, ub: 92, lb: 10, tf: -66, sf: 62, tb: 58, sb: 8 }),
+  statue: strange({ lean: -10, uf: -128, lf: 40, ub: -20, lb: 117, tf: -10, sf: 40, tb: 20 }),
+  shrug: strange({ lean: -12, uf: -58, lf: 110, ub: 58, lb: -110, tf: -26, sf: 6, tb: 26, sb: 6 }),
+  kneel: strange({ lean: -8, y: -1.4, uf: -40, lf: 97, ub: 30, lb: -96, tf: -84, sf: 84, tb: 24, sb: 60 }),
+  tiptoe: strange({ lean: 17, uf: 66, lf: 30, ub: 104, lb: 40, tf: 12, sf: 30, tb: -28, sb: 44 }),
+  cross: strange({ lean: -22, uf: -58, lf: -22, ub: -96, lb: 34, tf: 24, sf: 8, tb: -40, sb: 30 }),
+  sunrise: strange({ lean: 4, uf: -140, lf: 20, ub: 140, lb: -20, tf: -46, sf: 20, tb: 46, sb: 14 }),
+  runway: strange({ lean: -16, uf: 20, lf: -120, ub: 70, lb: -70, tf: -58, sf: 10, tb: 10, sb: 20 }),
+  hover: strange({ lean: -14, y: 2.4, uf: -84, lf: 30, ub: 120, lb: -40, tf: -40, sf: 96, tb: 24, sb: 40 }),
+}
 const LIMP: Pose = { uf: -60, lf: 20, ub: 40, lb: -20, tf: -26, sf: 38, tb: 16, sb: 10 }
 const fly = both(to({ x: -0.12 }, 640, 'out'), seq(to({ y: 7 }, 300, 'out'), to({ y: 0 }, 340, 'in')), to({ uf: -90, ub: 90, tf: -40, tb: 40 }, 200))
 export const DEFEATS: Record<string, Ending> = {

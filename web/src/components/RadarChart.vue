@@ -55,8 +55,13 @@ watchEffect(() => emit('paint', {
   axes: data.axes.map(({ id: axis }) => ({ id: axis, label: t(`axis.${axis}`) })),
 }))
 
-/** When the grades start, how far apart they are, and how they flicker, in milliseconds. */
-const [LAND, APART, FLICKER] = [240, 60, 45]
+/** How far apart the six corners come in, and how fast a grade flickers, in milliseconds. */
+const [APART, FLICKER] = [65, 45]
+/** Bright pieces of the ring, thin behind and thick in front. Only a spin shows them. */
+const STREAKS = [0, 120, 240].flatMap((a) => [[62, 2], [40, 4], [18, 7]].map(([long, wide]) => {
+  const [from, to] = [a - long!, a].map((d) => point(d / 60, 172 / RADIUS).map((v) => v.toFixed(1)).join(' '))
+  return { d: `M${from}A172 172 0 0 1 ${to}`, wide }
+}))
 const SCALE = 'ABCDE'
 const grades = computed(() => data.axes.map((_, i) => {
   const load = props.graded ? props.fighters[0]?.loads?.[i] : null
@@ -117,7 +122,7 @@ onBeforeUnmount(() => eyes?.disconnect())
       <clipPath :id="`${id}hex`"><polygon :points="FULL" /></clipPath>
     </defs>
 
-    <g class="radar-bezel"><circle r="172" /><circle class="ticks" r="172" pathLength="360" /></g>
+    <g class="radar-bezel"><circle r="172" /><circle class="ticks" r="172" pathLength="360" /><g v-if="graded" class="radar-streaks"><path v-for="s in STREAKS" :key="s.d" :d="s.d" :stroke-width="s.wide" /></g></g>
     <polygon class="radar-core" :points="FULL" :fill="`url(#${id}core)`" />
     <g class="web">
       <polygon v-for="r in RINGS" :key="r" :points="outline(data.axes.map(() => r))" />
@@ -148,7 +153,7 @@ onBeforeUnmount(() => eyes?.disconnect())
     </g>
 
     <g
-      v-for="(s, i) in spots" :key="`s${i}`" class="radar-spot" :class="[leads[i], { now: isHot(i), blank: fighters.every((f) => typeof f.loads?.[i] !== 'number') }]" :transform="`translate(${s.x} ${s.y})`"
+      v-for="(s, i) in spots" :key="`s${i}`" class="radar-spot" :class="[leads[i], { now: isHot(i), blank: fighters.every((f) => typeof f.loads?.[i] !== 'number') }]" :transform="`translate(${s.x} ${s.y})`" :style="graded && { '--at': `${i * APART}ms` }"
       @pointerenter="hotAxis = i" @pointerleave="hotAxis = null"
     >
       <g class="radar-badge">
@@ -157,7 +162,7 @@ onBeforeUnmount(() => eyes?.disconnect())
         <circle v-else class="radar-dot" r="4" />
       </g>
       <title v-if="graded">{{ t(`axis.${s.axis}`) }}: {{ headline(data, fighters[0]!, i) }}. {{ grades[i] && t('radar.grade', { axis: t(`axis.${s.axis}`) }) }}</title>
-      <g v-if="grades[i]" class="radar-grade" :style="{ transformOrigin: `${s.gx}px ${s.gy - 10}px`, animationDelay: `${LAND + i * APART}ms` }" @animationstart="land(i)"><text :x="s.gx" :y="s.gy + (broken(t(`axis.${s.axis}`), s.anchor !== 'middle').length - 1) * 20" :text-anchor="s.ga">{{ letters[i] }}</text></g>
+      <g v-if="grades[i]" class="radar-grade" :style="{ transformOrigin: `${s.gx}px ${s.gy - 10}px` }" @animationstart="land(i)"><text :x="s.gx" :y="s.gy + (broken(t(`axis.${s.axis}`), s.anchor !== 'middle').length - 1) * 20" :text-anchor="s.ga">{{ letters[i] }}</text></g>
       <text :x="s.tx" :y="s.ty" :text-anchor="s.anchor" :class="{ now: props.now === i, hot: hotAxis === i }"><tspan v-for="(line, l) in broken(t(`axis.${s.axis}`), s.anchor !== 'middle')" :key="l" :x="s.tx" :dy="l ? '1.1em' : 0">{{ line }}</tspan></text>
     </g>
   </svg>
@@ -322,6 +327,13 @@ onBeforeUnmount(() => eyes?.disconnect())
   overflow: visible;
 }
 
+.radar-streaks {
+  fill: none;
+  stroke: color-mix(in srgb, var(--one) 45%, #fff);
+  stroke-linecap: round;
+  opacity: 0;
+}
+
 .radar-boom {
   fill: none;
   stroke: color-mix(in srgb, var(--one) 50%, #fff);
@@ -380,20 +392,37 @@ onBeforeUnmount(() => eyes?.disconnect())
     }
   }
 
+  /* The entrance. The ring winds down for a second. Meanwhile the shape opens and the corners come in clockwise, grade and all. */
   .radar.graded .radar-bezel {
-    animation: radar-spin 1.15s cubic-bezier(.15, .6, .2, 1);
+    animation: radar-spin 1.1s cubic-bezier(.12, .62, .2, 1) var(--wait, 0s) backwards;
+  }
+
+  .radar-streaks {
+    animation: radar-dim 1.1s linear var(--wait, 0s) backwards;
   }
 
   .radar.graded :is(.radar-fill, .radar-blade) {
-    animation: radar-open .5s cubic-bezier(.3, 1.35, .5, 1) .2s backwards;
+    animation: radar-open .55s cubic-bezier(.25, 1.5, .45, 1) calc(var(--wait, 0s) + .14s) backwards;
+  }
+
+  .radar.graded .radar-lead {
+    animation: radar-show .3s linear calc(var(--wait, 0s) + .5s) backwards;
   }
 
   .radar-boom {
-    animation: radar-boom .5s cubic-bezier(.1, .7, .3, 1) .42s;
+    animation: radar-boom .5s cubic-bezier(.1, .7, .3, 1) calc(var(--wait, 0s) + .34s);
+  }
+
+  .radar.graded .radar-badge {
+    animation: radar-pop .3s cubic-bezier(.3, 1.8, .5, 1) calc(var(--wait, 0s) + .06s + var(--at)) backwards;
+  }
+
+  .radar.graded .radar-spot > text {
+    animation: radar-show .2s linear calc(var(--wait, 0s) + .1s + var(--at)) backwards;
   }
 
   .radar-grade {
-    animation: radar-land .24s cubic-bezier(.2, 1.6, .4, 1) backwards;
+    animation: radar-land .26s cubic-bezier(.2, 1.5, .4, 1) calc(var(--wait, 0s) + .2s + var(--at)) backwards;
   }
 
   .radar-wave {
@@ -422,8 +451,30 @@ onBeforeUnmount(() => eyes?.disconnect())
 
 @keyframes radar-spin {
   from {
-    transform: rotate(-300deg);
-    filter: brightness(2.4);
+    transform: rotate(-400deg) scale(1.12);
+  }
+}
+
+@keyframes radar-dim {
+  0%,
+  45% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes radar-pop {
+  from {
+    transform: scale(0);
+  }
+}
+
+@keyframes radar-show {
+  from {
+    opacity: 0;
   }
 }
 
