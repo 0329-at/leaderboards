@@ -8,6 +8,9 @@ on:
   pull_request:
     paths:
       - 'fighters/{lang}/**'
+      - 'engine/**'
+      - 'arena.py'
+      - '.github/workflows/attempt.yml'
       - '.github/workflows/lang-{lang}.yml'
   workflow_dispatch:
     inputs:
@@ -22,10 +25,13 @@ concurrency:
   cancel-in-progress: true
 jobs:
   fight:
-    uses: ./.github/workflows/measure.yml
+    uses: ./.github/workflows/attempt.yml
     with:
       lang: {lang}
       rounds: ${{{{ inputs.rounds || '1' }}}}
+      # A pull request only has to get every answer right, on any machine. Numbers for a season need the season's processor.
+      cpu: ${{{{ inputs.rounds && 'Neoverse-N2' || '' }}}}
+      last: true
 """
 
 

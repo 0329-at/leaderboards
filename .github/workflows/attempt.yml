@@ -1,4 +1,4 @@
-# One try at measuring one language. On the wrong processor it stops at once and says so, and measure.yml asks again.
+# Measures one language on one machine. The lang-*.yml files call this. In a season, measure.yml asks again after the wrong processor.
 name: One attempt
 on:
   workflow_call:
@@ -10,8 +10,9 @@ on:
         type: string
         required: true
       cpu:
+        description: 'The processor it has to be. Empty means any'
         type: string
-        required: true
+        default: ''
       last:
         description: 'Nobody will ask again'
         type: boolean
@@ -39,10 +40,10 @@ jobs:
         id: look
         run: |
           cpu=$(lscpu | sed -n 's/^Model name: *//p')
-          echo "This is $cpu. Everybody fights on $CPU."
-          if [ "$cpu" = "$CPU" ]; then echo 'right=true' >> "$GITHUB_OUTPUT"; exit 0; fi
+          echo "This is $cpu. Wanted: ${CPU:-any}."
+          if [ "$cpu" = "${CPU:-$cpu}" ]; then echo 'right=true' >> "$GITHUB_OUTPUT"; exit 0; fi
           echo 'right=false' >> "$GITHUB_OUTPUT"
-          if [ "$LAST" = true ]; then echo "::error::No $CPU after five tries. Run this again."; exit 1; fi
+          if [ "$LAST" = true ]; then echo "::error::This machine is a $cpu and a season needs a $CPU. Press Re-run."; exit 1; fi
       - if: steps.look.outputs.right == 'true'
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:

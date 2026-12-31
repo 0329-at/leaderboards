@@ -1,4 +1,4 @@
-# How any language is measured. The lang-*.yml files and season.yml call this.
+# Only for a season, where every language needs the same processor. GitHub hands out more than one kind, so this asks up to five times.
 name: Measure one language
 on:
   workflow_call:

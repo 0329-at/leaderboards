@@ -1,13 +1,6 @@
 # The whole season: every language at the same time, each on its own machine, then one file with all the numbers.
 name: Season
 on:
-  pull_request:
-    paths:
-      - 'engine/**'
-      - 'arena.py'
-      - '.github/workflows/attempt.yml'
-      - '.github/workflows/measure.yml'
-      - '.github/workflows/season.yml'
   # From any branch: a tag like season-1 fights 15 rounds, and trial-1 fights one.
   push:
     tags: ['season-*', 'trial-*']
