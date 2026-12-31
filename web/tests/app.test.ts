@@ -70,6 +70,28 @@ test('pressing the radar seven times makes its owner strike a pose, until it is 
   expect($('.menace')).toBeNull()
 })
 
+test('the page opens with two measured languages at random, and a link decides for itself', async () => {
+  const pairs = new Set<string>()
+  const names = () => all('.hud .name').map((n) => n.textContent!.trim())
+  for (let n = 0; n < 12; n++) {
+    open({ ...published(), fighters: [nobody, ...raw.fighters] })
+    const [a, b] = names()
+    expect(a).not.toBe(b)
+    expect([a, b]).not.toContain(nobody.name)
+    pairs.add(`${a} ${b}`)
+    expect(window.location.search).toBe('') // so loading the page again draws again
+    app.unmount()
+  }
+  expect(pairs.size).toBeGreaterThan(3)
+  for (let n = 0; n < 6; n++) {
+    open(published(), `?p2=${one}`)
+    expect(names()[0]).not.toBe(names()[1])
+    app.unmount()
+  }
+  open(published(), `?p1=${two}&p2=${one}`)
+  expect(names()).toEqual([two, one].map((id) => raw.fighters.find((f) => f.id === id)!.name))
+})
+
 test('two skins of one language can fight, and go by the names of the skins', async () => {
   const [a, b] = twins.skins as [RawSkin, RawSkin, ...RawSkin[]]
   open(published(), `?p1=${a.id}&p2=${b.id}`)
