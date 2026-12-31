@@ -1,0 +1,36 @@
+{
+  "name": "MoonBit",
+  "url": "https://www.moonbitlang.com/",
+  "safety": {
+    "types": "The compiler",
+    "memory": "Bounds checks and reference counting"
+  },
+  "skins": {
+    "native": {
+      "name": "native",
+      "how": "Compiled to C, then to machine code by GCC",
+      "tools": [
+        "moon",
+        "git",
+        "gcc"
+      ],
+      "version": "moon version --all | grep moonc",
+      "says": "moonc ",
+      "fetch": "moon update && moon check --target-dir /tmp/fetched && rm -rf /tmp/fetched",
+      "packages": "moon tree | sed -n 's/.*-> //p'",
+      "dev": {
+        "check": null,
+        "build": "moon build --debug --target-dir build",
+        "run": "build/native/debug/build/main/main.exe",
+        "test": "moon test --target-dir build"
+      },
+      "release": {
+        "build": "moon build --release --strip --target-dir build",
+        "run": "build/native/release/build/main/main.exe"
+      },
+      "ships": [
+        "build/native/release/build/main/main.exe"
+      ]
+    }
+  }
+}

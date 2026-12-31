@@ -1,0 +1,91 @@
+{
+  "color": "#b92482",
+  "tile": "#ffffff",
+  "entrance": "portal",
+  "victory": "levitate",
+  "moves": {
+    "pipe-dream": {
+      "name": "Pipe Dream",
+      "feature": "The pipe operator feeds values forward",
+      "icon": "vector",
+      "script": "flourish dash hook hopback",
+      "fx": ["scroll text=|>", "volley shape=arrow n=8 color=own > $boom"]
+    },
+    "full-moon": {
+      "name": "Full Moon",
+      "feature": "One source for Wasm, JS and native",
+      "icon": "target",
+      "script": "levitate smite glide",
+      "fx": ["dark", "pillar color=sky > $judgement"]
+    },
+    "raise-hand": {
+      "name": "Raise",
+      "feature": "Errors are part of a function's type",
+      "icon": "expand",
+      "script": "crouch leap uppercut backflip",
+      "fx": ["runes text=raise color=own", "slash n=3 color=own > stamp text=catch!"]
+    },
+    "string-pattern": {
+      "name": "String Theory",
+      "feature": "Pattern matching inside strings",
+      "icon": "split",
+      "script": "ponder blink flurry blinkback",
+      "fx": ["grid color=own", "fork n=5 color=own > shatter"]
+    },
+    "derive-strike": {
+      "name": "Derive By",
+      "feature": "derive writes the JSON code for you",
+      "icon": "book",
+      "script": "whistle hurl",
+      "fx": ["runes text=derive", "boomerang shape=braces size=1.5 > blast + stamp text=ToJson"]
+    },
+    "rabbit-hole": {
+      "name": "Rabbit Hole",
+      "feature": "Loops that continue with new values",
+      "icon": "loop",
+      "script": "bounce roll dropkick cartwheel",
+      "fx": ["orbit n=5 color=own", "implode color=void > shockwave + dizzy"]
+    }
+  },
+  "lines": {
+    "enter": [
+      "Follow the rabbit. Everybody who did is on the floor.",
+      "Moon build. Moon test. Moon you."
+    ],
+    "taunt": [
+      "Your build is still running? I had dinner.",
+      "Mind the ears."
+    ],
+    "hit": [
+      "Matched. Next case: your ribs.",
+      "Piped straight to the canvas."
+    ],
+    "hurt": [
+      "That wasn't in my type signature!"
+    ],
+    "win": [
+      "One small bit for me. One giant nap for {them}.",
+      "Lucky foot? I have four."
+    ],
+    "lose": [
+      "Error raised. Nobody caught me.",
+      "I'll be back at the next full moon."
+    ]
+  },
+  "rivals": {
+    "rust": {
+      "meet": [
+        "I borrowed your enums. No lifetime needed.",
+        "Everything borrowed comes back to me.",
+        "Then come and count my references.",
+        "One. And after this, zero."
+      ],
+      "me": {
+        "win": ["Dropped. I didn't even annotate it."]
+      },
+      "them": {
+        "win": ["Caught a rabbit. No garbage left behind."]
+      }
+    }
+  }
+}
