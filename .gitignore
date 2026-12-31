@@ -19,6 +19,8 @@ __pycache__/
 /fighters/swift/Package.resolved
 /fighters/typescript/node_modules/
 /fighters/typescript/package-lock.json
+/fighters/moonbit/_build/
+/fighters/moonbit/.mooncakes/
 /fighters/zig/.zig-cache/
 /fighters/zig/zig-out/
 /fighters/python/.mypy_cache/
