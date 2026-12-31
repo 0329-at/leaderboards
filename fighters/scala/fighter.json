@@ -1,0 +1,37 @@
+{
+  "name": "Scala",
+  "url": "https://www.scala-lang.org/",
+  "safety": {
+    "types": "The compiler",
+    "memory": "Bounds checks and a garbage collector"
+  },
+  "skins": {
+    "jvm": {
+      "name": "JVM",
+      "how": "Compiled to bytecode. The JVM compiles hot code as it runs",
+      "tools": [
+        "scala",
+        "scalac",
+        "java"
+      ],
+      "version": "scalac -version",
+      "says": "Scala compiler",
+      "fetch": "jars() { mkdir $1 && cp $(scala compile --server=false $2 -p project.scala | tr : '\\n' | grep jar$) $1; }; test -d testlib || { jars lib && jars testlib --test && rm -r .bsp .scala-build; }",
+      "packages": "ls lib testlib | grep jar",
+      "dev": {
+        "check": null,
+        "build": "mkdir -p build/dev && scalac -cp 'lib/*' -d build/dev Main.scala jobs/*.scala",
+        "run": "java -cp 'build/dev:lib/*' main",
+        "test": "mkdir -p build/test && scalac -cp 'build/dev:testlib/*' -d build/test tests/*.scala && java -cp 'build/test:build/dev:testlib/*' org.junit.runner.JUnitCore $(basename -s .scala tests/*)"
+      },
+      "release": {
+        "build": "mkdir -p build/release && scalac -cp 'lib/*' -d build/release Main.scala jobs/*.scala",
+        "run": "java -cp 'build/release:lib/*' main"
+      },
+      "ships": [
+        "build/release",
+        "lib"
+      ]
+    }
+  }
+}
