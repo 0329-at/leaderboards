@@ -16,6 +16,7 @@ __pycache__/
 /fighters/dart/pubspec.lock
 /fighters/java/lib/
 /fighters/java/testlib/
+/fighters/gleam/manifest.toml
 /fighters/rust/Cargo.lock
 /fighters/rust/target/
 /fighters/swift/Package.resolved

@@ -1,0 +1,35 @@
+{
+  "name": "Kotlin",
+  "url": "https://kotlinlang.org/",
+  "safety": {
+    "types": "The compiler",
+    "memory": "Bounds checks and a garbage collector"
+  },
+  "skins": {
+    "jvm": {
+      "name": "JVM",
+      "how": "Compiled to bytecode. The JVM compiles hot code as it runs",
+      "tools": [
+        "gradle",
+        "java"
+      ],
+      "version": "echo Kotlin $(ls ~/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-compiler-embeddable)",
+      "says": "Kotlin 2.",
+      "fetch": "d=$(mktemp -d) && mkdir $d/tests && cp *.kts $d && echo 'class A { @kotlin.test.Test fun a() {} }' > $d/tests/A.kt && gradle --no-daemon -q -p $d installDist test && rm -rf $d",
+      "packages": "gradle --version | grep ^Gradle; ls build/install/arena/lib | grep -v arena; ls ~/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter-engine | sed 's/^/junit-jupiter-/'",
+      "dev": {
+        "check": null,
+        "build": "gradle --offline --configuration-cache --project-cache-dir build/gradle -q installDist",
+        "run": "java -cp 'build/install/arena/lib/*' MainKt",
+        "test": "gradle --offline --configuration-cache --project-cache-dir build/gradle -q test"
+      },
+      "release": {
+        "build": "gradle --offline --configuration-cache --project-cache-dir build/gradle -q installDist",
+        "run": "java -cp 'build/install/arena/lib/*' MainKt"
+      },
+      "ships": [
+        "build/install/arena/lib"
+      ]
+    }
+  }
+}

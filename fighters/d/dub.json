@@ -1,0 +1,15 @@
+{
+  "name": "arena",
+  "targetPath": "build",
+  "configurations": [
+    {
+      "name": "application",
+      "targetType": "executable"
+    },
+    {
+      "name": "unittest",
+      "sourcePaths": ["source", "tests"],
+      "excludedSourceFiles": ["source/app.d"]
+    }
+  ]
+}

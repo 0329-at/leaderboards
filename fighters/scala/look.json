@@ -1,0 +1,38 @@
+{
+  "color": "#dc322f",
+  "tile": "#ffffff",
+  "entrance": "elevator",
+  "victory": "bow",
+  "moves": {
+    "spiral-staircase": {"name": "Spiral Staircase", "feature": "Tail recursion, checked by the compiler", "icon": "turn", "script": "charge leap hammer|slamdown backflip", "fx": ["tornado color=own", "pillar color=own > shockwave"]},
+    "given-up": {"name": "Given Up", "feature": "Given instances and using clauses", "icon": "box", "script": "whistle hurl", "fx": ["runes text=given color=own", "drop shape=crate size=1.8 > quake + stamp text=using"]},
+    "for-the-win": {"name": "For the Win", "feature": "For comprehensions", "icon": "loop", "script": "flourish flurry hopback", "fx": ["scroll text=yield", "volley shape=arrow n=8 color=own > $boom"]},
+    "case-closed": {"name": "Case Closed", "feature": "Case classes and pattern matching", "icon": "split", "script": "ponder blink hook blinkback", "fx": ["grid color=own", "fork n=5 color=own > shatter"]},
+    "union-rules": {"name": "Union Rules", "feature": "Union and intersection types", "icon": "vector", "script": "crouch leap uppercut hopback", "fx": ["clones n=4", "slash n=3 color=own > stamp text=A|B"]},
+    "inline-skates": {"name": "Inline Skates", "feature": "Inline methods and macros", "icon": "lines", "script": "crack slide axekick hopback", "fx": ["speedlines", "wave color=own > blast"]}
+  },
+  "lines": {
+    "enter": ["Objects in one glove. Functions in the other.", "I took the stairs. You'll take the fall."],
+    "taunt": ["Your type is showing. I inferred it.", "Relax. The compiler is still thinking. So am I."],
+    "hit": ["Matched. Exhaustively.", "That one was implicit."],
+    "hurt": ["That was not in my given scope!"],
+    "win": ["Some champion. None left standing.", "Folded {them} from the left."],
+    "lose": ["Right side of Either. Wrong side of the ring.", "MatchError. I forgot a case."]
+  },
+  "rivals": {
+    "java": {
+      "meet": [
+        "Nice records. I called them case classes.",
+        "Took me a while. I had enterprises to run.",
+        "Same ring, same machine. Fewer words.",
+        "Fewer words? You have more operators than friends."
+      ],
+      "me": {
+        "win": ["Same bytecode. Better taste."]
+      },
+      "them": {
+        "win": ["Whose virtual machine is it? Mine."]
+      }
+    }
+  }
+}

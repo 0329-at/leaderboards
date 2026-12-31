@@ -1,0 +1,108 @@
+{
+  "color": "#30b9db",
+  "tile": "#ffffff",
+  "entrance": "beam",
+  "victory": "bow",
+  "moves": {
+    "forward-pipe": {
+      "name": "Forward Pipe",
+      "feature": "Values flow through the pipe operator",
+      "icon": "vector",
+      "script": "flourish dash uppercut hopback",
+      "fx": [
+        "scroll text=|>",
+        "volley shape=arrow n=7 color=own > $boom"
+      ]
+    },
+    "type-provider": {
+      "name": "Type Provider",
+      "feature": "Types made from sample data",
+      "icon": "modules",
+      "script": "ponder levitate smite glide",
+      "fx": [
+        "coderain color=own",
+        "drop shape=crate size=1.8 > quake + stamp text=typed!"
+      ]
+    },
+    "active-pattern": {
+      "name": "Active Pattern",
+      "feature": "Active patterns",
+      "icon": "split",
+      "script": "crouch blink flurry blinkback",
+      "fx": [
+        "runes text=(|_|) color=own",
+        "fork n=4 color=own > shatter"
+      ]
+    },
+    "units-of-measure": {
+      "name": "Beyond Measure",
+      "feature": "Units of measure",
+      "icon": "target",
+      "script": "inhale leap hammer backflip",
+      "fx": [
+        "grid",
+        "pillar color=gold > stamp text=<kg>"
+      ]
+    },
+    "computation": {
+      "name": "Let It Bang",
+      "feature": "Computation expressions",
+      "icon": "loop",
+      "script": "charge drill headbutt cartwheel",
+      "fx": [
+        "orbit shape=bang n=4",
+        "boomerang shape=braces size=1.5 > blast + stamp text=let!"
+      ]
+    },
+    "railway": {
+      "name": "Right of Way",
+      "feature": "Errors ride along in a Result",
+      "icon": "link",
+      "script": "whistle slide bash hopback",
+      "fx": [
+        "steam",
+        "roller shape=gear size=1.8 > $crush"
+      ]
+    }
+  },
+  "lines": {
+    "enter": [
+      "Let me in. Let rec, if I have to."
+    ],
+    "taunt": [
+      "Indent yourself. It gets better."
+    ],
+    "hit": [
+      "Piped straight into your chin."
+    ],
+    "hurt": [
+      "That case was not in my match!"
+    ],
+    "win": [
+      "Some winner. And None for {them}."
+    ],
+    "lose": [
+      "I was immutable. Until just now."
+    ]
+  },
+  "rivals": {
+    "java": {
+      "meet": [
+        "I don't do null.",
+        "I do little else.",
+        "My records came with the first release.",
+        "Mine came with an enterprise contract."
+      ],
+      "me": {
+        "win": [
+          "No factories were harmed. No beans, either."
+        ]
+      },
+      "them": {
+        "win": [
+          "Curry that."
+        ]
+      }
+    }
+  }
+}
