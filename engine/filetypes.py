@@ -34,6 +34,7 @@ SYNTAX = {
     ".d": (rf"{SLASHES}|/\+.*?\+/", rf"{QUOTED}|{LETTER}|`[^`]*`"),
     ".cr": (HASH, rf"{QUOTED}|{LETTER}|{PATTERN}"),
     ".v": (SLASHES, rf"\br(?:'[^']*'|\"[^\"]*\")|'(?:\\.|[^'\\])*'|\"(?:\\.|[^\"\\])*\"|`(?:\\.|[^`\\])*`"),  # a text may span lines
+    ".scala": (r"//(?!> using)[^\n]*|/\*.*?\*/", rf'""".*?"""+|{QUOTED}|{LETTER}'),  # //> using names the packages, so it is source
     ".json": (r"(?!)", QUOTED),
     ".cirru": (r"(?!)", QUOTED),
 }
