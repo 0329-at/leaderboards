@@ -1,6 +1,6 @@
 {
   "color": "#3178c6",
-  "tile": "#173452",
+  "tile": "#3178c6",
   "paint": "tile",
   "skins": {
     "node": {"gear": "cape", "color": "#5fa04e"},
