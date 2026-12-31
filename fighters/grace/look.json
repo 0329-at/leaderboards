@@ -1,0 +1,71 @@
+{
+  "color": "#ff3b1f",
+  "tile": "#050505",
+  "paint": "tile",
+  "entrance": "skid",
+  "victory": "bow",
+  "defeat": "sit",
+  "moves": {
+    "arena-sweep": {
+      "name": "Arena Sweep",
+      "feature": "Scoped bump arenas freed all at once",
+      "icon": "broom",
+      "script": "crouch dash sweepkick backflip",
+      "fx": ["aura color=own", "sweep color=own > shockwave + embers"]
+    },
+    "effect-handler": {
+      "name": "Effect Handler",
+      "feature": "Algebraic effects and typed capabilities",
+      "icon": "shield",
+      "script": "levitate push",
+      "fx": ["runes color=own", "wave color=own > cage + stamp text=with"]
+    },
+    "bounds-proof": {
+      "name": "Bounds Proof",
+      "feature": "Static octagon verifier elides checks",
+      "icon": "checks",
+      "script": "flourish dash uppercut hopback",
+      "fx": ["grid color=white", "slash n=3 color=own > $boom"]
+    },
+    "direct-elf": {
+      "name": "Direct ELF",
+      "feature": "Self-hosted codegen with zero C linker",
+      "icon": "rocket",
+      "script": "charge leap slamdown backflip",
+      "fx": ["speedlines color=fire", "fireball color=fire > pillar color=fire + quake"]
+    },
+    "split-borrow": {
+      "name": "Split Borrow",
+      "feature": "Modular field borrows without lifetimes",
+      "icon": "split",
+      "script": "blink flurry blinkback",
+      "fx": ["clones n=4", "fork color=own > shatter + zap"]
+    },
+    "tail-become": {
+      "name": "Tail Become",
+      "feature": "Explicit stack-reusing tail calls",
+      "icon": "turn",
+      "script": "bounce roll roundhouse glide",
+      "fx": ["orbit n=4 color=own", "boomerang color=own > blast"]
+    }
+  },
+  "lines": {
+    "enter": [
+      "No C compiler. No linker. Just machine code.",
+      "Declare your effects before stepping in."
+    ],
+    "hit": [
+      "Proven in bounds. Zero checks left.",
+      "Arena cleared in one sweep."
+    ],
+    "hurt": [
+      "Unhandled effect! Let me wrap that."
+    ],
+    "win": [
+      "Self-hosted and still standing."
+    ],
+    "lose": [
+      "Back to the verifier."
+    ]
+  }
+}
