@@ -225,5 +225,11 @@ hashes of the engine, the sources and the commands. The files in `fighters/` nam
 version ranges. CI resolves them when it builds the images, and the season records
 what it got.
 
+The public page always shows the newest season. When a season of 15 rounds ends, or when
+`main` changes, the `Site` workflow takes the newest season that fits the code on `main`,
+checks it, builds the page and puts it on the `gh-pages` branch. Trials and pull requests
+never get there. If no season fits, the page stays as it was. The results page links to the
+CI run its numbers come from.
+
 `python3 arena.py verify` works out every answer again and refuses a season that
 doesn't match the checkout. Changing the engine or a fighter's code means a new season.
