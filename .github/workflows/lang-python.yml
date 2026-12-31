@@ -3,13 +3,12 @@ name: 'Python'
 on:
   pull_request:
     paths:
-      # Only what decides how a program is built, run and judged. The site and the season have their own tests.
+      # Only what decides how a program is built, run and judged. The site has its own tests.
       - 'fighters/python/**'
       - 'engine/Dockerfile'
       - 'engine/bench.py'
       - 'engine/clock.c'
       - 'engine/code.py'
-      - 'engine/filetypes.py'
       - 'engine/oracle.py'
       - 'engine/place.py'
       - '.github/workflows/attempt.yml'
@@ -24,5 +23,5 @@ jobs:
     uses: ./.github/workflows/attempt.yml
     with:
       lang: python
-      # Here every answer has to be right, on any machine. Numbers for the page come from the Season workflow.
+      # Here every answer has to be right, on any machine. Numbers for the page come from the Measure workflow.
       rounds: '1'

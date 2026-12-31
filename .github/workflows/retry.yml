@@ -1,0 +1,58 @@
+# Numbers for the page have to come from the same kind of processor. GitHub hands out more than one kind, so this asks up to five times.
+name: Find the right machine
+on:
+  workflow_call:
+    inputs:
+      lang:
+        description: 'A folder in fighters/'
+        type: string
+        required: true
+      rounds:
+        type: string
+        default: '1'
+      cpu:
+        description: 'Languages run on machines of their own, so those must all have this processor'
+        type: string
+        default: 'Neoverse-N2'
+permissions:
+  contents: read
+jobs:
+  try1:
+    uses: ./.github/workflows/attempt.yml
+    with:
+      lang: ${{ inputs.lang }}
+      rounds: ${{ inputs.rounds }}
+      cpu: ${{ inputs.cpu }}
+  try2:
+    needs: try1
+    if: needs.try1.outputs.done == 'false'
+    uses: ./.github/workflows/attempt.yml
+    with:
+      lang: ${{ inputs.lang }}
+      rounds: ${{ inputs.rounds }}
+      cpu: ${{ inputs.cpu }}
+  try3:
+    needs: try2
+    if: needs.try2.outputs.done == 'false'
+    uses: ./.github/workflows/attempt.yml
+    with:
+      lang: ${{ inputs.lang }}
+      rounds: ${{ inputs.rounds }}
+      cpu: ${{ inputs.cpu }}
+  try4:
+    needs: try3
+    if: needs.try3.outputs.done == 'false'
+    uses: ./.github/workflows/attempt.yml
+    with:
+      lang: ${{ inputs.lang }}
+      rounds: ${{ inputs.rounds }}
+      cpu: ${{ inputs.cpu }}
+  try5:
+    needs: try4
+    if: needs.try4.outputs.done == 'false'
+    uses: ./.github/workflows/attempt.yml
+    with:
+      lang: ${{ inputs.lang }}
+      rounds: ${{ inputs.rounds }}
+      cpu: ${{ inputs.cpu }}
+      last: true

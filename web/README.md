@@ -28,7 +28,7 @@ in git. CI does the same in `.github/actions/site`, and `site.yml` publishes it.
 | Playing by hand: rules and the computer rival | `src/play/`, wired up in `src/composables/usePlay.ts` |
 | Music: notes, players and the recorder | `music/`, which writes `../docs/audio` |
 | Sound: effects, fighter tunes, the toggle | `src/audio/`, `src/composables/useSound.ts` |
-| Page tests | `tests/`, run against the published page, or against invented numbers (`../tests/pretend.py`) until there is a season |
+| Page tests | `tests/`, run against the published page, or against invented numbers (`../tests/pretend.py`) until there are real ones |
 
 ## Moves
 

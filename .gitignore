@@ -9,7 +9,8 @@ __pycache__/
 /docs/assets/
 /docs/index.html
 /docs/results/
-# CI resolves package versions for every season and records them there.
+/docs/data/numbers.json
+# CI resolves package versions when it measures and records them there.
 /fighters/*/build/
 /fighters/java/lib/
 /fighters/java/testlib/

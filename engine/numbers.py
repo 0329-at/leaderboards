@@ -1,7 +1,7 @@
-"""Puts numbers together. A season holds, for every language, the newest numbers that still fit the checkout.
+"""Puts the numbers of the languages together. The page shows, for each one, the newest numbers that still fit the checkout.
 
 Languages never share a machine, so a new one can be measured alone and join the numbers that are there.
-Nothing in this file touches a reading, and changing it makes no season invalid.
+Nothing in this file touches a reading, and changing it makes no numbers invalid.
 """
 import copy
 from functools import lru_cache
@@ -11,6 +11,7 @@ import statistics
 from engine import bench, code
 from engine.bench import need
 
+FILE = bench.ROOT / "docs/data/numbers.json"
 LEAST = 15  # rounds before numbers go on the page
 YARDSTICK = ("arithmetic", "memory")
 # How far a machine may be from the others in arithmetic. Machines of one kind are within 0.1%. Memory is only
@@ -33,7 +34,7 @@ def recounted(lang, was):
 
 
 def together(parts, rounds):
-    """The card of a merged season. Inside a language the order was shuffled as always."""
+    """The card of several languages. Inside a language the order was shuffled as always."""
     halves = [bench.order(part["fighters"], rounds) for _, part in sorted(parts.items())]
     return [[ident for half in halves for ident in half[n]] for n in range(rounds)]
 
@@ -43,7 +44,7 @@ def split(data):
     roster, out = bench.load(), {}
     if "parts" not in data:
         langs = {*data["code"], *(roster[i]["lang"] for i in data["absent"] if i in roster)}
-        need(len(langs) == 1, "merge takes files with one language each, or whole merged seasons")
+        need(len(langs) == 1, "each file has to hold one language, or numbers that were joined before")
         return {langs.pop(): data}
     for lang, part in data["parts"].items():
         mine = set(part["fighters"])
@@ -106,11 +107,11 @@ def merge(new, old=(), log=print):
             fresh[lang] = one
     for data in sorted(old, key=lambda d: d.get("finished") or "", reverse=True):
         if data.get("schema") != 2 or data["rules"] != rules():
-            log("Left out a season measured with other rules.")
+            log("Left out numbers measured with other rules.")
             continue
         for lang, one in split(data).items():
             if (why := unfit(lang, one) or lost(one)):
-                log(f"Left out old numbers of {lang}: {why}.")
+                log(f"Left out numbers of {lang}: {why}.")
             else:
                 kept.setdefault(lang, []).append(one)
     need(fresh or kept, "nothing to merge")
@@ -128,13 +129,13 @@ def merge(new, old=(), log=print):
         for key, value in alike(one).items():
             shown = "" if key == "answers" else f" is {value}, not {kind[key]}"
             need(value == kind[key], f"{lang} ran on another machine or by other rules: {key}{shown}. Run it again")
-    # Newest first by when the language itself was measured, not by when its season was put together.
+    # Newest first by when the language itself was measured, not by when it was put together with others.
     chosen = {lang: max(fits, key=lambda one: one["finished"]) for lang, ones in kept.items() if (fits := [one for one in ones if alike(one) == kind])} | fresh
     parts = {lang: {"fighters": sorted(one["fighters"]), "started": one["started"], "finished": one["finished"], "ci_run": one["machine"]["ci_run"], "yardstick": one["yardstick"]}
              for lang, one in sorted(chosen.items())}
     for lang, why in misfit(parts).items():
         need(lang not in fresh, f"{lang}: {why}. Run it again")
-        log(f"Left out old numbers of {lang}: {why}.")
+        log(f"Left out numbers of {lang}: {why}.")
         del parts[lang], chosen[lang]
     last = max(chosen.values(), key=lambda one: one["finished"])
     links = [part["ci_run"] for part in parts.values()]
@@ -150,23 +151,25 @@ def merge(new, old=(), log=print):
 
 
 def show(old, page, log=print):
-    """What the public page gets. The season on it stays until there are new numbers for all of its languages, so nobody disappears while they are measured."""
+    """What the public page gets. It stays as it is until there are new numbers for all of its languages, so nobody disappears while they are measured."""
     try:
-        season = merge([], old, log)
+        joined = merge([], old, log)
     except ValueError as problem:
         log(f"No numbers fit: {problem}.")
-        season = None
+        joined = None
     if page:
         roster = bench.load()
         still = {roster[i]["lang"] for i in page["fighters"] if i in roster}
-        waiting = sorted(still - set(season["parts"] if season else ()))
+        waiting = sorted(still - set(joined["parts"] if joined else ()))
         if waiting:
-            need(all(i in roster for i in page["fighters"]), "the season on the page has a fighter that is gone, and the new one isn't complete")
-            log(f"The page keeps its season. Waiting for {', '.join(waiting)}.")
+            need(all(i in roster for i in page["fighters"]), "the page has a fighter that is gone, and the new numbers aren't complete")
+            log(f"The page stays as it is. Waiting for {', '.join(waiting)}.")
             return page
-    need(season, "there is nothing to show")
-    verify(season)
-    return season
+    need(joined, "there is nothing to show")
+    if missing := sorted({card["lang"] for card in bench.load().values()} - set(joined["parts"])):
+        log(f"No numbers yet for {', '.join(missing)}.")
+    verify(joined)
+    return joined
 
 
 def due(old, log=print):
@@ -180,9 +183,9 @@ def due(old, log=print):
 
 
 def verify(data):
-    """Work out every answer again and refuse a season that doesn't match this checkout."""
-    need(data.get("schema") == 2, "this season is from older rules. Run a new one")
-    need(data["rules"] == rules(), "this season used other rules. Run a new one")
+    """Work out every answer again and refuse numbers that don't match this checkout."""
+    need(data.get("schema") == 2, "these numbers are from older rules. Measure again")
+    need(data["rules"] == rules(), "these numbers were measured with other rules. Measure again")
     roster = bench.load()
     parts = data.get("parts")
     if parts:

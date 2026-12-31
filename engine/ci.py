@@ -2,14 +2,15 @@
 from engine import bench
 
 FOLDER = bench.ROOT / ".github/workflows"
-# A change to one of these can change what a fight does, so every language fights again.
-FIGHT = ("Dockerfile", "bench.py", "clock.c", "code.py", "filetypes.py", "oracle.py", "place.py")
+# A change to one of these can change what a fight does, so every language fights again. filetypes.py isn't here: a new
+# language adds its own file type there, and that is nobody else's business.
+FIGHT = ("Dockerfile", "bench.py", "clock.c", "code.py", "oracle.py", "place.py")
 TEXT = """# Written by `python3 arena.py ci`. Don't edit: every language gets the same.
 name: '{name}'
 on:
   pull_request:
     paths:
-      # Only what decides how a program is built, run and judged. The site and the season have their own tests.
+      # Only what decides how a program is built, run and judged. The site has its own tests.
       - 'fighters/{lang}/**'
 {engine}
       - '.github/workflows/attempt.yml'
@@ -24,7 +25,7 @@ jobs:
     uses: ./.github/workflows/attempt.yml
     with:
       lang: {lang}
-      # Here every answer has to be right, on any machine. Numbers for the page come from the Season workflow.
+      # Here every answer has to be right, on any machine. Numbers for the page come from the Measure workflow.
       rounds: '1'
 """
 

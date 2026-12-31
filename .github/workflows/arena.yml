@@ -1,4 +1,4 @@
-# The rules and the review page. Measuring is in lang-*.yml, one per language, and season.yml.
+# The rules and the review page. Measuring is in lang-*.yml, one per language, and measure.yml.
 name: Arena
 on:
   pull_request:

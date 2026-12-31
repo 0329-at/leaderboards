@@ -462,12 +462,12 @@ See [web/README.md](web/README.md).
 
 ## Numbers
 
-This is for maintainers, and most of the time there is nothing to do. When `main` changes, the **Season**
+This is for maintainers, and most of the time there is nothing to do. When `main` changes, the **Measure**
 workflow looks which languages have no numbers that fit: a new one, or one whose programs or commands
-changed. It measures those for 15 rounds and leaves the others alone. Then **Site** updates the page. Until
-then the page keeps the season it has, so nobody disappears from it.
+changed. It measures those for 15 rounds and leaves the others alone. Then **Site** puts them on the page. If
+one that is on the page has to be measured again, the page waits for it, so nobody disappears.
 
-You can start **Season** from the Actions tab too. `who` says what to measure:
+You can start **Measure** from the Actions tab too. `who` says what to measure:
 
 | `who` | When |
 |---|---|
@@ -476,14 +476,9 @@ You can start **Season** from the Actions tab too. `who` says what to measure:
 | `all` | Everybody again |
 
 Changing the rules, which are the files in `RULES` in [engine/bench.py](engine/bench.py), makes everybody
-due. Nothing else does.
+due. Nothing else does. With fewer than 15 `rounds` you can try things: those numbers never get on the page.
 
-From another branch, push a tag. `season-1` measures everybody for 15 rounds. `trial-1` does one round, to
-see that everything works, and `trial-python-1` does that for one language. The numbers of a trial never
-get on the page.
+If a run says that a machine is different, press **Re-run** on that language. If **Site** says it left out
+somebody's numbers, it says why. Start **Measure** with that language.
 
-If a run says that a machine is different or too slow, press **Re-run** on that language and on the last step.
-
-Nothing piles up. The numbers of one language last 7 days, a trial 3 days and a season 90 days, each well
-under 1 MB. The page always holds a copy of its season, so its numbers outlive them. A new run of the same
-branch or tag cancels the old one. On `main` the languages that were already measured are kept.
+Nothing piles up. GitHub deletes the files of a run after a month, and the page keeps the numbers it shows.
