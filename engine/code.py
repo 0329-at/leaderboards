@@ -18,7 +18,7 @@ import urllib.request
 TABLE_URL = "https://openaipublic.blob.core.windows.net/encodings/o200k_base.tiktoken"
 TABLE_SHA256 = "446a9538cb6c348e3516120d7c08b09f57c36495e2acfffe59a5bf8b0cfb1a2d"
 NOT_SOURCE = {"fighter.json", "look.json", "Dockerfile", ".DS_Store", "Cargo.lock", "package-lock.json"}
-OUTPUTS = {"build", "target", "zig-out", ".zig-cache", "node_modules", "lib", "testlib", "__pycache__", "changes", "broken"}
+OUTPUTS = {"build", "target", "zig-out", ".zig-cache", "node_modules", "lib", "testlib", "__pycache__", ".mypy_cache", "changes", "broken"}
 
 SLASHES = r"//[^\n]*|/\*.*?\*/"
 QUOTED = r'"(?:\\.|[^"\\\n])*"'
