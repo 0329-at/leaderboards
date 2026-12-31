@@ -1,6 +1,10 @@
 {
   "name": "Java",
   "url": "https://openjdk.org/",
+  "safety": {
+    "types": "The compiler",
+    "memory": "Bounds checks and a garbage collector"
+  },
   "skins": {
     "hotspot": {
       "name": "HotSpot",
@@ -14,6 +18,7 @@
       "fetch": "test -d testlib || { mvn -q -B dependency:copy-dependencies -DincludeScope=runtime -DoutputDirectory=lib && mvn -q -B dependency:copy-dependencies -DincludeGroupIds=org.junit.platform -DoutputDirectory=testlib; }",
       "packages": "ls lib testlib | grep jar",
       "dev": {
+        "check": null,
         "build": "javac -cp '.:lib/*' -d build/dev Main.java",
         "run": "java -cp 'build/dev:lib/*' Main",
         "test": "javac -cp '.:lib/*:testlib/*' -d build/test jobs/*.java tests/*.java && java -cp 'build/test:lib/*:testlib/*' org.junit.platform.console.ConsoleLauncher execute --scan-classpath build/test --details none"

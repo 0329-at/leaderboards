@@ -1,6 +1,10 @@
 {
   "name": "Zig",
   "url": "https://ziglang.org/",
+  "safety": {
+    "types": "The compiler",
+    "memory": "Bounds checks and a leak check in debug builds and tests, none in the release build"
+  },
   "skins": {
     "zig": {
       "name": "zig",
@@ -13,6 +17,7 @@
       "fetch": null,
       "packages": "dpkg-query -W libpcre2-dev",
       "dev": {
+        "check": null,
         "build": "zig build",
         "run": "zig-out/bin/arena",
         "test": "zig build test"
