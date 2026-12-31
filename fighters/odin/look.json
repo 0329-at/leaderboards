@@ -1,0 +1,89 @@
+{
+  "color": "#3aa0f5",
+  "tile": "#0b5c9e",
+  "entrance": "beam",
+  "victory": "levitate",
+  "moves": {
+    "context-switch": {
+      "name": "Context Switch",
+      "feature": "Every procedure is handed a context",
+      "icon": "split",
+      "script": "ponder blink uppercut blinkback",
+      "fx": ["runes text=context color=own", "clones n=3", "shockwave color=own > $boom"]
+    },
+    "struct-of-arrays": {
+      "name": "Struct of Arrays",
+      "feature": "#soa turns the layout around",
+      "icon": "vector",
+      "script": "charge leap hammer|slamdown backflip",
+      "fx": ["grid color=own", "volley shape=box n=8 color=own > shatter"]
+    },
+    "or-return": {
+      "name": "Or Return",
+      "feature": "or_return hands the error back",
+      "icon": "loop",
+      "script": "whistle hurl",
+      "fx": ["boomerang shape=arrow size=1.5 > blast + stamp text=or_else"]
+    },
+    "defer-kick": {
+      "name": "Deferred Kick",
+      "feature": "defer runs when the scope ends",
+      "icon": "clock",
+      "script": "ponder dash dropkick hopback",
+      "fx": ["countdown", "drop shape=hourglass size=1.8 > slowmo + shockwave"]
+    },
+    "free-all": {
+      "name": "Free All",
+      "feature": "One call empties the temporary allocator",
+      "icon": "box",
+      "script": "crouch leap smite glide",
+      "fx": ["orbit shape=box n=5", "implode color=void > shockwave + dizzy"]
+    },
+    "all-seeing": {
+      "name": "All Seeing",
+      "feature": "Types can be inspected while running",
+      "icon": "eye",
+      "script": "levitate aim",
+      "fx": ["dark", "laser color=own size=.6 > slash n=2 color=ice"]
+    }
+  },
+  "lines": {
+    "enter": [
+      "Hellope!",
+      "I gave an eye for wisdom. You'll give a tooth.",
+      "Joy of programming. Misery of opponents."
+    ],
+    "taunt": [
+      "Your object has a factory? Mine has a job."
+    ],
+    "hit": [
+      "Passed by pointer. Straight to the jaw.",
+      "Transmuted. You used to be standing."
+    ],
+    "hurt": [
+      "Who allocated that?"
+    ],
+    "win": [
+      "free_all. That includes you, {them}."
+    ],
+    "lose": [
+      "The ravens didn't mention this."
+    ]
+  },
+  "rivals": {
+    "zig": {
+      "meet": [
+        "You still pass that allocator by hand?",
+        "I like to know who pays.",
+        "Mine comes with the context.",
+        "And I said no hidden anything."
+      ],
+      "me": {
+        "win": ["Defer your excuses."]
+      },
+      "them": {
+        "win": ["Your context has been cancelled."]
+      }
+    }
+  }
+}
