@@ -3,6 +3,7 @@
 One file, no other host, readable without JavaScript and on paper. Every sentence is worked out from the season."""
 from __future__ import annotations
 from html import escape
+import json
 import math
 import random
 import statistics
@@ -303,6 +304,15 @@ def method(season):
     return f'<dl class="words">{"".join(f"<dt>{a}</dt><dd>{b}</dd>" for a, b in rows)}</dl><p>The <a href="{link}" target="_blank" rel="noopener">full rules</a> are part of the repository, and so is the code that applies them.</p>'
 
 
+def checks():
+    """What stands between a mistake and the program, per language. No checker, no entry."""
+    cards = sorted((json.loads(p.read_text()) for p in bench.HOME.glob("*/fighter.json")), key=lambda card: card["name"].lower())
+    rows = "".join(f'<tr><th scope="row">{escape(card["name"])}</th><td>{escape(card["safety"]["types"])}</td><td>{escape(card["safety"]["memory"])}</td></tr>' for card in cards)
+    return ('<p>To take part, a language must have its types checked before anything runs, by its compiler or by the checker its people really use. '
+            'Before the first round, a type mistake and a read past the end of an array are put into every program. Both must be caught, or the language is out.</p>'
+            f'<div class="card scroll"><table class="text"><thead><tr><th scope="col">Language</th><th scope="col">What checks types</th><th scope="col">What guards memory</th></tr></thead><tbody>{rows}</tbody></table></div>')
+
+
 LIMITS = """<ul class="found">
 <li>These are small programs. They say little about a large codebase, a server under load or a library you depend on.</li>
 <li>One machine, one processor type. Another one can change the order, especially where intervals are close.</li>
@@ -363,6 +373,7 @@ def build(season):
 <h2>Implementations</h2><p>These will be measured.</p>
 <div class="card scroll"><table><tbody>{entries}</tbody></table></div>
 <h2>Method</h2>{method(season)}
+<h2 id="checks">Checks</h2>{checks()}
 <h2>Limits</h2>{LIMITS}""", season)
     host, langs = season["machine"], len({f.lang[k] for k in f.ids})
     date = season["finished"][:10]
@@ -407,6 +418,7 @@ def build(season):
 <h2 id="extras">Also measured, not scored</h2>
 {extras(f)}
 <h2 id="method">Method</h2>{method(season)}
+<h2 id="checks">Checks</h2>{checks()}
 <h2 id="limits">Limits</h2>{LIMITS}
 <h2 id="setup">Versions</h2>{setup(f)}
 <h2 id="again">Run it yourself</h2>

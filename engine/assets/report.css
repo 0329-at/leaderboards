@@ -62,6 +62,8 @@ th[scope=row] { font-weight: 600; position: sticky; left: 0; background: var(--c
 th small, td small { display: block; font-weight: 400; color: var(--soft); font-size: .78rem; }
 .best { font-weight: 700; }
 .best::after { content: " ★"; color: var(--mark); }
+.text td { text-align: left; white-space: normal; min-width: 14rem; }
+.text th { text-align: left; }
 .sortable th button { all: unset; cursor: pointer; }
 .sortable th button:hover { color: var(--ink); text-decoration: underline; }
 .sortable th[aria-sort] button::after { content: " ▾"; }
