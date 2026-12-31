@@ -21,6 +21,8 @@ const props = withDefaults(defineProps<{
   reach?: () => number
   /** Hears every pose, so the 3D fighter can copy it. */
   body?: (p: Pose, distance: number) => void
+  /** The 3D fighter is up, so nobody sees the drawing. */
+  solid?: boolean
   /** Somebody plays this one. It is asked for a pose every frame. */
   drive?: ((dt: number) => Pose) | null
 }>(), { drive: null, clip: null, pose: null, look: '', walk: 'drop', entrance: 0, reach: () => 300 })
@@ -38,7 +40,7 @@ watch(() => props.pose, (pose) => {
 
 <template>
   <div class="fighter" :class="[`p${corner + 1}`, pose, pose && `as-${look}`]" :style="{ '--c': fighter.color }">
-    <PuppetSprite ref="puppet" :fighter="fighter" :way="corner ? -1 : 1" :reach="reach" :body="body">
+    <PuppetSprite ref="puppet" :fighter="fighter" :way="corner ? -1 : 1" :reach="reach" :body="body" :solid="solid">
       <i v-if="pose === 'ko' && look === 'flag'" class="flag" />
     </PuppetSprite>
     <span v-if="pose === 'ko' && look === 'dizzy'" class="stars"><i>★</i><i>★</i><i>★</i></span>

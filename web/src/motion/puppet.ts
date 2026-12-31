@@ -7,8 +7,8 @@ const JOINTS: Channel[] = ['uf', 'lf', 'ub', 'lb', 'tf', 'sf', 'tb', 'sb']
 /** Slow motion for the whole ring. 1 is normal. */
 export const tempo = { speed: 1 }
 
-/** Moves one fighter. It breathes and fidgets on its own, and plays clips on top of that. */
-export function createPuppet(el: HTMLElement, way: 1 | -1, reach: () => number, body?: (p: Pose, distance: number) => void) {
+/** Moves one fighter. It breathes and fidgets on its own, and plays clips on top of that. The drawing stays put while `hidden`, because a 3D one shows in its place. */
+export function createPuppet(el: HTMLElement, way: 1 | -1, reach: () => number, body?: (p: Pose, distance: number) => void, hidden: () => boolean = () => false) {
   const art = el.querySelector<HTMLElement>('.art')!
   const joints = JOINTS.map((j) => [j, el.querySelector<SVGElement>(`.${j}`)!] as const)
   const glove = el.querySelector<SVGElement>('.lf .glove')!
@@ -27,6 +27,7 @@ export function createPuppet(el: HTMLElement, way: 1 | -1, reach: () => number, 
 
   function show(p: Pose) {
     body?.(p, distance)
+    if (hidden()) return
     const { x = 0, y = 0, rot = 0, turn = 0, lean = 0, sx = 0, sy = 0, fade = 0, hue = 0 } = p
     art.style.transform = `translate(${(x * distance * way).toFixed(1)}px,${(-y).toFixed(3)}rem) rotate(${(lean * way).toFixed(2)}deg) scale(${(Math.max(0, 1 + sx) * Math.cos(turn * Math.PI / 180)).toFixed(3)},${Math.max(0, 1 + sy).toFixed(3)}) translateY(-50%) rotate(${(rot * way).toFixed(2)}deg) translateY(50%)`
     art.style.opacity = fade ? String(1 - fade) : ''

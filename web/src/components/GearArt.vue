@@ -45,6 +45,11 @@ const shapes = computed(() => sketch(props.parts).filter(({ back }) => back === 
     animation: sway 1.5s ease-in-out infinite alternate;
   }
 
+  /* Hidden behind its 3D twin or its photo, it would still cost a layout every frame. */
+  :is(.deep .fighter, .real, .taken) .gear path {
+    animation: none;
+  }
+
   @keyframes burn { from { transform: scaleY(.7); } to { transform: scaleY(1.15); } }
   @keyframes sway { from { transform: rotate(-5deg); } to { transform: rotate(5deg) scaleX(1.05); } }
 }

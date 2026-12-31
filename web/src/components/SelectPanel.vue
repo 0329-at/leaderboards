@@ -295,7 +295,12 @@ onBeforeUnmount(() => watcher?.disconnect())
     transition: translate .13s cubic-bezier(.2, .9, .3, 1), width .13s, height .13s, opacity .2s;
   }
 
-  .cursor.on {
+  .cursor.on::before {
+    content: "";
+    position: absolute;
+    inset: -3px;
+    box-shadow: 0 0 1.9rem color-mix(in srgb, var(--side) 60%, transparent), inset 0 0 1.4rem color-mix(in srgb, var(--side) 35%, transparent);
+    opacity: 0;
     animation: sel-pulse .7s ease-in-out infinite alternate;
   }
 
@@ -323,7 +328,7 @@ onBeforeUnmount(() => watcher?.disconnect())
   }
 
   @keyframes sel-pulse {
-    to { box-shadow: 0 0 1.7rem var(--side), inset 0 0 1.2rem color-mix(in srgb, var(--side) 60%, transparent); }
+    to { opacity: 1; }
   }
 }
 </style>

@@ -2,6 +2,7 @@
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { loadBooth } from '../lib/ring'
 import { calm } from '../lib/storage'
+import { turn } from '../lib/turn'
 import type { Fighter } from '../lib/types'
 import type { Clip, Pose } from '../motion/clip'
 import { createPuppet } from '../motion/puppet'
@@ -12,9 +13,9 @@ import FighterSprite from './FighterSprite.vue'
 
 /**
  * A fighter that breathes, fidgets and does what it is told. It is a real 3D one as soon as the booth is open.
- * With `body` somebody else draws it, and only hears about the poses.
+ * With `body` somebody else draws it, and only hears about the poses. `solid` says they are at it.
  */
-const props = withDefaults(defineProps<{ fighter: Fighter; way?: 1 | -1; reach?: () => number; body?: (p: Pose, distance: number) => void }>(), { way: 1, reach: () => 160 })
+const props = withDefaults(defineProps<{ fighter: Fighter; way?: 1 | -1; reach?: () => number; body?: (p: Pose, distance: number) => void; solid?: boolean }>(), { way: 1, reach: () => 160 })
 const el = ref<HTMLElement>()
 const canvas = ref<HTMLCanvasElement>()
 const deep = ref(false)
@@ -22,6 +23,7 @@ let puppet: Puppet | null = null
 let booth: Booth | null = null
 let model: Model | null = null
 let last = 0
+const still = calm()
 let now: [Pose, number] = [{}, 0]
 let seen = true
 let gone = false
@@ -34,7 +36,7 @@ function hear(p: Pose, distance: number) {
   const t = performance.now()
   // Steps to the side move the picture. Everything else happens inside it.
   canvas.value.style.translate = `${((p.x ?? 0) * distance * props.way).toFixed(1)}px 0`
-  model.pose({ ...p, x: 0 }, calm() ? 0 : Math.min(0.05, (t - last) / 1000))
+  model.pose({ ...p, x: 0 }, still ? 0 : Math.min(0.05, (t - last) / 1000))
   last = t
   model.draw(canvas.value)
 }
@@ -51,11 +53,13 @@ function dress() {
   deep.value = true
 }
 onMounted(async () => {
-  puppet = createPuppet(el.value!, props.way, props.reach, hear)
+  puppet = createPuppet(el.value!, props.way, props.reach, hear, () => props.solid || deep.value)
   if (!calm()) puppet.start()
   if (props.body || typeof IntersectionObserver === 'undefined') return
-  booth = await loadBooth()
-  if (!booth || gone) return
+  const open = await loadBooth()
+  await turn()
+  if (!open || gone) return
+  booth = open
   dress()
   eyes = new IntersectionObserver(([e]) => { seen = e?.isIntersecting ?? true }, { rootMargin: '120px' })
   eyes.observe(el.value!)

@@ -167,6 +167,10 @@
     animation: sweep .7s ease-out;
   }
 
+  .fight {
+    --halo: .5rem;
+  }
+
   .fight::before {
     animation: breathe 2.6s ease-in-out infinite alternate;
   }
@@ -187,10 +191,6 @@
   }
 
   @keyframes breathe {
-    from {
-      --halo: .5rem;
-      filter: brightness(1);
-    }
     to {
       filter: brightness(1.12);
     }

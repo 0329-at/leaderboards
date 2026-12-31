@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, useId, watch, watchEffect } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, useId, watch, watchEffect } from 'vue'
 import { useArena } from '../composables/useArena'
 import { useTween } from '../composables/useTween'
 import { find, reach, verdict } from '../lib/arena'
@@ -47,10 +47,21 @@ watchEffect(() => emit('paint', {
   shapes: shapes.value, colors: [...colors.value], leads: leads.value, now: lit.value, turn: beam.value[0]!, glow: beam.value[1]!,
   axes: data.axes.map(({ id: axis }) => ({ id: axis, label: t(`axis.${axis}`) })),
 }))
+
+/** Scrolled away, its lights wait. */
+const svg = ref<SVGSVGElement>()
+const away = ref(false)
+let eyes: IntersectionObserver | null = null
+onMounted(() => {
+  if (typeof IntersectionObserver === 'undefined') return
+  eyes = new IntersectionObserver(([e]) => { away.value = !e?.isIntersecting })
+  eyes.observe(svg.value!)
+})
+onBeforeUnmount(() => eyes?.disconnect())
 </script>
 
 <template>
-  <svg class="radar" viewBox="-310 -240 620 480" role="img" :aria-label="summary">
+  <svg ref="svg" class="radar" :class="{ away }" viewBox="-310 -240 620 480" role="img" :aria-label="summary">
     <defs>
       <radialGradient :id="`${id}core`" gradientUnits="userSpaceOnUse" cx="0" cy="0" :r="RADIUS">
         <stop offset="0" stop-color="#4b3d80" stop-opacity=".9" /><stop offset=".6" stop-color="#241c42" stop-opacity=".9" /><stop offset="1" stop-color="#120d1f" stop-opacity=".92" />
@@ -283,8 +294,9 @@ watchEffect(() => emit('paint', {
 }
 
 @media (prefers-reduced-motion:no-preference) {
+  /* It turns by moving its dashes. Turning the circle would lay out the whole chart every frame. */
   .radar-bezel .ticks {
-    animation: radar-turn 60s linear infinite reverse;
+    animation: radar-ticks 60s linear infinite;
   }
 
   .radar-scan {
@@ -299,6 +311,22 @@ watchEffect(() => emit('paint', {
   .radar-blade.p2 .radar-spark {
     animation-duration: 5.6s;
     animation-delay: -2.8s;
+  }
+
+  .radar .radar-scan.off,
+  .radar.away * {
+    animation-play-state: paused;
+  }
+
+  /* Nobody sees it behind character select, or while the big one stands on the stage. */
+  .picking .radar * {
+    animation: none;
+  }
+
+  @media (width > 54rem) {
+    .behind .radar * {
+      animation: none;
+    }
   }
 
   .radar-wave {
@@ -322,6 +350,12 @@ watchEffect(() => emit('paint', {
 @keyframes radar-turn {
   to {
     transform: rotate(360deg);
+  }
+}
+
+@keyframes radar-ticks {
+  to {
+    stroke-dashoffset: 360;
   }
 }
 

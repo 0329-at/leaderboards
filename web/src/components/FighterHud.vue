@@ -15,6 +15,8 @@ const meter = computed(() => play.meter[props.corner])
 const fighter = computed(() => picks[props.corner])
 const kit = computed(() => kitOf(fighter.value))
 const life = computed(() => (playing.value ? play.life : bout.life.value)[props.corner])
+/** The bars slide out of their frame, which costs no layout. An empty one takes its glow along. */
+const slid = computed(() => ({ translate: `${(life.value ? 100 - life.value : 110) * (props.corner ? -1 : 1)}% 0` }))
 const lit = (id: string) => (playing.value ? meter.value >= 100 && play.next[props.corner]?.id === id : bout.round.value?.attacker === props.corner && bout.round.value.special?.id === id)
 </script>
 
@@ -33,7 +35,7 @@ const lit = (id: string) => (playing.value ? meter.value >= 100 && play.next[pro
     </div>
     <p class="life" :class="{ low: life < 35 }" role="meter" aria-valuemin="0" aria-valuemax="100" :aria-valuenow="Math.round(life)" :aria-label="t('hud.life', { name: fighter.name })">
       <!-- The pale bar hangs back for a moment, so you can see how much that one cost. -->
-      <i class="cost" :style="{ width: `${life}%` }" /><i class="left" :style="{ width: `${life}%` }" /><b>{{ Math.round(life) }}</b>
+      <i class="cost" :style="slid" /><i class="left" :style="slid" /><b>{{ Math.round(life) }}</b>
     </p>
     <p v-if="playing" class="meter" :class="{ full: meter >= 100 }" role="meter" aria-valuemin="0" aria-valuemax="100" :aria-valuenow="Math.round(meter)" :aria-label="t('play.meter', { name: fighter.name })"><i :style="{ transform: `scaleX(${meter / 100})` }" /></p>
     <ul :key="fighter.lang" class="kit">
@@ -357,11 +359,7 @@ const lit = (id: string) => (playing.value ? meter.value >= 100 && play.next[pro
 /* Both bars drain from the outside in. */
 .life i {
   position: absolute;
-  inset: 0 0 0 auto;
-}
-
-.p2 .life i {
-  inset: 0 auto 0 0;
+  inset: 0;
 }
 
 .life .cost {
@@ -398,11 +396,11 @@ const lit = (id: string) => (playing.value ? meter.value >= 100 && play.next[pro
 
 @media (prefers-reduced-motion:no-preference) {
   .life .left {
-    transition: width .16s cubic-bezier(.2, .9, .3, 1), background .4s;
+    transition: translate .16s cubic-bezier(.2, .9, .3, 1), background .4s;
   }
 
   .life .cost {
-    transition: width .7s cubic-bezier(.5, 0, .2, 1) .45s;
+    transition: translate .7s cubic-bezier(.5, 0, .2, 1) .45s;
   }
 
   .meter.full {

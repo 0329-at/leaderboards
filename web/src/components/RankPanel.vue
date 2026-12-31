@@ -171,8 +171,7 @@ const tabs = computed(() => [{ at: null, name: t('rank.overall'), glyph: CUP }, 
   top: 50%;
   width: 5.4rem;
   height: 5.4rem;
-  translate: 0 -50%;
-  rotate: -12deg;
+  transform: translateY(-2.7rem) rotate(-12deg);
   opacity: .2;
   mask: linear-gradient(90deg, transparent, #000 80%);
 }
@@ -281,8 +280,10 @@ const tabs = computed(() => [{ at: null, name: t('rank.overall'), glyph: CUP }, 
 .ranks :is(.at1, .at2, .at3) a::after {
   content: "";
   position: absolute;
-  inset: 0;
-  background: linear-gradient(105deg, transparent 40%, color-mix(in srgb, var(--shine) 48%, transparent) 50%, transparent 60%) 130% 0/300% 100% no-repeat;
+  inset: 0 auto 0 0;
+  width: 300%;
+  background: linear-gradient(105deg, transparent 40%, color-mix(in srgb, var(--shine) 48%, transparent) 50%, transparent 60%);
+  transform: translateX(-86.667%);
   mix-blend-mode: screen;
   pointer-events: none;
 }
@@ -307,6 +308,7 @@ const tabs = computed(() => [{ at: null, name: t('rank.overall'), glyph: CUP }, 
 .ranks .at1 .ghost {
   width: 7.5rem;
   height: 7.5rem;
+  transform: translateY(-3.75rem) rotate(-12deg);
 }
 
 .ranks .at1 b {
@@ -386,6 +388,7 @@ const tabs = computed(() => [{ at: null, name: t('rank.overall'), glyph: CUP }, 
   }
 }
 
+/* These run all day, so they only move and fade: anything else is painted again for every frame. */
 @media (prefers-reduced-motion:no-preference) {
   .ranks li a {
     transition: transform .18s cubic-bezier(.3, 1.6, .5, 1), filter .18s;
@@ -407,8 +410,24 @@ const tabs = computed(() => [{ at: null, name: t('rank.overall'), glyph: CUP }, 
     animation-delay: 1s;
   }
 
-  .ranks .at1 a {
+  .ranks .at1 {
+    position: relative;
+  }
+
+  .ranks .at1::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: .55rem;
+    box-shadow: inset 0 0 0 1.5px #ffe7a3, inset 0 1px 0 rgb(255 255 255/.4), 0 0 2rem rgb(255 190 60/.3);
+    opacity: 0;
+    pointer-events: none;
+    transition: transform .18s cubic-bezier(.3, 1.6, .5, 1);
     animation: champion-glow 2.4s ease-in-out infinite alternate;
+  }
+
+  .ranks .at1:hover::after {
+    transform: translateX(.25rem);
   }
 
   .ranks .at1 .ghost {
@@ -430,16 +449,16 @@ const tabs = computed(() => [{ at: null, name: t('rank.overall'), glyph: CUP }, 
   }
 
   @keyframes medal-shine {
-    0%, 62% { background-position: 130% 0; }
-    86%, 100% { background-position: -40% 0; }
+    0%, 62% { transform: translateX(-86.667%); }
+    86%, 100% { transform: translateX(26.667%); }
   }
 
   @keyframes champion-glow {
-    to { box-shadow: inset 0 0 0 1.5px #ffe7a3, inset 0 1px 0 rgb(255 255 255/.4), 0 0 1.8rem rgb(255 190 60/.5); }
+    to { opacity: 1; }
   }
 
   @keyframes champion-ghost {
-    to { rotate: 4deg; scale: 1.12; }
+    to { transform: translateY(-3.75rem) rotate(4deg) scale(1.12); }
   }
 
   @keyframes gold-dust {
