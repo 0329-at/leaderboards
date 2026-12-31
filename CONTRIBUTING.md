@@ -140,6 +140,10 @@ every language at the same time, puts the numbers into one file and builds the s
 it. The `season` download has everything to commit. If a language landed on another
 processor, the last step says so: press **Re-run** on that language and on the last step.
 
+Nothing piles up. The numbers of one language last 7 days, a trial 3 days and a season 90
+days, each well under 1 MB. A new run of the same branch or tag cancels the old one. To
+keep a season for good, commit its `season.json`.
+
 To measure only one language, start the workflow with its name.
 
 ## Translate it

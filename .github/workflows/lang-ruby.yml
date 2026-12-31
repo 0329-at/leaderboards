@@ -13,6 +13,9 @@ on:
         default: '15'
 permissions:
   contents: read
+concurrency:
+  group: ruby-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   fight:
     uses: ./.github/workflows/measure.yml

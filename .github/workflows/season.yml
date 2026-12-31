@@ -18,6 +18,10 @@ on:
         default: '15'
 permissions:
   contents: read
+# A new run of the same branch or tag replaces the one that is still going.
+concurrency:
+  group: season-${{ github.ref }}
+  cancel-in-progress: true
 env:
   PYTHONDONTWRITEBYTECODE: '1'
 jobs:
@@ -68,7 +72,7 @@ jobs:
             docs/data/season.json
             docs/index.html
             docs/results/index.html
-            docs/assets
-            docs/audio
             README.md
-          retention-days: 90
+          # Only what a season changes, so a file stays far under 1 MB. GitHub deletes a trial after 3 days and a season after 90.
+          retention-days: ${{ (inputs.rounds == '15' || startsWith(github.ref, 'refs/tags/season-')) && 90 || 3 }}
+          compression-level: 9

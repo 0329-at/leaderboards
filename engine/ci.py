@@ -17,6 +17,9 @@ on:
         default: '15'
 permissions:
   contents: read
+concurrency:
+  group: {lang}-${{{{ github.ref }}}}
+  cancel-in-progress: true
 jobs:
   fight:
     uses: ./.github/workflows/measure.yml

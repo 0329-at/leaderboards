@@ -37,8 +37,7 @@ jobs:
             docs/index.html
             docs/results/index.html
             docs/assets
-            docs/audio
-          retention-days: 14
+          retention-days: 3
   rules:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
