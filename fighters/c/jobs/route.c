@@ -1,3 +1,4 @@
+#include <assert.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -39,6 +40,7 @@ static Stop pop(Heap *heap) {
 
 uint32_t route(uint32_t dice, uint32_t n, uint32_t unused) {
     (void)unused;
+    assert(n > 0);
     Road(*roads)[5] = need(n * sizeof *roads);
     for (uint32_t i = 0; i < n; i++) {
         for (int k = 0; k < 4; k++) {

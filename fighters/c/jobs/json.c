@@ -11,7 +11,7 @@ static cJSON *person(uint32_t *dice, uint32_t id) {
     word(dice, text);
     cJSON_AddStringToObject(out, "name", text);
     cJSON_AddNumberToObject(out, "score", roll(dice) >> 12);
-    cJSON_AddBoolToObject(out, "good", roll(dice) >> 31);
+    cJSON_AddBoolToObject(out, "good", roll(dice) >> 31 != 0);
     cJSON *tags = cJSON_AddArrayToObject(out, "tags");
     for (uint32_t n = roll(dice) >> 30; n; n--) {
         word(dice, text);
