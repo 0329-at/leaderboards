@@ -1,7 +1,7 @@
 from .kit import MASK, Dice
 
 
-def step(grid):
+def step(grid: list[list[int]]) -> list[list[int]]:
     size, out = len(grid), []
     for y, row in enumerate(grid):
         above, below = grid[y - 1], grid[(y + 1) % size]
@@ -14,7 +14,7 @@ def step(grid):
     return out
 
 
-def run(seed, size, rounds):
+def run(seed: int, size: int, rounds: int) -> int:
     dice = Dice(seed)
     grid = [[int(dice.roll() >> 30 == 0) for _ in range(size)] for _ in range(size)]
     for _ in range(rounds):

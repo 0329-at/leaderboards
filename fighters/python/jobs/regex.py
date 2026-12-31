@@ -5,7 +5,7 @@ from .kit import MASK, Dice
 PATTERN = re.compile(r"[a-z]+[0-9]+@[a-z]+\.(?:com|org|net)")
 
 
-def letter(dice, n):
+def letter(dice: Dice, n: int) -> str:
     pieces = []
     for _ in range(n):
         kind = dice.roll() >> 30
@@ -19,7 +19,7 @@ def letter(dice, n):
     return " ".join(pieces)
 
 
-def run(seed, n):
+def run(seed: int, n: int) -> int:
     total = 0
     for match in PATTERN.finditer(letter(Dice(seed), n)):
         total = total * 31 + match.end() & MASK

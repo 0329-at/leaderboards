@@ -1,8 +1,9 @@
 from .kit import Dice, fnv
 
 
-def run(seed, n):
-    dice, counts = Dice(seed), {}
+def run(seed: int, n: int) -> int:
+    dice = Dice(seed)
+    counts: dict[str, int] = {}
     for _ in range(n):
         word = dice.word()
         counts[word] = counts.get(word, 0) + 1

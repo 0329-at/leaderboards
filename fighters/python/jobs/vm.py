@@ -27,8 +27,11 @@ class Op(IntEnum):
     HALT = auto()
 
 
-def assemble(text):
-    code = []
+type Code = list[tuple[Op, int]]
+
+
+def assemble(text: str) -> Code:
+    code: Code = []
     for token in text.split():
         if token.isdigit():
             code[-1] = (code[-1][0], int(token))
@@ -37,7 +40,7 @@ def assemble(text):
     return code
 
 
-def execute(code, slots):
+def execute(code: Code, slots: list[int]) -> int:
     memory, stack, at = [0] * 256, [], 0
     while True:
         op, arg = code[at]
@@ -73,5 +76,5 @@ def execute(code, slots):
             stack.append(a)
 
 
-def run(seed, loops):
+def run(seed: int, loops: int) -> int:
     return execute(assemble(PROGRAM), [seed, 0, 0, loops])
