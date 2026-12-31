@@ -274,8 +274,9 @@ onMounted(() => CORNERS.forEach(enter))
 @media (max-width:54rem) {
   .stage {
     grid-row: 2;
-    border-bottom: 0!important;
     height: auto;
+    /* Not even scrollIntoView may push the picture out of its frame. */
+    overflow: clip;
   }
 
   .playing .fighter {

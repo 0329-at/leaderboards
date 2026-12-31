@@ -28,7 +28,6 @@ export function useRing(arena: Arena, { lines, balloons }: ReturnType<typeof use
       const f = room.querySelector<HTMLElement>(`.fighter.p${n + 1}`)!
       return { x: f.offsetLeft + f.offsetWidth / 2, floor: f.offsetTop + f.offsetHeight, width: f.offsetWidth }
     })
-    const hud = room.querySelector<HTMLElement>('.hud')
     const chart = room.querySelector('.radar')?.getBoundingClientRect()
     const all = room.getBoundingClientRect()
     // The camera may be shaking or leaning in, so measure against the room itself.
@@ -36,7 +35,9 @@ export function useRing(arena: Arena, { lines, balloons }: ReturnType<typeof use
     // On a phone the chart has a row of its own under the fighters, so there is nothing to put behind them.
     const under = chart && (chart.y - all.y) * zoom >= Math.min(...spots.map((s) => s.floor)) - 1
     const box = chart && !under ? { x: (chart.x + chart.width / 2 - all.x) * zoom, y: (chart.y + chart.height / 2 - all.y) * zoom, width: chart.width * zoom, height: chart.height * zoom } : null
-    ring.size(room.offsetWidth, room.offsetHeight, spots as [Spot, Spot], hud ? hud.offsetTop + hud.offsetHeight : 0, box)
+    // Balloons stay below the name plates. On a phone the call is as wide as the stage, so they stay below that too.
+    const roof = room.querySelector<HTMLElement>(under ? '.call' : '.hud') ?? room.querySelector<HTMLElement>('.hud')
+    ring.size(room.offsetWidth, room.offsetHeight, spots as [Spot, Spot], roof ? roof.offsetTop + roof.offsetHeight : 0, box)
   }
   /** From the first bell until somebody picks again, the chart stands behind the fighters. */
   const behind = computed(() => deep.value && bout.status.value !== 'idle' && play.status.value === 'off')

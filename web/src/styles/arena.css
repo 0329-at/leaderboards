@@ -223,12 +223,14 @@
     min-width: 0;
   }
 
-  .marquee {
-    grid-row: 1;
-  }
-
+  /* The ring says it all. The title stays for screen readers, and takes the focus when the page changes. */
   .game .marquee {
-    margin: .4rem .2rem 0;
+    grid-row: 1;
+    width: 1px;
+    height: 1px;
+    margin: 0 0 -1px;
+    padding: 0;
+    clip-path: inset(50%);
   }
 
   .show {
@@ -239,6 +241,16 @@
     margin-inline: .8rem;
     border: 3px solid var(--border);
     background: var(--card);
+  }
+
+  /* The ring and its buttons run from edge to edge, right under the top bar. */
+  .game .show > :is(.stage, .controls) {
+    margin-inline: 0;
+    border-width: 0;
+  }
+
+  .game .show > .controls {
+    border-width: 1px 0;
   }
 }
 

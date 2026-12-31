@@ -234,10 +234,13 @@ const lit = (id: string) => (playing.value ? meter.value >= 100 && play.next[pro
   }
 
   /* Thumbs are busy: only what a fight needs. */
-  .hud .playing .paint {
+  .hud .playing :is(.paint, .kit) {
     display: none;
   }
 
+  .hud .playing .who {
+    grid-column: 1/-1;
+  }
 }
 
 .hud > div {
@@ -443,6 +446,8 @@ const lit = (id: string) => (playing.value ? meter.value >= 100 && play.next[pro
 
 @media (max-width:54rem) {
   .hud .who {
+    position: relative;
+    z-index: 1;
     flex-wrap: wrap;
     gap: .3rem .5rem;
   }
@@ -464,7 +469,38 @@ const lit = (id: string) => (playing.value ? meter.value >= 100 && play.next[pro
   }
 
   .hud .skins button {
+    position: relative;
+    min-height: 1.75rem;
     padding: .1rem .35rem;
+  }
+
+  /* What a thumb can hit is bigger than what it sees. */
+  .hud .skins button::after,
+  .unpaint::after {
+    content: "";
+    position: absolute;
+    inset: -.5rem -.1rem;
+  }
+
+  .unpaint {
+    position: relative;
+  }
+
+  .hud .who .paint {
+    width: 2.5rem;
+    height: 2.5rem;
+    margin: -.65rem;
+    border: .65rem solid transparent;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .paint::-webkit-color-swatch {
+    border: 2px solid rgb(255 255 255/.35);
+  }
+
+  .paint::-moz-color-swatch {
+    border: 2px solid rgb(255 255 255/.35);
   }
 }
 </style>

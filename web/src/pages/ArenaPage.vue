@@ -28,7 +28,9 @@ function watchBout(a: Fighter, b: Fighter) {
   seat(a, b)
   enter(0)
   enter(1)
-  show.value?.scrollIntoView({ block: 'start', behavior: calm() ? 'auto' : 'smooth' })
+  // On a phone the frame around the ring is gone, and only the ring itself has a place on the page.
+  const ring = show.value?.getClientRects().length ? show.value : show.value?.firstElementChild
+  ring?.scrollIntoView({ block: 'start', behavior: calm() ? 'auto' : 'smooth' })
   start(calm() ? 0 : WALK_MS)
 }
 onMounted(() => {

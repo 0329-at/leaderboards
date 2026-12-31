@@ -257,9 +257,14 @@ onBeforeUnmount(() => watcher?.disconnect())
 @media (max-width:54rem) {
   .select {
     grid-area: 4/1/5/-1;
-    grid-template: auto 10.5rem minmax(0, 1fr)/minmax(0, 1fr);
+    grid-template: auto 11rem minmax(0, 1fr)/minmax(0, 1fr);
     height: 33rem;
     margin: 0 0 .6rem;
+  }
+
+  .select .shut {
+    width: 2.75rem;
+    height: 2.75rem;
   }
 }
 

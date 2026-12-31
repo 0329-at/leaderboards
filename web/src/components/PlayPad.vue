@@ -203,6 +203,13 @@ watch(play.status, async (now, was) => {
   }
 }
 
+/* The smallest phones: both thumbs still find every button. */
+@media (max-width:22rem) {
+  .touch > * {
+    zoom: .86;
+  }
+}
+
 /* A phone on its side: the game takes the whole screen, with the buttons on top of it. */
 @media (pointer:coarse) and (orientation:landscape) and (max-height:34rem) {
   .show:has(.pad) {
@@ -221,6 +228,11 @@ watch(play.status, async (now, was) => {
 
   .show:has(.pad) .stage {
     height: 100dvh;
+  }
+
+  .show:has(.pad) .cam {
+    grid-template-rows: auto auto 1fr;
+    height: 100%;
   }
 
   .show:has(.pad) .controls {

@@ -72,6 +72,10 @@ end up in `usePlay.ts`. A match never changes a score.
 
 ## Page moves
 
+On a phone the pages and the language are in a panel that slides in from the side. It is the same
+markup as the bar on a wide screen: `AppBar.vue` lets the style decide where it goes. `engine/page.py`
+draws the bar before the script is there, so a new height belongs in both.
+
 Pages share one document, so the music keeps playing and the site works from disk.
 The move says where you are going. A fighter's logo grows into its page behind a cut
 in its colour. Leaving shrinks it back into its row. Next and previous slide sideways,

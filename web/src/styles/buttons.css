@@ -52,15 +52,13 @@
 }
 
 @media (max-width:54rem) {
-  .controls .fight {
-    flex: 1;
+  .controls > button {
+    flex: 1 1 auto;
+    white-space: nowrap;
   }
 
-  .controls .share,
-  .controls .sound {
+  .controls .fight {
     flex: 1;
-    justify-content: center;
-    padding-inline: .7rem;
   }
 }
 
