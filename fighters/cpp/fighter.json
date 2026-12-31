@@ -1,0 +1,58 @@
+{
+  "name": "C++",
+  "url": "https://isocpp.org/",
+  "safety": {
+    "types": "The compiler, with warnings as errors",
+    "memory": "Library bounds checks, address and undefined behaviour sanitizers in the dev build"
+  },
+  "skins": {
+    "gcc": {
+      "name": "GCC",
+      "how": "Compiled to machine code by GCC",
+      "tools": [
+        "g++"
+      ],
+      "version": "g++ --version",
+      "says": "g++",
+      "fetch": null,
+      "packages": "dpkg-query -W libgmp-dev libgtest-dev libssl-dev nlohmann-json3-dev",
+      "dev": {
+        "check": null,
+        "build": "make -sj4 dev CXX=g++",
+        "run": "build/dev/arena",
+        "test": "make -sj4 test CXX=g++"
+      },
+      "release": {
+        "build": "make -sj4 release CXX=g++",
+        "run": "build/release/arena"
+      },
+      "ships": [
+        "build/release/arena"
+      ]
+    },
+    "clang": {
+      "name": "Clang",
+      "how": "Compiled to machine code by Clang and LLVM",
+      "tools": [
+        "clang++"
+      ],
+      "version": "clang++ --version",
+      "says": "clang",
+      "fetch": null,
+      "packages": "dpkg-query -W libgmp-dev libgtest-dev libssl-dev nlohmann-json3-dev",
+      "dev": {
+        "check": null,
+        "build": "make -sj4 dev CXX=clang++",
+        "run": "build/dev/arena",
+        "test": "make -sj4 test CXX=clang++"
+      },
+      "release": {
+        "build": "make -sj4 release CXX=clang++",
+        "run": "build/release/arena"
+      },
+      "ships": [
+        "build/release/arena"
+      ]
+    }
+  }
+}
