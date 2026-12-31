@@ -23,6 +23,8 @@ only when neither exists.
 | Library | regex, bigint, json, digest |
 | Chores, not timed | csv, base64, dates, files |
 
+[JOBS.md](JOBS.md) says what each one does.
+
 The program reads one question per line, such as `sieve 2774813107 1000000`, and
 answers with eight hex digits. `engine/oracle.py` works out each answer on its own.
 One wrong answer, crash or timeout (300 seconds) and that skin has no numbers for
