@@ -1,0 +1,17 @@
+// Minimal OS bindings implemented in io_shim.c.
+// readLine returns None on EOF and "" for an empty line.
+
+@extern(c: "cb_read_line")
+export extern fn readLine(): string?;
+
+@extern(c: "cb_write_line")
+export extern fn writeLine(s: string): void;
+
+@extern(c: "cb_write_file")
+export extern fn writeFile(path: string, content: string): i32;
+
+@extern(c: "cb_read_file")
+export extern fn readFile(path: string): string;
+
+@extern(c: "cb_remove_file")
+export extern fn removeFile(path: string): i32;

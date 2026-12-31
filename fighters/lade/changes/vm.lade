@@ -1,0 +1,131 @@
+import { parseU32 } from "../src/kit";
+
+const PROGRAM = "get 0 push 1664525 mul push 1013904223 add set 0 get 0 push 13 shr push 255 and set 2 get 2 load get 0 xor push 5 rot get 2 store get 1 get 2 load add set 1 get 3 push 4294967295 add set 3 get 3 jump 0 halt";
+
+const OP_PUSH = 0;
+const OP_GET = 1;
+const OP_SET = 2;
+const OP_LOAD = 3;
+const OP_STORE = 4;
+const OP_ADD = 5;
+const OP_MUL = 6;
+const OP_XOR = 7;
+const OP_AND = 8;
+const OP_SHR = 9;
+const OP_ROT = 10;
+const OP_JUMP = 11;
+const OP_HALT = 12;
+
+fn isDigits(s: string): boolean {
+  if (s.length == 0) {
+    return false;
+  }
+  let i = 0;
+  while (i < s.length) {
+    const ch = s.charCodeAt(i);
+    if (ch < 48 || ch > 57) {
+      return false;
+    }
+    i += 1;
+  }
+  return true;
+}
+
+fn opcode(tok: string): i32 {
+  if (tok == "push") { return OP_PUSH; }
+  if (tok == "get") { return OP_GET; }
+  if (tok == "set") { return OP_SET; }
+  if (tok == "load") { return OP_LOAD; }
+  if (tok == "store") { return OP_STORE; }
+  if (tok == "add") { return OP_ADD; }
+  if (tok == "mul") { return OP_MUL; }
+  if (tok == "xor") { return OP_XOR; }
+  if (tok == "and") { return OP_AND; }
+  if (tok == "shr") { return OP_SHR; }
+  if (tok == "rot") { return OP_ROT; }
+  if (tok == "jump") { return OP_JUMP; }
+  return OP_HALT;
+}
+
+fn execute(ops: i32[], args: i32[], s0: u32, s1: u32, s2: u32, s3: u32): u32 {
+  const slots: i32[] = [s0 as i32, s1 as i32, s2 as i32, s3 as i32];
+  const memory: i32[] = [];
+  let mi = 0;
+  while (mi < 256) {
+    memory.push(0);
+    mi += 1;
+  }
+  const stack: i32[] = [];
+  let sp = 0;
+  let at = 0;
+  while (true) {
+    const op = ops[at];
+    const arg = args[at];
+    at += 1;
+    if (op == OP_PUSH) {
+      stack[sp] = arg;
+      sp += 1;
+    } else if (op == OP_GET) {
+      stack[sp] = slots[arg];
+      sp += 1;
+    } else if (op == OP_SET) {
+      sp -= 1;
+      slots[arg] = stack[sp];
+    } else if (op == OP_LOAD) {
+      const addr = stack[sp - 1];
+      stack[sp - 1] = memory[addr];
+    } else if (op == OP_STORE) {
+      sp -= 2;
+      const val = stack[sp];
+      const where = stack[sp + 1];
+      memory[where] = val;
+    } else if (op == OP_JUMP) {
+      sp -= 1;
+      if (stack[sp] != 0) {
+        at = arg;
+      }
+    } else if (op == OP_HALT) {
+      return slots[1] as u32;
+    } else {
+      sp -= 1;
+      const b = stack[sp] as u32;
+      const a = stack[sp - 1] as u32;
+      let res: u32 = 0;
+      if (op == OP_ADD) {
+        res = a + b;
+      } else if (op == OP_MUL) {
+        res = a * b;
+      } else if (op == OP_XOR) {
+        res = a ^ b;
+      } else if (op == OP_AND) {
+        res = a & b;
+      } else if (op == OP_ROT) {
+        res = (a << b) | (a >> (32 - b));
+      } else {
+        res = a >> b;
+      }
+      stack[sp - 1] = res as i32;
+    }
+  }
+  return 0;
+}
+
+export fn vm(seed: u32, loops: u32): u32 {
+  const ops: i32[] = [];
+  const args: i32[] = [];
+  const tokens = PROGRAM.split(" ");
+  let i = 0;
+  while (i < tokens.length) {
+    const tok = tokens[i];
+    if (tok.length > 0) {
+      if (isDigits(tok)) {
+        args[args.length - 1] = parseU32(tok) as i32;
+      } else {
+        ops.push(opcode(tok));
+        args.push(0);
+      }
+    }
+    i += 1;
+  }
+  return execute(ops, args, seed, 0, 0, loops);
+}

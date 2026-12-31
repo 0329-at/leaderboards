@@ -1,0 +1,46 @@
+import { Rng, fnvStr, word } from "../src/kit";
+
+data WordEntry {
+  word: string,
+  count: u32,
+}
+
+export fn words(seed: u32, n: u32): u32 {
+  const r = Rng { x: seed };
+  const counts = Map.new(@string, @u32, []);
+  let i: u32 = 0;
+  while (i < n) {
+    const w = word(r);
+    const prev = counts.get(w) ?? (0 as u32);
+    counts.set(w, prev + 1);
+    i += 1;
+  }
+  const entries: WordEntry[] = [];
+  for (w, count) in counts {
+    entries.push(WordEntry { word: w, count: count });
+  }
+  entries.sort((a: WordEntry, b: WordEntry) => {
+    if (a.count > b.count) {
+      return -1;
+    }
+    if (a.count < b.count) {
+      return 1;
+    }
+    if (a.word < b.word) {
+      return -1;
+    }
+    if (a.word > b.word) {
+      return 1;
+    }
+    return 0;
+  });
+  let total: u32 = 0;
+  const limit = if (entries.length < 10) { entries.length } else { 10 };
+  let j = 0;
+  while (j < limit) {
+    const e = entries[j];
+    total = total * 31 + fnvStr(e.word) + e.count;
+    j += 1;
+  }
+  return total;
+}

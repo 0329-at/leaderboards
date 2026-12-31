@@ -1,0 +1,58 @@
+import { Rng, fold, next } from "../src/kit";
+
+export fn life(seed: u32, size: u32, rounds: u32): u32 {
+  const sz = size as i32;
+  if (sz <= 0) {
+    return 0;
+  }
+  const totalCells = sz * sz;
+  const r = Rng { x: seed };
+  let grid = Bytes.alloc(totalCells);
+  let buf = Bytes.alloc(totalCells);
+
+  let idx = 0;
+  while (idx < totalCells) {
+    if ((next(r) >> 30) == 0) {
+      grid.set(idx, 1);
+    }
+    idx += 1;
+  }
+
+  let round: u32 = 0;
+  while (round < rounds) {
+    let y = 0;
+    while (y < sz) {
+      const upOff = (if (y == 0) { sz - 1 } else { y - 1 }) * sz;
+      const midOff = y * sz;
+      const dnOff = (if (y + 1 == sz) { 0 } else { y + 1 }) * sz;
+      let x = 0;
+      while (x < sz) {
+        const lf = if (x == 0) { sz - 1 } else { x - 1 };
+        const rt = if (x + 1 == sz) { 0 } else { x + 1 };
+        const near = grid.get(upOff + lf) + grid.get(upOff + x) + grid.get(upOff + rt)
+          + grid.get(midOff + lf) + grid.get(midOff + rt)
+          + grid.get(dnOff + lf) + grid.get(dnOff + x) + grid.get(dnOff + rt);
+        const cur = grid.get(midOff + x);
+        if (near == 3 || (near == 2 && cur != 0)) {
+          buf.set(midOff + x, 1);
+        } else {
+          buf.set(midOff + x, 0);
+        }
+        x += 1;
+      }
+      y += 1;
+    }
+    const tmp = grid;
+    grid = buf;
+    buf = tmp;
+    round += 1;
+  }
+
+  let total: u32 = 0;
+  idx = 0;
+  while (idx < totalCells) {
+    total = fold(total, grid.get(idx) as u32);
+    idx += 1;
+  }
+  return total;
+}

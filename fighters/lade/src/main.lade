@@ -1,0 +1,98 @@
+import { readLine, writeLine } from "./io";
+import { hex8, parseU32 } from "./kit";
+import { base64 } from "../jobs/base64";
+import { bigint } from "../jobs/bigint";
+import { csv } from "../jobs/csv";
+import { dates } from "../jobs/dates";
+import { digest } from "../jobs/digest";
+import { files } from "../jobs/files";
+import { json } from "../jobs/json";
+import { life } from "../jobs/life";
+import { lru } from "../jobs/lru";
+import { markdown } from "../jobs/markdown";
+import { matrix } from "../jobs/matrix";
+import { mix } from "../jobs/mix";
+import { nbody } from "../jobs/nbody";
+import { parse } from "../jobs/parse";
+import { regex } from "../jobs/regex";
+import { route } from "../jobs/route";
+import { shapes } from "../jobs/shapes";
+import { sieve } from "../jobs/sieve";
+import { snapshots } from "../jobs/snapshots";
+import { sort } from "../jobs/sort";
+import { squeeze } from "../jobs/squeeze";
+import { trees } from "../jobs/trees";
+import { vm } from "../jobs/vm";
+import { words } from "../jobs/words";
+
+fn splitWords(line: string): string[] {
+  const parts: string[] = [];
+  let start = -1;
+  let i = 0;
+  while (i <= line.length) {
+    const isSpace = i == line.length || line.charCodeAt(i) <= 32;
+    if (isSpace) {
+      if (start >= 0) {
+        parts.push(line.slice(start, i));
+        start = -1;
+      }
+    } else if (start < 0) {
+      start = i;
+    }
+    i += 1;
+  }
+  return parts;
+}
+
+fn runJob(name: string, seed: u32, a: u32, b: u32): u32? {
+  return match name {
+    "base64" => base64(seed, a),
+    "bigint" => bigint(seed, a, b),
+    "csv" => csv(seed, a),
+    "dates" => dates(seed, a),
+    "digest" => digest(seed, a, b),
+    "files" => files(seed, a),
+    "json" => json(seed, a),
+    "life" => life(seed, a, b),
+    "lru" => lru(seed, a, b),
+    "markdown" => markdown(seed, a),
+    "matrix" => matrix(seed, a),
+    "mix" => mix(seed, a),
+    "nbody" => nbody(seed, a),
+    "parse" => parse(seed, a, b),
+    "regex" => regex(seed, a),
+    "route" => route(seed, a),
+    "shapes" => shapes(seed, a),
+    "sieve" => sieve(seed, a),
+    "snapshots" => snapshots(seed, a),
+    "sort" => sort(seed, a),
+    "squeeze" => squeeze(seed, a),
+    "trees" => trees(seed, a, b),
+    "vm" => vm(seed, a),
+    "words" => words(seed, a),
+    _ => None,
+  };
+}
+
+export fn main(): i32 {
+  while (true) {
+    const raw = readLine();
+    if (raw == None) {
+      return 0;
+    }
+    const toks = splitWords(raw);
+    if (toks.length < 1) {
+      return 2;
+    }
+    const name = toks[0];
+    const seed = if (toks.length > 1) { parseU32(toks[1]) } else { 0 as u32 };
+    const a = if (toks.length > 2) { parseU32(toks[2]) } else { 0 as u32 };
+    const b = if (toks.length > 3) { parseU32(toks[3]) } else { 0 as u32 };
+    const ans = runJob(name, seed, a, b);
+    if (ans == None) {
+      return 2;
+    }
+    writeLine(hex8(ans));
+  }
+  return 0;
+}

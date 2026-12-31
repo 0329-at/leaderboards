@@ -1,0 +1,62 @@
+export data Rng {
+  mut x: u32,
+}
+
+export fn roll(x: u32): u32 {
+  return x * 1664525 + 1013904223;
+}
+
+export fn next(r: Rng): u32 {
+  r.x = roll(r.x);
+  return r.x;
+}
+
+const LETTERS = "abcdefghijklmnop";
+
+export fn word(r: Rng): string {
+  const n = (3 + (next(r) >> 30)) as i32;
+  let out = "";
+  let i = 0;
+  while (i < n) {
+    const ch = ((next(r) >> 24) & 15) as i32;
+    out ++= LETTERS.slice(ch, ch + 1);
+    i += 1;
+  }
+  return out;
+}
+
+export fn fnvStr(s: string): u32 {
+  let h: u32 = 2166136261;
+  let i = 0;
+  while (i < s.length) {
+    h = (h ^ (s.charCodeAt(i) as u32)) * 16777619;
+    i += 1;
+  }
+  return h;
+}
+
+export fn fnvBytes(b: Bytes): u32 {
+  let h: u32 = 2166136261;
+  let i = 0;
+  while (i < b.length) {
+    h = (h ^ (b.get(i) as u32)) * 16777619;
+    i += 1;
+  }
+  return h;
+}
+
+export fn fold(total: u32, v: u32): u32 {
+  return total * 31 + v;
+}
+
+export fn hex8(v: u32): string {
+  return v.toString(16).padStart(8, "0");
+}
+
+export fn parseU32(s: string): u32 {
+  return Number.parseInt(s, 10) as u32;
+}
+
+export fn parseI32(s: string): i32 {
+  return Number.parseInt(s, 10) as i32;
+}

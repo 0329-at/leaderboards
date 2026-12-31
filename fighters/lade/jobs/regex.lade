@@ -1,0 +1,91 @@
+import { Rng, next, word } from "../src/kit";
+
+fn letter(seed: u32, n: u32): string {
+  const r = Rng { x: seed };
+  const pieces: string[] = [];
+  let i: u32 = 0;
+  while (i < n) {
+    const kind = next(r) >> 30;
+    let piece = word(r);
+    if (kind == 0 || kind == 2) {
+      piece ++= ((next(r) >> 20) & 255).toString();
+    }
+    if (kind < 3) {
+      piece ++= "@" ++ word(r) ++ ".";
+      if (kind == 2) {
+        piece ++= "xyz";
+      } else {
+        const t = next(r) % 3;
+        if (t == 0) {
+          piece ++= "com";
+        } else if (t == 1) {
+          piece ++= "org";
+        } else {
+          piece ++= "net";
+        }
+      }
+    }
+    pieces.push(piece);
+    i += 1;
+  }
+  return pieces.join(" ");
+}
+
+fn isLower(c: i32): boolean {
+  return c >= 97 && c <= 122;
+}
+
+fn isDigit(c: i32): boolean {
+  return c >= 48 && c <= 57;
+}
+
+fn isTld(s: string, at: i32): boolean {
+  if (at + 3 > s.length) {
+    return false;
+  }
+  const c0 = s.charCodeAt(at);
+  const c1 = s.charCodeAt(at + 1);
+  const c2 = s.charCodeAt(at + 2);
+  if (c0 == 99 && c1 == 111 && c2 == 109) { return true; }
+  if (c0 == 111 && c1 == 114 && c2 == 103) { return true; }
+  if (c0 == 110 && c1 == 101 && c2 == 116) { return true; }
+  return false;
+}
+
+export fn regex(seed: u32, n: u32): u32 {
+  const s = letter(seed, n);
+  const len = s.length;
+  let total: u32 = 0;
+  let pos = 0;
+  while (pos < len) {
+    if (!isLower(s.charCodeAt(pos))) {
+      pos += 1;
+      continue;
+    }
+    let i = pos;
+    while (i < len && isLower(s.charCodeAt(i))) {
+      i += 1;
+    }
+    const digitsStart = i;
+    while (i < len && isDigit(s.charCodeAt(i))) {
+      i += 1;
+    }
+    if (i == digitsStart || i >= len || s.charCodeAt(i) != 64) {
+      pos = i;
+      continue;
+    }
+    i += 1;
+    const domStart = i;
+    while (i < len && isLower(s.charCodeAt(i))) {
+      i += 1;
+    }
+    if (i == domStart || i >= len || s.charCodeAt(i) != 46 || !isTld(s, i + 1)) {
+      pos = domStart;
+      continue;
+    }
+    const end = i + 4;
+    total = total * 31 + (end as u32);
+    pos = end;
+  }
+  return total;
+}

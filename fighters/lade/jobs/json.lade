@@ -1,0 +1,248 @@
+import { Rng, next, word } from "../src/kit";
+
+data Person {
+  id: u32,
+  name: string,
+  score: u32,
+  good: boolean,
+  tags: string[],
+}
+
+data JParser {
+  text: string,
+  mut at: i32,
+}
+
+fn serialize(people: Person[]): string {
+  const out: string[] = [];
+  out.push("[");
+  let i = 0;
+  while (i < people.length) {
+    if (i > 0) {
+      out.push(",");
+    }
+    const p = people[i];
+    out.push("{\"id\":");
+    out.push(p.id.toString());
+    out.push(",\"name\":\"");
+    out.push(p.name);
+    out.push("\",\"score\":");
+    out.push(p.score.toString());
+    out.push(",\"good\":");
+    if (p.good) {
+      out.push("true");
+    } else {
+      out.push("false");
+    }
+    out.push(",\"tags\":[");
+    let j = 0;
+    while (j < p.tags.length) {
+      if (j > 0) {
+        out.push(",");
+      }
+      out.push("\"");
+      out.push(p.tags[j]);
+      out.push("\"");
+      j += 1;
+    }
+    out.push("]}");
+    i += 1;
+  }
+  out.push("]");
+  return out.join("");
+}
+
+fn skipWs(p: JParser): void {
+  const len = p.text.length;
+  while (p.at < len) {
+    const c = p.text.charCodeAt(p.at);
+    if (c == 32 || c == 10 || c == 13 || c == 9) {
+      p.at += 1;
+    } else {
+      break;
+    }
+  }
+}
+
+fn parseStr(p: JParser): string {
+  p.at += 1;
+  const start = p.at;
+  const len = p.text.length;
+  let hasEsc = false;
+  while (p.at < len) {
+    const c = p.text.charCodeAt(p.at);
+    if (c == 34) {
+      break;
+    }
+    if (c == 92) {
+      hasEsc = true;
+      p.at += 2;
+    } else {
+      p.at += 1;
+    }
+  }
+  const end = p.at;
+  p.at += 1;
+  if (!hasEsc) {
+    return p.text.slice(start, end);
+  }
+  const out: string[] = [];
+  let i = start;
+  while (i < end) {
+    const c = p.text.charCodeAt(i);
+    if (c == 92 && i + 1 < end) {
+      const nextC = p.text.charCodeAt(i + 1);
+      if (nextC == 110) {
+        out.push("\n");
+      } else if (nextC == 116) {
+        out.push("\t");
+      } else if (nextC == 114) {
+        out.push("\r");
+      } else {
+        out.push(p.text.slice(i + 1, i + 2));
+      }
+      i += 2;
+    } else {
+      out.push(p.text.slice(i, i + 1));
+      i += 1;
+    }
+  }
+  return out.join("");
+}
+
+fn parseU32Val(p: JParser): u32 {
+  let v: u32 = 0;
+  const len = p.text.length;
+  while (p.at < len) {
+    const c = p.text.charCodeAt(p.at);
+    if (c < 48 || c > 57) {
+      break;
+    }
+    v = v * 10 + ((c - 48) as u32);
+    p.at += 1;
+  }
+  return v;
+}
+
+fn parseBoolVal(p: JParser): boolean {
+  if (p.text.charCodeAt(p.at) == 116) {
+    p.at += 4;
+    return true;
+  }
+  p.at += 5;
+  return false;
+}
+
+fn parseStrArray(p: JParser): string[] {
+  const arr: string[] = [];
+  p.at += 1;
+  skipWs(p);
+  if (p.at < p.text.length && p.text.charCodeAt(p.at) == 93) {
+    p.at += 1;
+    return arr;
+  }
+  while (p.at < p.text.length) {
+    skipWs(p);
+    arr.push(parseStr(p));
+    skipWs(p);
+    if (p.text.charCodeAt(p.at) == 44) {
+      p.at += 1;
+    } else {
+      p.at += 1;
+      break;
+    }
+  }
+  return arr;
+}
+
+fn parsePerson(p: JParser): Person {
+  let id: u32 = 0;
+  let name = "";
+  let score: u32 = 0;
+  let good = false;
+  let tags: string[] = [];
+  p.at += 1;
+  skipWs(p);
+  while (p.at < p.text.length) {
+    if (p.text.charCodeAt(p.at) == 125) {
+      p.at += 1;
+      break;
+    }
+    const key = parseStr(p);
+    skipWs(p);
+    p.at += 1;
+    skipWs(p);
+    if (key == "id") {
+      id = parseU32Val(p);
+    } else if (key == "name") {
+      name = parseStr(p);
+    } else if (key == "score") {
+      score = parseU32Val(p);
+    } else if (key == "good") {
+      good = parseBoolVal(p);
+    } else if (key == "tags") {
+      tags = parseStrArray(p);
+    }
+    skipWs(p);
+    if (p.text.charCodeAt(p.at) == 44) {
+      p.at += 1;
+      skipWs(p);
+    }
+  }
+  return Person { id: id, name: name, score: score, good: good, tags: tags };
+}
+
+fn parsePeople(text: string): Person[] {
+  const p = JParser { text: text, at: 0 };
+  const list: Person[] = [];
+  skipWs(p);
+  p.at += 1;
+  skipWs(p);
+  if (p.at < p.text.length && p.text.charCodeAt(p.at) == 93) {
+    return list;
+  }
+  while (p.at < p.text.length) {
+    skipWs(p);
+    list.push(parsePerson(p));
+    skipWs(p);
+    if (p.at < p.text.length && p.text.charCodeAt(p.at) == 44) {
+      p.at += 1;
+    } else {
+      break;
+    }
+  }
+  return list;
+}
+
+export fn json(seed: u32, n: u32): u32 {
+  const r = Rng { x: seed };
+  const people: Person[] = [];
+  let i: u32 = 0;
+  while (i < n) {
+    const name = word(r);
+    const score = next(r) >> 12;
+    const good = (next(r) >> 31) == 1;
+    const tagCount = (next(r) >> 30) as i32;
+    const tags: string[] = [];
+    let t = 0;
+    while (t < tagCount) {
+      tags.push(word(r));
+      t += 1;
+    }
+    people.push(Person { id: i, name: name, score: score, good: good, tags: tags });
+    i += 1;
+  }
+  const text = serialize(people);
+  const everybody = parsePeople(text);
+  let total: u32 = 0;
+  let k = 0;
+  while (k < everybody.length) {
+    const person = everybody[k];
+    total = total * 31 + person.id + (person.name.length as u32) + (person.tags.length as u32);
+    if (person.good) {
+      total = total + person.score;
+    }
+    k += 1;
+  }
+  return total;
+}

@@ -1,0 +1,100 @@
+import { Rng, fold, next } from "../src/kit";
+
+export fn route(seed: u32, n: u32): u32 {
+  const m = n as i32;
+  if (m <= 0) {
+    return 0;
+  }
+  const r = Rng { x: seed };
+  const edgeTo: i32[] = [];
+  const edgeCost: i32[] = [];
+  const best: i32[] = [];
+  const inf = 0x7fffffff;
+
+  let i = 0;
+  while (i < m) {
+    let e = 0;
+    while (e < 4) {
+      const to = (next(r) % n) as i32;
+      const cost = (1 + (next(r) >> 24)) as i32;
+      edgeTo.push(to);
+      edgeCost.push(cost);
+      e += 1;
+    }
+    edgeTo.push((i + 1) % m);
+    edgeCost.push(200);
+    best.push(inf);
+    i += 1;
+  }
+
+  best[0] = 0;
+  const heapDist: i32[] = [0];
+  const heapNode: i32[] = [0];
+
+  while (heapDist.length > 0) {
+    const far = heapDist[0];
+    const at = heapNode[0];
+    const last = heapDist.length - 1;
+    const ld = heapDist.pop() ?? 0;
+    const ln = heapNode.pop() ?? 0;
+    if (last > 0) {
+      let pos = 0;
+      while (true) {
+        const left = pos * 2 + 1;
+        if (left >= last) {
+          break;
+        }
+        const right = left + 1;
+        let small = left;
+        if (right < last && heapDist[right] < heapDist[left]) {
+          small = right;
+        }
+        if (ld <= heapDist[small]) {
+          break;
+        }
+        heapDist[pos] = heapDist[small];
+        heapNode[pos] = heapNode[small];
+        pos = small;
+      }
+      heapDist[pos] = ld;
+      heapNode[pos] = ln;
+    }
+
+    if (far > best[at]) {
+      continue;
+    }
+
+    const base = at * 5;
+    let e = 0;
+    while (e < 5) {
+      const to = edgeTo[base + e];
+      const nd = far + edgeCost[base + e];
+      if (nd < best[to]) {
+        best[to] = nd;
+        let pos = heapDist.length;
+        heapDist.push(nd);
+        heapNode.push(to);
+        while (pos > 0) {
+          const parent = (pos - 1) >> 1;
+          if (heapDist[parent] <= nd) {
+            break;
+          }
+          heapDist[pos] = heapDist[parent];
+          heapNode[pos] = heapNode[parent];
+          pos = parent;
+        }
+        heapDist[pos] = nd;
+        heapNode[pos] = to;
+      }
+      e += 1;
+    }
+  }
+
+  let total: u32 = 0;
+  i = 0;
+  while (i < m) {
+    total = fold(total, best[i] as u32);
+    i += 1;
+  }
+  return total;
+}

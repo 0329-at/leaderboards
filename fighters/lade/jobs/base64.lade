@@ -1,0 +1,132 @@
+import { Rng, fnvBytes, next } from "../src/kit";
+
+const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+
+fn encode(data: Bytes): Bytes {
+  const len = data.length;
+  const outLen = ((len + 2) / 3) * 4;
+  const out = Bytes.alloc(outLen);
+  let i = 0;
+  let o = 0;
+  while (i + 3 <= len) {
+    const v = ((data.get(i) as i32) << 16) | ((data.get(i + 1) as i32) << 8) | (data.get(i + 2) as i32);
+    out.set(o, ALPHABET.charCodeAt((v >> 18) & 63));
+    out.set(o + 1, ALPHABET.charCodeAt((v >> 12) & 63));
+    out.set(o + 2, ALPHABET.charCodeAt((v >> 6) & 63));
+    out.set(o + 3, ALPHABET.charCodeAt(v & 63));
+    i += 3;
+    o += 4;
+  }
+  const rem = len - i;
+  if (rem == 1) {
+    const v = (data.get(i) as i32) << 16;
+    out.set(o, ALPHABET.charCodeAt((v >> 18) & 63));
+    out.set(o + 1, ALPHABET.charCodeAt((v >> 12) & 63));
+    out.set(o + 2, 61);
+    out.set(o + 3, 61);
+  } else if (rem == 2) {
+    const v = ((data.get(i) as i32) << 16) | ((data.get(i + 1) as i32) << 8);
+    out.set(o, ALPHABET.charCodeAt((v >> 18) & 63));
+    out.set(o + 1, ALPHABET.charCodeAt((v >> 12) & 63));
+    out.set(o + 2, ALPHABET.charCodeAt((v >> 6) & 63));
+    out.set(o + 3, 61);
+  }
+  return out;
+}
+
+fn makeDecodeTable(): i32[] {
+  const tbl: i32[] = [];
+  let i = 0;
+  while (i < 128) {
+    tbl.push(-1);
+    i += 1;
+  }
+  i = 0;
+  while (i < 64) {
+    tbl[ALPHABET.charCodeAt(i)] = i;
+    i += 1;
+  }
+  return tbl;
+}
+
+fn decode(text: Bytes): Bytes {
+  const len = text.length;
+  if (len == 0) {
+    return Bytes.alloc(0);
+  }
+  if ((len % 4) != 0) {
+    return Bytes.alloc(0);
+  }
+  const tbl = makeDecodeTable();
+  let pad = 0;
+  if (text.get(len - 1) == 61) {
+    pad += 1;
+  }
+  if (text.get(len - 2) == 61) {
+    pad += 1;
+  }
+  const outLen = (len / 4) * 3 - pad;
+  const out = Bytes.alloc(outLen);
+  let i = 0;
+  let o = 0;
+  while (i < len) {
+    const c0 = text.get(i);
+    const c1 = text.get(i + 1);
+    const c2 = text.get(i + 2);
+    const c3 = text.get(i + 3);
+    const v0 = tbl[c0];
+    const v1 = tbl[c1];
+    let v2 = 0;
+    let v3 = 0;
+    if (c2 != 61) {
+      v2 = tbl[c2];
+    }
+    if (c3 != 61) {
+      v3 = tbl[c3];
+    }
+    if (v0 < 0 || v1 < 0 || v2 < 0 || v3 < 0) {
+      return Bytes.alloc(0);
+    }
+    const v = (v0 << 18) | (v1 << 12) | (v2 << 6) | v3;
+    out.set(o, (v >> 16) & 255);
+    if (c2 != 61) {
+      out.set(o + 1, (v >> 8) & 255);
+    }
+    if (c3 != 61) {
+      out.set(o + 2, v & 255);
+    }
+    i += 4;
+    o += 3;
+  }
+  return out;
+}
+
+fn bytesEqual(a: Bytes, b: Bytes): boolean {
+  if (a.length != b.length) {
+    return false;
+  }
+  let i = 0;
+  while (i < a.length) {
+    if (a.get(i) != b.get(i)) {
+      return false;
+    }
+    i += 1;
+  }
+  return true;
+}
+
+export fn base64(seed: u32, n: u32): u32 {
+  const r = Rng { x: seed };
+  const data = Bytes.alloc(n as i32);
+  let i: u32 = 0;
+  while (i < n) {
+    data.set(i as i32, (next(r) >> 24) as i32);
+    i += 1;
+  }
+  const encoded = encode(data);
+  const decoded = decode(encoded);
+  if (!bytesEqual(decoded, data)) {
+    return 0;
+  }
+  return fnvBytes(encoded);
+}
