@@ -163,6 +163,8 @@
 "select.ready": "Готов",
 "select.back": "Назад",
 "select.hint": "Стрелки двигают, Enter выбирает, Esc назад",
+"select.search": "Найти язык",
+"select.nobody": "Такого бойца нет. Пока.",
 "rank.all": "Весь рейтинг",
 "rank.overall": "Общий счёт",
 "rank.title": "Рейтинг",

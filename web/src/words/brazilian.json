@@ -163,6 +163,8 @@
 "select.ready": "Pronto",
 "select.back": "Voltar",
 "select.hint": "Setas movem, Enter confirma, Esc volta",
+"select.search": "Buscar linguagem",
+"select.nobody": "Esse lutador não existe. Ainda.",
 "rank.all": "Ranking completo",
 "rank.overall": "Geral",
 "rank.title": "Ranking",

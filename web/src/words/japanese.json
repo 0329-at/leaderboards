@@ -163,6 +163,8 @@
 "select.ready": "準備完了",
 "select.back": "もどる",
 "select.hint": "矢印で移動、Enterで決定、Escで戻る",
+"select.search": "言語を探す",
+"select.nobody": "そんな選手はいない。今のところは。",
 "rank.all": "ランキング全体",
 "rank.overall": "総合",
 "rank.title": "ランキング",

@@ -163,6 +163,8 @@
 "select.ready": "Bereit",
 "select.back": "Zurück",
 "select.hint": "Pfeile bewegen, Enter wählt, Esc geht zurück",
+"select.search": "Sprache suchen",
+"select.nobody": "Den Kämpfer gibt's nicht. Noch nicht.",
 "rank.all": "Ganze Rangliste",
 "rank.overall": "Gesamt",
 "rank.title": "Rangliste",

@@ -163,6 +163,8 @@
 "select.ready": "準備好了",
 "select.back": "返回",
 "select.hint": "方向鍵移動，Enter 確定，Esc 返回",
+"select.search": "搜尋語言",
+"select.nobody": "查無此人。暫時。",
 "rank.all": "完整排行榜",
 "rank.overall": "總分",
 "rank.title": "排行榜",

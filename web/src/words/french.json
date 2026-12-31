@@ -163,6 +163,8 @@
 "select.ready": "Prêt",
 "select.back": "Retour",
 "select.hint": "Flèches pour bouger, Entrée valide, Échap revient",
+"select.search": "Chercher un langage",
+"select.nobody": "Aucun combattant de ce nom. Pour l'instant.",
 "rank.all": "Classement complet",
 "rank.overall": "Général",
 "rank.title": "Classement",

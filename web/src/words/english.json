@@ -163,6 +163,8 @@
 "select.ready": "Ready",
 "select.back": "Back",
 "select.hint": "Arrows move, Enter picks, Esc goes back",
+"select.search": "Find a language",
+"select.nobody": "No such fighter. Yet.",
 "rank.all": "Full rankings",
 "rank.overall": "Overall",
 "rank.title": "Rankings",

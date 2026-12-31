@@ -163,6 +163,8 @@
 "select.ready": "Listo",
 "select.back": "Volver",
 "select.hint": "Flechas para mover, Enter confirma, Esc vuelve",
+"select.search": "Buscar lenguaje",
+"select.nobody": "Ese luchador no existe. Todavía.",
 "rank.all": "Clasificación completa",
 "rank.overall": "Total",
 "rank.title": "Clasificación",

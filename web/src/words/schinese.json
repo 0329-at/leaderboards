@@ -163,6 +163,8 @@
 "select.ready": "准备好了",
 "select.back": "返回",
 "select.hint": "方向键移动，回车确定，Esc 返回",
+"select.search": "查找语言",
+"select.nobody": "查无此人。暂时。",
 "rank.all": "完整排行榜",
 "rank.overall": "总分",
 "rank.title": "排行榜",

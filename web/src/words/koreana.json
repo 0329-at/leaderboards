@@ -163,6 +163,8 @@
 "select.ready": "준비 완료",
 "select.back": "뒤로",
 "select.hint": "방향키로 이동, Enter로 결정, Esc로 뒤로",
+"select.search": "언어 찾기",
+"select.nobody": "그런 선수는 없다. 아직은.",
 "rank.all": "전체 랭킹",
 "rank.overall": "종합",
 "rank.title": "랭킹",
