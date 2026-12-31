@@ -40,11 +40,11 @@ jobs:
         run: |
           shopt -s nullglob
           .github/seasons.sh "$RUNNER_TEMP/old"
-          if python3 arena.py merge --old "$RUNNER_TEMP"/old/*.json --out docs/data/season.json | tee -a "$GITHUB_STEP_SUMMARY"; [ "${PIPESTATUS[0]}" = 0 ]; then
+          if python3 arena.py show "$RUNNER_TEMP"/old/*.json --page "$RUNNER_TEMP/old/page.json" --out docs/data/season.json | tee -a "$GITHUB_STEP_SUMMARY"; [ "${PIPESTATUS[0]}" = 0 ]; then
             python3 arena.py render
             echo "found=yes" >> "$GITHUB_OUTPUT"
           else
-            echo "::warning::No numbers fit the rules on this branch, so the page stays as it is. The Season workflow measures everybody again."
+            echo "::warning::There is no season to show with this code, so the page stays as it is."
           fi
       - name: Publish it
         if: steps.season.outputs.found == 'yes'

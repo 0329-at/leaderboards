@@ -115,8 +115,9 @@ CI hands out more than one kind of processor, so every language looks at its mac
 and gives the wrong ones back. The machines have to be alike: the same processor, number of
 threads, system and base image. In every round each machine also does a yardstick, a small
 piece of work that is the same for everybody: arithmetic, then jumps through 32 MiB of memory.
-A language whose machine is more than 10% away from the middle one is refused. The readings
-are never corrected with it. Neighbours on a shared machine still make a difference. The
+A language whose machine is more than 5% away from the middle one in arithmetic is refused.
+Memory access differs by more than that on one machine from round to round, so it is only
+reported. The readings are never corrected with it. Neighbours on a shared machine still make a difference. The
 medians over 15 rounds take out most of that, not all of it, so read a gap of a few percent
 between two languages with care.
 
@@ -247,5 +248,5 @@ The versions of the others get older meanwhile. Start the `Season` workflow with
 a language to measure it with its newest version, or with `all` for everybody.
 
 When `main` changes or a season ends, the `Site` workflow does the same merge, builds the page
-and puts it on the `gh-pages` branch. Trials and pull requests never get there. If no numbers
-fit, the page stays as it was.
+and puts it on the `gh-pages` branch. Trials and pull requests never get there. The page keeps
+its season until every language on it has numbers that fit, also when the rules change.

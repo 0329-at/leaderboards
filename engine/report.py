@@ -288,10 +288,11 @@ def findings(f):
 
 def yardstick(season):
     """How alike the machines were, from the same small piece of work on each of them."""
-    if len(season["parts"]) < 2:
+    parts = season["parts"]
+    if len(parts) < 2 or any("yardstick" not in part for part in parts.values()):
         return ""
-    far = [max(abs(both[n]) for both in seasons.strides(season["parts"]).values()) for n in range(len(seasons.YARDSTICK))]
-    return f"Every machine also does the same fixed work in every round. None of them was more than {far[0]:.1%} away from the middle one in arithmetic, or {far[1]:.1%} in memory access. "
+    far, wide = (max(abs(both[n]) for both in seasons.strides(parts).values()) for n in range(len(seasons.YARDSTICK)))
+    return f"Every machine also does the same fixed work in every round. In arithmetic, none of them was more than {far:.2%} away from the middle one. In random access to memory it was up to {wide:.0%}, and that changes from round to round on the same machine. "
 
 
 def method(season):

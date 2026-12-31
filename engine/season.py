@@ -13,7 +13,9 @@ from engine.bench import need
 
 LEAST = 15  # rounds before numbers go on the page
 YARDSTICK = ("arithmetic", "memory")
-APART = 0.10  # how far a machine may be from the others on the yardstick
+# How far a machine may be from the others in arithmetic. Machines of one kind are within 0.1%. Memory is only
+# reported: it goes up and down by half on one machine from round to round, so it says nothing about the machine.
+APART = 0.05
 
 
 def rules():
@@ -71,6 +73,12 @@ def unfit(lang, one):
         return "its source is counted differently now"
 
 
+def lost(one):
+    """What went wrong in these numbers. Such a language is measured again."""
+    if one["absent"] or any("error" in run for run in one["runs"]):
+        return "not every round went well"
+
+
 def alike(one):
     """What has to be the same before two machines can be compared. A point release of the system outside the container doesn't matter."""
     host = one["machine"]
@@ -86,8 +94,7 @@ def strides(parts):
 
 def misfit(parts):
     """{language: why its machine can't be compared}."""
-    return {lang: f"its machine did the {kind} yardstick {abs(off):.0%} {'slower' if off > 0 else 'faster'} than the others"
-            for lang, both in strides(parts).items() for kind, off in zip(YARDSTICK, both) if abs(off) > APART}
+    return {lang: f"its machine did the yardstick {abs(off):.0%} {'slower' if off > 0 else 'faster'} than the others" for lang, (off, _) in strides(parts).items() if abs(off) > APART}
 
 
 def merge(new, old=(), log=print):
@@ -102,7 +109,7 @@ def merge(new, old=(), log=print):
             log("Left out a season measured with other rules.")
             continue
         for lang, one in split(data).items():
-            if (why := unfit(lang, one)):
+            if (why := unfit(lang, one) or lost(one)):
                 log(f"Left out old numbers of {lang}: {why}.")
             else:
                 kept.setdefault(lang, []).append(one)
@@ -140,6 +147,26 @@ def merge(new, old=(), log=print):
     need(len(runs) == sum(len(one["runs"]) for one in chosen.values()), "some rounds are in there twice")
     data["runs"] = [runs[n, ident] for n, card in enumerate(data["order"]) for ident in card]
     return data
+
+
+def show(old, page, log=print):
+    """What the public page gets. The season on it stays until there are new numbers for all of its languages, so nobody disappears while they are measured."""
+    try:
+        season = merge([], old, log)
+    except ValueError as problem:
+        log(f"No numbers fit: {problem}.")
+        season = None
+    if page:
+        roster = bench.load()
+        still = {roster[i]["lang"] for i in page["fighters"] if i in roster}
+        waiting = sorted(still - set(season["parts"] if season else ()))
+        if waiting:
+            need(all(i in roster for i in page["fighters"]), "the season on the page has a fighter that is gone, and the new one isn't complete")
+            log(f"The page keeps its season. Waiting for {', '.join(waiting)}.")
+            return page
+    need(season, "there is nothing to show")
+    verify(season)
+    return season
 
 
 def due(old, log=print):
