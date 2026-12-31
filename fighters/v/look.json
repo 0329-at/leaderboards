@@ -1,0 +1,105 @@
+{
+  "color": "#5d87bf",
+  "tile": "#ffffff",
+  "entrance": "elevator",
+  "victory": "point",
+  "moves": {
+    "or-block": {
+      "name": "Or Else",
+      "feature": "Every error meets an or block",
+      "icon": "shield",
+      "script": "crouch leap uppercut backflip",
+      "fx": ["runes text=or color=own", "slash n=3 color=own > stamp text=else!"]
+    },
+    "see-through": {
+      "name": "See Through",
+      "feature": "V compiles to C",
+      "icon": "eye",
+      "script": "ponder blink flurry blinkback",
+      "fx": ["scroll text=main.c", "coderain", "laser color=own > shatter"]
+    },
+    "mut-point": {
+      "name": "Mut Point",
+      "feature": "Nothing changes unless you write mut",
+      "icon": "gem",
+      "script": "flourish dash hook hopback",
+      "fx": ["shell", "freeze > stamp text=mut + shockwave"]
+    },
+    "hot-reload": {
+      "name": "Live Reload",
+      "feature": "Swaps code while the program runs",
+      "icon": "flame",
+      "script": "charge leap hammer|slamdown backflip",
+      "fx": ["heartbeat color=fire", "pillar color=fire > $boom + burn"]
+    },
+    "self-made": {
+      "name": "Self Made",
+      "feature": "The V compiler is written in V",
+      "icon": "loop",
+      "script": "bounce roll dropkick cartwheel",
+      "fx": ["orbit n=5 color=own", "throw shape=logo size=2 > blast"]
+    },
+    "spawn-point": {
+      "name": "Spawn Point",
+      "feature": "Threads that talk over channels",
+      "icon": "fork",
+      "script": "whistle hurl",
+      "fx": ["clones n=4", "fork n=4 color=own > shockwave + dizzy"]
+    }
+  },
+  "lines": {
+    "enter": [
+      "V is for victory. Read the logo.",
+      "One letter. That's all you need to remember."
+    ],
+    "taunt": [
+      "Say my name. It won't take long.",
+      "You are immutable. So is this result."
+    ],
+    "hit": [
+      "That was an or block. You were the else.",
+      "Formatted, compiled and flattened."
+    ],
+    "hurt": [
+      "Index out of ribs!"
+    ],
+    "win": [
+      "V. I. Can't be bothered with the rest.",
+      "Compiled in the time it took you to fall."
+    ],
+    "lose": [
+      "I should have marked my jaw immutable.",
+      "Even my or block gave up on me."
+    ]
+  },
+  "rivals": {
+    "c": {
+      "meet": [
+        "I turn into you every time I compile.",
+        "And you still check your bounds. Cute.",
+        "Somebody has to.",
+        "Come here, kid. Mind the pointers."
+      ],
+      "me": {
+        "win": ["I generated that one better than you write it."]
+      },
+      "them": {
+        "win": ["You're only as good as my compiler."]
+      }
+    },
+    "go": {
+      "meet": [
+        "Nice syntax. I kept the good half.",
+        "You kept the half without the libraries.",
+        "I also kept the errors shorter.",
+        "Then this will be a short fight."
+      ],
+      "me": {
+        "win": ["No err. Just or."]
+      },
+      "them": {
+        "win": ["Check your errors. All of them were you."]
+      }
+    }
+  }
+}

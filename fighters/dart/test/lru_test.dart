@@ -1,0 +1,11 @@
+import 'package:test/test.dart';
+
+import '../jobs/lru.dart';
+
+void main() {
+  test('lru gives the known answers', () {
+    expect(lru(1, 10, 200), 0xf352ff62);
+    expect(lru(9, 10, 200), 0x8b90ff8e);
+    expect(lru(2026, 10, 200), 0x72c6d165);
+  });
+}

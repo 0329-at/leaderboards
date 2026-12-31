@@ -1,0 +1,35 @@
+{
+  "name": "Odin",
+  "url": "https://odin-lang.org/",
+  "safety": {
+    "types": "The compiler",
+    "memory": "Bounds checks in every build, and unit tests that fail on a leak or a bad free"
+  },
+  "skins": {
+    "odin": {
+      "name": "odin",
+      "how": "Compiled to machine code by LLVM",
+      "tools": [
+        "odin",
+        "clang"
+      ],
+      "version": "odin version",
+      "says": "odin version dev-",
+      "fetch": null,
+      "packages": null,
+      "dev": {
+        "check": null,
+        "build": "mkdir -p build/dev && odin build . -debug -vet -strict-style -out:build/dev/arena",
+        "run": "build/dev/arena",
+        "test": "mkdir -p build/dev && odin test tests -vet -strict-style -out:build/dev/tests -define:ODIN_TEST_FANCY=false -define:ODIN_TEST_FAIL_ON_BAD_MEMORY=true"
+      },
+      "release": {
+        "build": "mkdir -p build/release && odin build . -o:speed -out:build/release/arena",
+        "run": "build/release/arena"
+      },
+      "ships": [
+        "build/release/arena"
+      ]
+    }
+  }
+}

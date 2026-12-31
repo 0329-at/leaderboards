@@ -1,0 +1,42 @@
+{
+  "color": "#00b4ab",
+  "tile": "#ffffff",
+  "entrance": "cannon",
+  "victory": "bow",
+  "defeat": "sit",
+  "skins": {"aot": {"color": "#00b4ab", "gear": "headband"}},
+  "moves": {
+    "null-and-void": {"name": "Null and Void", "feature": "Sound null safety", "icon": "shield", "script": "crouch dash uppercut hopback", "fx": ["shell color=own", "implode color=void > stamp text=null!"]},
+    "bullseye": {"name": "Bullseye", "feature": "One source for phone, web and server", "icon": "target", "script": "ponder hurl", "fx": ["spotlight at=them color=own", "throw shape=arrow size=1.6 > blast + shockwave"]},
+    "hot-reload": {"name": "Hot Reload", "feature": "New code in a running program", "icon": "flame", "script": "blink flurry blinkback", "fx": ["heartbeat color=fire", "glitch > burn"]},
+    "cascade": {"name": "Cascade", "feature": "Two dots, and the calls keep coming", "icon": "loop", "script": "flourish dash kick highkick backflip", "fx": ["runes text=..", "stream color=own > splash + fountain"]},
+    "isolation": {"name": "Isolation", "feature": "Isolates share no memory", "icon": "cube", "script": "levitate push", "fx": ["dark", "cage > press > $boom"]},
+    "exhaustive": {"name": "Exhaustive", "feature": "A switch that covers every case", "icon": "split", "script": "whistle leap axekick hopback", "fx": ["grid color=own", "slash n=5 color=own > stamp text=switch"]}
+  },
+  "lines": {
+    "enter": ["Straight to the point.", "Late? I'm initialized. Are you?"],
+    "taunt": ["You could be null. I checked."],
+    "hit": ["Bullseye.", "Await that."],
+    "hurt": ["Unhandled exception: my face."],
+    "win": ["Sound types. Sound asleep, {them}."],
+    "lose": ["That future completed with an error."]
+  },
+  "rivals": {
+    "typescript": {
+      "meet": [
+        "Your types vanish when the bell rings.",
+        "They did their job. Did yours?",
+        "Mine are sound. All the way down.",
+        "I only hear a thud."
+      ],
+      "me": {
+        "win": ["No any. No mercy."],
+        "lose": ["Once more, the browser picked you."]
+      },
+      "them": {
+        "win": ["I am still what they ship."],
+        "lose": ["Fine. That was assignable."]
+      }
+    }
+  }
+}
