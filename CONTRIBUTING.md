@@ -76,7 +76,7 @@ looks like. From the top folder:
 
     .c .h .go .java .rs .mod .zig .ts .py .rb .hd .toml .rbs .ini .clang-tidy Steepfile Makefile .xml .json
 
-Is the ending of your source and build files missing? Then you need one small change in `engine/code.py`.
+Is the ending of your source and build files missing? Then you need one small change in `engine/filetypes.py`.
 [Here is how](docs/FIGHTER.md#a-file-type-the-arena-doesnt-know). You can do it at the end.
 
 **Usual mistakes**
@@ -326,7 +326,7 @@ If it stops, it says what is missing, one thing at a time. Fix it and run it aga
 | `changes/ needs one file each for …` | Finish step 5, or fix a file name |
 | `the unit test of mix must expect each of these once …` | It names the first job with a wrong or missing answer, and the three answers it wants |
 | `the Dockerfile needs a stage called tool-dev` | You renamed the skin in `fighter.json` and not in the `Dockerfile` |
-| `teach engine/code.py its comments first` | [A file type the arena doesn't know](docs/FIGHTER.md#a-file-type-the-arena-doesnt-know) |
+| `teach engine/filetypes.py its comments first` | [A file type the arena doesn't know](docs/FIGHTER.md#a-file-type-the-arena-doesnt-know) |
 | `not installed: go` | It isn't on your PATH. Add `--tool your-lang-skin:go=/path/to/go` |
 | `No such file or directory`, from a tool that works for you | You get an empty home folder here, so a tool that keeps itself in yours can't find its parts. Point `--tool` at the real program, not at a small script that starts it, or use `--docker` |
 | `the checks or the unit tests fail: …` | The rest of the line is what your own tool said |
@@ -417,7 +417,7 @@ Tick these first:
 - [ ] The logo is your language's own mark, and its `<title>` says where it comes from
 - [ ] No lock files, no build output, and nothing from another fighter left in `Dockerfile` or `fighter.json`
 - [ ] `git status --short` shows your folder, your workflow file and nothing else. If you had to teach
-      the arena a file type, `engine/code.py` is there too
+      the arena a file type, `engine/filetypes.py` is there too
 
       ?? .github/workflows/lang-your-lang.yml
       ?? fighters/your-lang/
@@ -429,19 +429,20 @@ Then:
     git push -u origin add-your-lang
 
 GitHub answers with a link. Open it, and create the pull request against `main`. Say which packages
-you picked and why, and whether you touched `engine/code.py`.
+you picked and why, and whether you touched `engine/filetypes.py`.
 
 **What happens next.** If it's your first pull request here, a maintainer may have to start the
 checks. Then:
 
 - **The check with your language's name** runs you for one round on a throwaway machine. Green means every
-  answer was right. Its times don't count: only a season makes numbers.
+  answer was right. Its times don't count: your numbers come after the merge.
 - **`review`** shows the page from step 8 in its summary, and has a `site-preview` to download, open and play.
 - **`rules`** runs the tests of the arena.
 - **`web`** checks that the page still works with you in it. If it fails on a test that doesn't name your
   language or one of your moves, it may not be you. Say so in the pull request.
 
-Your language joins the page with the next season. See you in there.
+**After the merge** nobody has to do anything. CI measures only you, for 15 rounds, adds your numbers to
+the ones that are there and updates the page. See you in there.
 
 ---
 
@@ -459,17 +460,30 @@ language. Don't translate them word for word.
 
 See [web/README.md](web/README.md).
 
-## Run a season
+## Numbers
 
-This is for maintainers. A season is 15 rounds. Start **Season** from the Actions tab, or push a tag such as
-`season-1`. `trial-1` fights one round, to see that everything works, and `trial-python-1` does that for
-one language. It measures every language at the same time, puts the numbers into one file and builds the
-site with it. The `season` download has everything to commit. If a language landed on another
-processor, the last step says so: press **Re-run** on that language and on the last step.
+This is for maintainers, and most of the time there is nothing to do. When `main` changes, the **Season**
+workflow looks which languages have no numbers that fit: a new one, or one whose programs or commands
+changed. It measures those for 15 rounds and leaves the others alone. Then **Site** updates the page. Until
+its new numbers are in, a changed language is listed with 0 bouts.
 
-Nothing piles up. The numbers of one language last 7 days, a trial 3 days and a season 90
-days, each well under 1 MB. A new run of the same branch or tag cancels the old one. To
-keep a season for good, commit its `season.json`.
+You can start **Season** from the Actions tab too. `who` says what to measure:
 
-To measure only one language, start the workflow with its name. If GitHub hands it the wrong processor,
-it stops and says so: press **Re-run**.
+| `who` | When |
+|---|---|
+| `due` | The same as after a merge |
+| `rust`, or another folder | That one again, for example because a new version of it came out |
+| `all` | Everybody again |
+
+Changing the rules, which are the files in `RULES` in [engine/bench.py](engine/bench.py), makes everybody
+due. Nothing else does.
+
+From another branch, push a tag. `season-1` measures everybody for 15 rounds. `trial-1` does one round, to
+see that everything works, and `trial-python-1` does that for one language. The numbers of a trial never
+get on the page.
+
+If a run says that a machine is different or too slow, press **Re-run** on that language and on the last step.
+
+Nothing piles up. The numbers of one language last 7 days, a trial 3 days and a season 90 days, each well
+under 1 MB. The page always holds a copy of its season, so its numbers outlive them. A new run of the same
+branch or tag cancels the old one.

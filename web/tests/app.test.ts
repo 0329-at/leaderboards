@@ -97,7 +97,8 @@ test('a full fight plays six rounds and ends on the decided result', async () =>
 test('the round being fought is marked on the tape and the radar, and never in sparring', async () => {
   open(published(), `?p1=${one}&p2=${two}`)
   await click('.fight')
-  await vi.advanceTimersByTimeAsync(2050)
+  // Rivals talk before the first round, so it starts later for them.
+  for (let t = 0; t < 6000 && !all('.tape [aria-current=step]').length; t += 50) await vi.advanceTimersByTimeAsync(50)
   expect(all('.tape [aria-current=step]')).toHaveLength(1)
   expect(text('.tape .now small')).toContain('Round 1')
   expect(all('.radar text.now').map((n) => n.textContent)).toEqual([english[`axis.${raw.axes[0]!.id}`]])

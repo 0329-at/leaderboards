@@ -35,27 +35,17 @@ jobs:
         with:
           ref: ${{ github.event.repository.default_branch }}
           persist-credentials: false
-      - name: Take the newest season that fits this code
+      - name: Take the newest numbers of every language that fit this code
         id: season
         run: |
-          mkdir -p "$RUNNER_TEMP/found"; cd "$RUNNER_TEMP/found"
-          # Seasons from this repository only, newest first. After 90 days GitHub deletes them, so the one on the page comes last.
-          gh api "repos/$GH_REPO/actions/artifacts?name=season&per_page=30" --jq \
-            '.artifacts | sort_by(.created_at) | reverse | .[] | select((.expired | not) and .workflow_run.head_repository_id == .workflow_run.repository_id) | .workflow_run.id' > runs
-          for run in $(cat runs); do gh run download "$run" -n season -D "$run" || true; done
-          mkdir -p page/docs/data
-          gh api "repos/$GH_REPO/contents/data/season.json?ref=gh-pages" -H 'Accept: application/vnd.github.raw' > page/docs/data/season.json || rm -f page/docs/data/season.json
-          cd "$GITHUB_WORKSPACE"
-          for run in $(cat "$RUNNER_TEMP/found/runs") page; do
-            file="$RUNNER_TEMP/found/$run/docs/data/season.json"
-            [ -f "$file" ] || continue
-            # A trial has one round. It never goes on the page.
-            [ "$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["rounds"])' "$file")" -ge 15 ] || { echo "$run: a trial, skipped"; continue; }
-            cp "$file" docs/data/season.json
-            if python3 arena.py verify && python3 arena.py render; then echo "Season from $run" | tee -a "$GITHUB_STEP_SUMMARY"; echo "found=yes" >> "$GITHUB_OUTPUT"; exit 0; fi
-            echo "$run: measured with other rules, skipped"
-          done
-          echo "::warning::No season fits the rules on this branch, so the page stays as it is. Push a tag such as season-3 to measure one."
+          shopt -s nullglob
+          .github/seasons.sh "$RUNNER_TEMP/old"
+          if python3 arena.py merge --old "$RUNNER_TEMP"/old/*.json --out docs/data/season.json | tee -a "$GITHUB_STEP_SUMMARY"; [ "${PIPESTATUS[0]}" = 0 ]; then
+            python3 arena.py render
+            echo "found=yes" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::No numbers fit the rules on this branch, so the page stays as it is. The Season workflow measures everybody again."
+          fi
       - name: Publish it
         if: steps.season.outputs.found == 'yes'
         run: |

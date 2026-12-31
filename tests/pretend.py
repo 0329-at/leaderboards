@@ -13,9 +13,9 @@ COMPILED = {"c", "go", "hd", "rust", "zig"}
 
 def season(rounds=8, seed=4):
     """Shaped like docs/data/season.json. Every skin in the repo ran, and compiled languages came out quick and slow to build."""
-    dice, cards = random.Random(seed), bench.load()
+    dice, stick, cards = random.Random(seed), random.Random(1), bench.load()
     made = {**roster.published(), "machine": {"system": "Pretend", "arch": "none", "cpu": "INVENTED TEST DATA", "cpus": 1, "ci_run": None, "image": "debian"},
-            "rounds": rounds, "absent": {}, "fighters": {}, "runs": [], "started": "2000-01-01T00:00:00+00:00", "finished": "2000-01-01T00:00:00+00:00",
+            "rounds": rounds, "yardstick": [[stick.randint(99, 101) * MS, stick.randint(97, 103) * MS] for _ in range(rounds)], "absent": {}, "fighters": {}, "runs": [], "started": "2000-01-01T00:00:00+00:00", "finished": "2000-01-01T00:00:00+00:00",
             "code": {lang: code.measure(bench.HOME / lang) for lang in sorted({c["lang"] for c in cards.values()})}}
     made["order"] = bench.order(cards, rounds)
     traits = {}

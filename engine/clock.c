@@ -8,7 +8,12 @@
    "end wall_ns cpu_ns peak_bytes tree_bytes exit signal".
    peak_bytes is the largest single process. With -t, tree_bytes is the most memory the whole
    family of processes held at once, looked at every 2 ms. That slows things down, so a run with
-   -t is never used for its times. */
+   -t is never used for its times.
+
+     clock -y
+
+   The yardstick: the same fixed work every time, first arithmetic, then jumps through 32 MiB.
+   Prints "arithmetic_ns jumps_ns", so machines from different days can be compared. */
 #define _GNU_SOURCE
 #include <ctype.h>
 #include <dirent.h>
@@ -94,7 +99,26 @@ static char *slurp(const char *path, size_t *len) {
     return text;
 }
 
+static int yardstick(void) {
+    enum { CELLS = 1 << 23 };
+    unsigned *cells = malloc(CELLS * sizeof *cells), x = 1;
+    if (!cells) die("malloc");
+    long long start = now();
+    for (unsigned i = 0; i < 100000000; i++) x = (x ^ x >> 13) * 1597334677u + i;
+    long long added = now();
+    /* A full-period generator visits every cell once, in an order nobody can guess. */
+    for (unsigned i = 0; i < CELLS; i++) cells[i] = (i * 1664525u + 1013904223u) % CELLS;
+    unsigned at = x % CELLS;
+    long long ready = now();
+    for (unsigned i = 0; i < 4000000; i++) at = cells[at];
+    long long jumped = now();
+    if (at == CELLS) puts("never"); /* so the work can't be left out */
+    printf("%lld %lld\n", added - start, jumped - ready);
+    return x == 0 && at == 0 ? 1 : 0;
+}
+
 int main(int argc, char **argv) {
+    if (argc > 1 && !strcmp(argv[1], "-y")) return yardstick();
     int tree = argc > 1 && !strcmp(argv[1], "-t");
     argv += tree;
     argc -= tree;
