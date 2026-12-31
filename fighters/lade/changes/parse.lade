@@ -1,0 +1,165 @@
+import { Rng, next } from "../src/kit";
+
+data Parser {
+  text: string,
+  mut at: i32,
+  x: u32,
+  mut divZero: boolean,
+}
+
+fn sheet(seed: u32, terms: u32): string {
+  const r = Rng { x: seed };
+  const parts: string[] = [];
+  let depth = 0;
+  let i: u32 = 0;
+  while (i < terms) {
+    if (i > 0) {
+      const op = (next(r) >> 28) & 3;
+      if (op == 1) {
+        parts.push(" - ");
+      } else if (op == 2) {
+        parts.push(" * ");
+      } else if (op == 3) {
+        parts.push(" / ");
+      } else {
+        parts.push(" + ");
+      }
+    }
+    if ((next(r) >> 30) == 0 && depth < 8) {
+      parts.push("(");
+      depth += 1;
+    }
+    const v = next(r);
+    if ((v >> 28) != 0) {
+      parts.push(((v >> 8) & 65535).toString());
+    } else {
+      parts.push("x");
+    }
+    if ((next(r) >> 30) == 0 && depth > 0) {
+      parts.push(")");
+      depth -= 1;
+    }
+    i += 1;
+  }
+  while (depth > 0) {
+    parts.push(")");
+    depth -= 1;
+  }
+  return parts.join("");
+}
+
+fn peek(p: Parser): i32 {
+  const len = p.text.length;
+  while (p.at < len && p.text.charCodeAt(p.at) == 32) {
+    p.at += 1;
+  }
+  if (p.at < len) {
+    return p.text.charCodeAt(p.at);
+  }
+  return -1;
+}
+
+fn factor(p: Parser): u32 {
+  const c = peek(p);
+  if (c == 120) {
+    p.at += 1;
+    return p.x;
+  }
+  if (c == 40) {
+    p.at += 1;
+    const value = expression(p);
+    if (p.divZero) {
+      return 0;
+    }
+    peek(p);
+    p.at += 1;
+    return value;
+  }
+  let value: u32 = 0;
+  const len = p.text.length;
+  while (p.at < len) {
+    const ch = p.text.charCodeAt(p.at);
+    if (ch < 48 || ch > 57) {
+      break;
+    }
+    value = value * 10 + ((ch - 48) as u32);
+    p.at += 1;
+  }
+  return value;
+}
+
+fn term(p: Parser): u32 {
+  let value = factor(p);
+  if (p.divZero) {
+    return 0;
+  }
+  while (true) {
+    const c = peek(p);
+    if (c == 42) {
+      p.at += 1;
+      const rhs = factor(p);
+      if (p.divZero) {
+        return 0;
+      }
+      value = value * rhs;
+    } else if (c == 47) {
+      p.at += 1;
+      const rhs = factor(p);
+      if (p.divZero) {
+        return 0;
+      }
+      if (rhs == 0) {
+        p.divZero = true;
+        return 0;
+      }
+      value = value / rhs;
+    } else {
+      break;
+    }
+  }
+  return value;
+}
+
+fn expression(p: Parser): u32 {
+  let value = term(p);
+  if (p.divZero) {
+    return 0;
+  }
+  while (true) {
+    const c = peek(p);
+    if (c == 43) {
+      p.at += 1;
+      const rhs = term(p);
+      if (p.divZero) {
+        return 0;
+      }
+      value = value + rhs;
+    } else if (c == 45) {
+      p.at += 1;
+      const rhs = term(p);
+      if (p.divZero) {
+        return 0;
+      }
+      value = value - rhs;
+    } else {
+      break;
+    }
+  }
+  return value;
+}
+
+export fn parse(seed: u32, terms: u32, rounds: u32): u32 {
+  const text = sheet(seed, terms);
+  let total: u32 = 0;
+  let r: u32 = 0;
+  while (r < rounds) {
+    const p = Parser { text: text, at: 0, x: seed + r, divZero: false };
+    let value = expression(p);
+    if (p.divZero) {
+      value = 57005;
+    }
+    total = total * 33 + value;
+    r += 1;
+  }
+  return total;
+}

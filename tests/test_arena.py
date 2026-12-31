@@ -3,7 +3,6 @@ from html import escape
 import importlib.util
 import json
 import math
-import os
 import re
 from pathlib import Path
 import tempfile
@@ -350,8 +349,8 @@ class MergeTests(unittest.TestCase):
         self.assertEqual({f for f in ci.FIGHT if f.endswith(".py")}, loads - {"filetypes.py"}, "a new file type is only about the language that brings it")
 
 
-# The site is built from web/ and is not in git. CI builds it first, so nothing is skipped there.
-built = unittest.skipUnless((page.DOCS / "assets/app.js").exists() or os.environ.get("CI"), "the site is not built: run pnpm install and pnpm build in web/")
+# The site is built from web/ and is not in git. arena.yml builds it before these tests, and stops when that fails.
+built = unittest.skipUnless((page.DOCS / "assets/app.js").exists(), "the site is not built: run pnpm install and pnpm build in web/")
 
 
 class PageTests(unittest.TestCase):

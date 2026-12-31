@@ -1,0 +1,79 @@
+import { Rng, next } from "../src/kit";
+
+export fn nbody(seed: u32, steps: u32): u32 {
+  const r = Rng { x: seed };
+  const sun = 4.0 * Math.PI * Math.PI;
+  const px: f64[] = [0.0];
+  const py: f64[] = [0.0];
+  const pz: f64[] = [0.0];
+  const vx: f64[] = [0.0];
+  const vy: f64[] = [0.0];
+  const vz: f64[] = [0.0];
+  const mass: f64[] = [sun];
+
+  let bi = 1;
+  while (bi < 5) {
+    const far = ((3 * bi) as f64) + ((next(r) >> 24) as f64) / 256.0;
+    px.push(far);
+    py.push(0.0);
+    pz.push(far / 16.0);
+    vx.push(0.0);
+    vy.push(Math.sqrt(sun / far));
+    vz.push(0.0);
+    mass.push(sun / ((1000 * bi) as f64));
+    bi += 1;
+  }
+
+  let s: u32 = 0;
+  while (s < steps) {
+    let i = 0;
+    while (i < 5) {
+      let j = i + 1;
+      while (j < 5) {
+        const dx = px[i] - px[j];
+        const dy = py[i] - py[j];
+        const dz = pz[i] - pz[j];
+        const near = dx * dx + dy * dy + dz * dz;
+        const pull = 0.01 / (near * Math.sqrt(near));
+        const p = mass[j] * pull;
+        const q = mass[i] * pull;
+        vx[i] = vx[i] - dx * p;
+        vy[i] = vy[i] - dy * p;
+        vz[i] = vz[i] - dz * p;
+        vx[j] = vx[j] + dx * q;
+        vy[j] = vy[j] + dy * q;
+        vz[j] = vz[j] + dz * q;
+        j += 1;
+      }
+      i += 1;
+    }
+    let k = 0;
+    while (k < 5) {
+      px[k] = px[k] + vx[k] * 0.01;
+      py[k] = py[k] + vy[k] * 0.01;
+      pz[k] = pz[k] + vz[k] * 0.01;
+      k += 1;
+    }
+    s += 1;
+  }
+
+  let energy = 0.0;
+  let i = 0;
+  while (i < 5) {
+    energy += mass[i] * (vx[i] * vx[i] + vy[i] * vy[i] + vz[i] * vz[i]) * 0.5;
+    i += 1;
+  }
+  i = 0;
+  while (i < 5) {
+    let j = i + 1;
+    while (j < 5) {
+      const dx = px[i] - px[j];
+      const dy = py[i] - py[j];
+      const dz = pz[i] - pz[j];
+      energy -= (mass[i] * mass[j]) / Math.sqrt(dx * dx + dy * dy + dz * dz);
+      j += 1;
+    }
+    i += 1;
+  }
+  return (Math.abs(energy) * 1e7 + 0.5) as u32;
+}

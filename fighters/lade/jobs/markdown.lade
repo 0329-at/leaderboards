@@ -1,0 +1,144 @@
+import { Rng, next, word, fnvStr } from "../src/kit";
+
+fn phrase(r: Rng): string {
+  const parts: string[] = [];
+  const count = (3 + (next(r) >> 29)) as i32;
+  let i = 0;
+  while (i < count) {
+    const dress = next(r) >> 28;
+    if (dress == 0) {
+      parts.push("**" ++ word(r) ++ "**");
+    } else if (dress == 1) {
+      parts.push("`" ++ word(r) ++ "`");
+    } else if (dress == 2) {
+      parts.push("<");
+    } else if (dress == 3) {
+      parts.push("&");
+    } else {
+      parts.push(word(r));
+    }
+    i += 1;
+  }
+  return parts.join(" ");
+}
+
+fn document(r: Rng, blocks: u32): string {
+  const lines: string[] = [];
+  let i: u32 = 0;
+  while (i < blocks) {
+    const kind = next(r) >> 29;
+    if (kind == 0) {
+      const level = (1 + ((next(r) >> 30) % 3)) as i32;
+      let hashes = "#";
+      let h = 1;
+      while (h < level) {
+        hashes ++= "#";
+        h += 1;
+      }
+      lines.push(hashes ++ " " ++ phrase(r));
+    } else if (kind < 4) {
+      lines.push("- " ++ phrase(r));
+    } else if (kind == 4) {
+      lines.push("");
+    } else {
+      lines.push(phrase(r));
+    }
+    i += 1;
+  }
+  return lines.join("\n");
+}
+
+fn inline(text: string): string {
+  const out: string[] = [];
+  let bold = false;
+  let code = false;
+  let at = 0;
+  let start = 0;
+  const len = text.length;
+  while (at < len) {
+    const c = text.charCodeAt(at);
+    if (c == 42 && at + 1 < len && text.charCodeAt(at + 1) == 42) {
+      if (at > start) {
+        out.push(text.slice(start, at));
+      }
+      bold = !bold;
+      if (bold) {
+        out.push("<b>");
+      } else {
+        out.push("</b>");
+      }
+      at += 2;
+      start = at;
+    } else if (c == 96) {
+      if (at > start) {
+        out.push(text.slice(start, at));
+      }
+      code = !code;
+      if (code) {
+        out.push("<code>");
+      } else {
+        out.push("</code>");
+      }
+      at += 1;
+      start = at;
+    } else if (c == 60) {
+      if (at > start) {
+        out.push(text.slice(start, at));
+      }
+      out.push("&lt;");
+      at += 1;
+      start = at;
+    } else if (c == 38) {
+      if (at > start) {
+        out.push(text.slice(start, at));
+      }
+      out.push("&amp;");
+      at += 1;
+      start = at;
+    } else {
+      at += 1;
+    }
+  }
+  if (len > start) {
+    out.push(text.slice(start, len));
+  }
+  return out.join("");
+}
+
+fn render(text: string): string {
+  const out: string[] = [];
+  let listed = false;
+  const lines = text.split("\n");
+  let i = 0;
+  while (i < lines.length) {
+    const line = lines[i];
+    const item = line.startsWith("- ");
+    if (item != listed) {
+      if (item) {
+        out.push("<ul>\n");
+      } else {
+        out.push("</ul>\n");
+      }
+      listed = item;
+    }
+    if (item) {
+      out.push("<li>" ++ inline(line.slice(2, line.length)) ++ "</li>\n");
+    } else if (line.startsWith("#")) {
+      const level = line.indexOf(" ");
+      const lv = level.toString();
+      out.push("<h" ++ lv ++ ">" ++ inline(line.slice(level + 1, line.length)) ++ "</h" ++ lv ++ ">\n");
+    } else if (line.length > 0) {
+      out.push("<p>" ++ inline(line) ++ "</p>\n");
+    }
+    i += 1;
+  }
+  if (listed) {
+    out.push("</ul>\n");
+  }
+  return out.join("");
+}
+
+export fn markdown(seed: u32, blocks: u32): u32 {
+  const r = Rng { x: seed };
+  return fnvStr(render(document(r, blocks)));
+}

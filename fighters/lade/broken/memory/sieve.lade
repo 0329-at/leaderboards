@@ -1,0 +1,20 @@
+export fn sieve(seed: u32, n: u32): u32 {
+  const top64 = (n as i64) + ((seed % 1000) as i64);
+  const top = top64 as i32;
+  let total: u32 = 0;
+  const crossed = Bytes.alloc(top);
+
+  let i = 2;
+  while (i <= top) {
+    if (crossed.get(i) == 0) {
+      total = total * 31 + (i as u32);
+      let k: i64 = (i as i64) * (i as i64);
+      while (k <= top64) {
+        crossed.set(k as i32, 1);
+        k += i as i64;
+      }
+    }
+    i += 1;
+  }
+  return total;
+}

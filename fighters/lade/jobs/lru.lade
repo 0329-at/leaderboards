@@ -1,0 +1,113 @@
+import { Rng, fold, next } from "../src/kit";
+
+data Cache {
+  room: i32,
+  index: Map(u32, i32),
+  keys: i32[],
+  vals: i32[],
+  prev: i32[],
+  next: i32[],
+  mut head: i32,
+  mut tail: i32,
+  mut count: i32,
+}
+
+fn newCache(room: i32): Cache {
+  return Cache {
+    room: room,
+    index: Map.new(@u32, @i32, []),
+    keys: [],
+    vals: [],
+    prev: [],
+    next: [],
+    head: -1,
+    tail: -1,
+    count: 0,
+  };
+}
+
+fn unlink(c: Cache, idx: i32): void {
+  const p = c.prev[idx];
+  const n = c.next[idx];
+  if (p >= 0) {
+    c.next[p] = n;
+  } else {
+    c.head = n;
+  }
+  if (n >= 0) {
+    c.prev[n] = p;
+  } else {
+    c.tail = p;
+  }
+  c.prev[idx] = -1;
+  c.next[idx] = -1;
+}
+
+fn pushTail(c: Cache, idx: i32): void {
+  c.prev[idx] = c.tail;
+  c.next[idx] = -1;
+  if (c.tail >= 0) {
+    c.next[c.tail] = idx;
+  } else {
+    c.head = idx;
+  }
+  c.tail = idx;
+}
+
+fn cacheGet(c: Cache, key: u32): u32? {
+  const found = c.index.get(key);
+  if (found == None) {
+    return None;
+  }
+  const idx = found;
+  if (idx != c.tail) {
+    unlink(c, idx);
+    pushTail(c, idx);
+  }
+  return c.vals[idx] as u32;
+}
+
+fn cachePut(c: Cache, key: u32, value: u32): void {
+  if (c.room <= 0) {
+    return;
+  }
+  let slot = 0;
+  if (c.count == c.room) {
+    slot = c.head;
+    c.index.delete(c.keys[slot] as u32);
+    unlink(c, slot);
+  } else {
+    slot = c.keys.length;
+    c.keys.push(0);
+    c.vals.push(0);
+    c.prev.push(-1);
+    c.next.push(-1);
+    c.count += 1;
+  }
+  c.keys[slot] = key as i32;
+  c.vals[slot] = value as i32;
+  c.index.set(key, slot);
+  pushTail(c, slot);
+}
+
+export fn lru(seed: u32, room: u32, steps: u32): u32 {
+  const r = Rng { x: seed };
+  const cache = newCache(room as i32);
+  const span = room * 2;
+  let total: u32 = 0;
+  let i: u32 = 0;
+  while (i < steps) {
+    const x = next(r);
+    const key = (x >> 8) % span;
+    const hit = cacheGet(cache, key);
+    let value: u32 = 1;
+    if (hit == None) {
+      cachePut(cache, key, x);
+    } else {
+      value = hit;
+    }
+    total = fold(total, value);
+    i += 1;
+  }
+  return total;
+}
