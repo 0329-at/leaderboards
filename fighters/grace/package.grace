@@ -1,0 +1,5 @@
+Package {
+    name: "arena"
+    version: "0.1.0"
+    entry: "main.grace"
+}
