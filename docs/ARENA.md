@@ -144,7 +144,9 @@ big win beats several tiny losses, and even a huge one can't take more than 100.
 measured is 50 to 50.
 
 The higher score wins. Scores less than half a point from 50 show as 50 to 50, and are a draw.
-The life bars lose what each round was worth, so the gap between the two bars is the gap in score.
+
+The life bars follow the score. Every round costs you the points your rival took, on a scale where
+a bar runs empty exactly at a knockout. Whoever has more life is ahead on points.
 
 Only the two fighters count. Nobody chooses how much better is a lot, and no other language can
 change the result by joining or leaving. The price is that twice as good is worth the same in

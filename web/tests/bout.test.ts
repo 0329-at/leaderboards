@@ -18,7 +18,7 @@ test('five times faster beats 1.1 times quicker to build', () => {
   const m = judge([0, Math.log(1.1), 0, 0, 0, 0], [0, 0, 0, Math.log(5), 0, 0], SHOW)
   expect(m.winner).toBe(0)
   expect(m.score).toBeGreaterThan(54)
-  expect(m.rounds[3]!.damage).toBeGreaterThan(10 * m.rounds[1]!.damage)
+  expect(m.rounds[3]! - 50).toBeGreaterThan(10 * (50 - m.rounds[1]!))
 })
 
 test('half as much takes 67 points of 100, and nobody can take more than the round', () => {
@@ -29,13 +29,30 @@ test('half as much takes 67 points of 100, and nobody can take more than the rou
   expect(judge(NONE, NONE.map(() => 90), SHOW)).toMatchObject({ score: 100, knockout: true })
 })
 
-test('the gap between two life bars is the gap in score', () => {
+test('the life bars follow the score, round by round', () => {
   for (const a of real) for (const b of real) {
     const m = match(data, a, b)!
-    const lost = [0, 1].map((n) => m.rounds.reduce((sum, r) => sum + (r.loser === n ? r.damage : 0), 0))
-    expect(lost[1]! - lost[0]!).toBeCloseTo(2 * m.score - 100, 6)
-    expect(Math.max(...lost)).toBeLessThanOrEqual(100)
+    expect(m.life).toHaveLength(data.axes.length + 1)
+    let ahead = 0
+    m.life.slice(1).forEach(([mine, theirs], i) => {
+      ahead += 2 * m.rounds[i]! - 100
+      const over = i === data.axes.length - 1
+      // Whoever has more life has more points so far, and nobody is out before the last round.
+      if (Math.abs(mine - theirs) > 1e-6) expect(Math.sign(mine - theirs)).toBe(Math.sign(ahead))
+      expect(mine).toBeLessThanOrEqual(m.life[i]![0])
+      expect(theirs).toBeLessThanOrEqual(m.life[i]![1])
+      expect(Math.min(mine, theirs) === 0).toBe(over && m.knockout)
+    })
+    const [mine, theirs] = m.life.at(-1)!
+    expect(mine === theirs).toBe(m.winner === null)
   }
+})
+
+test('a bar runs empty exactly where a knockout begins', () => {
+  const end = (gap: number) => judge(NONE, NONE.map(() => gap), SHOW)
+  const edge = Math.log(70 / 30)
+  expect(end(edge + 1e-6)).toMatchObject({ knockout: true, life: { 6: [expect.closeTo(100 - 30 / 0.7, 3), 0] } })
+  expect(end(edge - 1e-6)).toMatchObject({ knockout: false, life: { 6: [expect.closeTo(100 - 30 / 0.7, 3), 1] } })
 })
 
 test('the page and Python agree on every score', () => {
@@ -78,7 +95,7 @@ test('a stat nobody measured is nobody\'s round', () => {
   data.axes.forEach((_, i) => {
     if (a.loads![i] !== null) return
     expect([verdict(data, a, b, i), headline(data, a, i), reach(data, a.loads![i], i)]).toEqual(['=', '–', 0])
-    expect(stage(data, [a, b]).rounds[i]).toMatchObject({ scored: false, damage: 0 })
+    expect(stage(data, [a, b]).rounds[i]).toMatchObject({ scored: false, power: 0 })
   })
 })
 
@@ -88,7 +105,7 @@ test('moves never change a result', () => {
     const plain = stage(data, [swap(one, {}), swap(two, {})])
     const loaded = stage(data, [swap(one, every), swap(two, two.moves)])
     expect(loaded.outcome).toEqual(plain.outcome)
-    expect(loaded.rounds.map((r) => [r.attacker, r.damage, r.margin])).toEqual(plain.rounds.map((r) => [r.attacker, r.damage, r.margin]))
+    expect(loaded.rounds.map((r) => [r.attacker, r.power, r.margin])).toEqual(plain.rounds.map((r) => [r.attacker, r.power, r.margin]))
   }
 })
 
@@ -120,7 +137,8 @@ test('a fighter without numbers only spars: turns alternate and nobody wins', ()
     expect(bout.sparring).toBe(true)
     expect(bout.outcome.winner).toBeNull()
     expect(bout.rounds.map((r) => r.attacker)).toEqual([0, 1, 0, 1, 0, 1])
-    expect(bout.rounds.some((r) => r.scored || r.margin || r.damage)).toBe(false)
+    expect(bout.rounds.some((r) => r.scored || r.margin)).toBe(false)
+    expect(bout.life).toEqual([])
   }
 })
 
