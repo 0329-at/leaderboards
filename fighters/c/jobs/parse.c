@@ -3,7 +3,7 @@
 #include "kit.h"
 
 static Text sheet(uint32_t dice, uint32_t terms) {
-    Text text = {0};
+    Text text = blank();
     uint32_t open = 0;
     for (uint32_t i = 0; i < terms; i++) {
         if (i) say(&text, " %c ", "+-*+"[roll(&dice) >> 28 & 3]);

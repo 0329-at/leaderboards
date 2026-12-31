@@ -1,3 +1,4 @@
+#include <assert.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -32,6 +33,7 @@ static const Node *plant(const uint8_t *data, uint32_t n, Node *nodes) {
         nodes[id] = (Node){left->count + right->count, id, left, right};
         open[len++] = &nodes[id];
     }
+    assert(len == 1);
     return open[0];
 }
 

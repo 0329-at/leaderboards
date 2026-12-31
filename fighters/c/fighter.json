@@ -1,6 +1,10 @@
 {
   "name": "C",
   "url": "https://www.c-language.org/",
+  "safety": {
+    "types": "The compiler, with warnings as errors",
+    "memory": "A static analyzer, then address and undefined behaviour sanitizers in the dev build"
+  },
   "skins": {
     "gcc": {
       "name": "GCC",
@@ -13,9 +17,10 @@
       "fetch": null,
       "packages": "dpkg-query -W libcjson-dev libgmp-dev libssl-dev uthash-dev",
       "dev": {
-        "build": "make -s dev CC=gcc",
+        "check": "make -sj4 check CC=gcc",
+        "build": "make -sj4 dev CC=gcc",
         "run": "build/dev/arena",
-        "test": "make -s test CC=gcc"
+        "test": "make -sj4 test CC=gcc"
       },
       "release": {
         "build": "make -s release CC=gcc",
@@ -29,16 +34,18 @@
       "name": "Clang",
       "how": "Compiled to machine code by Clang and LLVM",
       "tools": [
-        "clang"
+        "clang",
+        "clang-tidy"
       ],
       "version": "clang --version",
       "says": "clang",
       "fetch": null,
       "packages": "dpkg-query -W libcjson-dev libgmp-dev libssl-dev uthash-dev",
       "dev": {
-        "build": "make -s dev CC=clang",
+        "check": "make -sj4 check CC=clang",
+        "build": "make -sj4 dev CC=clang",
         "run": "build/dev/arena",
-        "test": "make -s test CC=clang"
+        "test": "make -sj4 test CC=clang"
       },
       "release": {
         "build": "make -s release CC=clang",

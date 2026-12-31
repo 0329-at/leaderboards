@@ -1,3 +1,4 @@
+#include <assert.h>
 #include <stdlib.h>
 #include <uthash.h>
 
@@ -27,6 +28,7 @@ static Entry *get(Cache *cache, uint32_t key) {
 static void put_in(Cache *cache, uint32_t key, uint32_t value) {
     if (HASH_COUNT(cache->entries) == cache->room) {
         Entry *oldest = cache->entries;
+        assert(!oldest->hh.prev);
         HASH_DEL(cache->entries, oldest);
         free(oldest);
     }
@@ -45,9 +47,10 @@ uint32_t lru(uint32_t dice, uint32_t room, uint32_t steps) {
         if (!entry) put_in(&cache, key, x);
         total = total * 31 + (entry ? entry->value : 1);
     }
-    Entry *entry, *after;
-    HASH_ITER(hh, cache.entries, entry, after) {
-        HASH_DEL(cache.entries, entry);
+    Entry *entry = cache.entries, *after;
+    HASH_CLEAR(hh, cache.entries);
+    for (; entry; entry = after) {
+        after = entry->hh.next;
         free(entry);
     }
     return total;

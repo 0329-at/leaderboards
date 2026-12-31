@@ -1,4 +1,6 @@
+#include <assert.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "kit.h"
@@ -11,31 +13,30 @@ static const char program[] =
     "get 3 push 4294967295 add set 3 "
     "get 3 jump 0 halt ";
 
-typedef enum { PUSH, GET, SET, LOAD, STORE, ADD, MUL, XOR, AND, SHR, JUMP, HALT, OPS } Op;
-static const char *const names[OPS] = {"push", "get", "set", "load", "store", "add", "mul", "xor", "and", "shr", "jump", "halt"};
+/* Those that take nothing off the stack, then those that take one value, then two. */
+typedef enum { HALT, PUSH, GET, SET, LOAD, JUMP, STORE, ADD, MUL, XOR, AND, SHR, OPS } Op;
+static const char *const names[OPS] = {"halt", "push", "get", "set", "load", "jump", "store", "add", "mul", "xor", "and", "shr"};
 
 typedef struct {
     Op op;
     uint32_t arg;
 } Step;
 
+/* Each word is an instruction, and some have a number behind them. */
 static void assemble(const char *text, Step *code) {
-    char token[16];
-    for (int used; sscanf(text, "%15s %n", token, &used) == 1; text += used) {
-        if (token[0] <= '9') {
-            sscanf(token, "%u", &code[-1].arg);
-        } else {
-            Op op = PUSH;
-            while (op < HALT && strcmp(names[op], token)) op++;
-            *code++ = (Step){op, 0};
-        }
+    char token[16], *end;
+    for (int used; sscanf(text, "%15s%n", token, &used) == 1; text = end) {
+        Op op = OPS - 1;
+        while (op && strcmp(names[op], token) != 0) op--;
+        *code++ = (Step){op, (uint32_t)strtoul(text + used, &end, 10)};
     }
 }
 
 static uint32_t execute(const Step *code, uint32_t *slots) {
-    uint32_t memory[256] = {0}, stack[64], *top = stack;
+    uint32_t memory[256] = {0}, stack[64] = {0}, *top = stack;
     for (const Step *at = code;;) {
         Step step = *at++;
+        assert(top < stack + 64 && top - stack >= (step.op >= STORE ? 2 : step.op >= SET));
         switch (step.op) {
         case PUSH: *top++ = step.arg; break;
         case GET: *top++ = slots[step.arg]; break;
@@ -48,14 +49,14 @@ static uint32_t execute(const Step *code, uint32_t *slots) {
         case AND: top--, top[-1] &= *top; break;
         case SHR: top--, top[-1] >>= *top; break;
         case JUMP: if (*--top) at = code + step.arg; break;
-        default: return slots[1];
+        case HALT: case OPS: return slots[1];
         }
     }
 }
 
 uint32_t vm(uint32_t seed, uint32_t loops, uint32_t unused) {
     (void)unused;
-    Step code[64];
+    Step code[64] = {0};
     assemble(program, code);
     return execute(code, (uint32_t[]){seed, 0, 0, loops});
 }

@@ -1,4 +1,5 @@
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "jobs/kit.h"
@@ -14,16 +15,17 @@ static const struct {
 };
 
 int main(void) {
-    char name[16];
-    uint32_t seed, a, b;
-    char line[128];
+    char line[128], name[16];
     while (fgets(line, sizeof line, stdin)) {
-        a = b = 0;
-        if (sscanf(line, "%15s %u %u %u", name, &seed, &a, &b) < 2) return 2;
+        int used;
+        if (sscanf(line, "%15s%n", name, &used) != 1) return 2;
+        char *at = line + used;
+        uint32_t numbers[3];
+        for (int i = 0; i < 3; i++) numbers[i] = (uint32_t)strtoul(at, &at, 10);
         size_t i = 0;
-        while (i < sizeof jobs / sizeof *jobs && strcmp(jobs[i].name, name)) i++;
+        while (i < sizeof jobs / sizeof *jobs && strcmp(jobs[i].name, name) != 0) i++;
         if (i == sizeof jobs / sizeof *jobs) return 2;
-        printf("%08x\n", jobs[i].run(seed, a, b));
+        printf("%08x\n", jobs[i].run(numbers[0], numbers[1], numbers[2]));
         fflush(stdout);
     }
     return 0;

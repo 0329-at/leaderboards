@@ -1,0 +1,13 @@
+# The compiler's own warnings, the static analyzer and the checks for likely bugs. Every one is an error.
+# Left out, because each fires on correct C everywhere:
+#   easily-swappable-parameters: any two numbers in a row, and all jobs take three.
+#   signed-bitwise: every x >> 30, because 30 is an int.
+#   multi-level-implicit-pointer-conversion: every array of pointers given to free or qsort.
+#   DeprecatedOrUnsafeBufferHandling: wants memcpy_s and friends, which the C library of Linux doesn't have.
+Checks: >-
+  -*,clang-diagnostic-*,clang-analyzer-*,bugprone-*,
+  -bugprone-easily-swappable-parameters,
+  -bugprone-signed-bitwise,
+  -bugprone-multi-level-implicit-pointer-conversion,
+  -clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling
+WarningsAsErrors: '*'

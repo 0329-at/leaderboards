@@ -17,6 +17,7 @@ uint32_t fnv(const void *data, size_t size);
 
 /* Memory, or the end of the program. */
 void *need(size_t size);
+void *zeros(size_t count, size_t size);
 void *grow(void *old, size_t size);
 
 /* Text that grows as needed and always ends in a zero. */
@@ -24,6 +25,7 @@ typedef struct {
     char *at;
     size_t len, room;
 } Text;
+Text blank(void);
 void put(Text *text, const char *data, size_t size);
 void say(Text *text, const char *format, ...) __attribute__((format(printf, 2, 3)));
 

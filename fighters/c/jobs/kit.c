@@ -18,8 +18,7 @@ uint32_t fnv(const void *data, size_t size) {
     return h;
 }
 
-void *grow(void *old, size_t size) {
-    void *memory = realloc(old, size);
+static void *sure(void *memory) {
     if (!memory) {
         fputs("out of memory\n", stderr);
         exit(1);
@@ -27,12 +26,20 @@ void *grow(void *old, size_t size) {
     return memory;
 }
 
-void *need(size_t size) { return grow(NULL, size); }
+void *need(size_t size) { return sure(malloc(size)); }
+void *zeros(size_t count, size_t size) { return sure(calloc(count, size)); }
+void *grow(void *old, size_t size) { return sure(realloc(old, size)); }
 
 static void reserve(Text *text, size_t size) {
     if (text->len + size < text->room) return;
     text->room = (text->len + size + 32) * 2;
     text->at = grow(text->at, text->room);
+}
+
+Text blank(void) {
+    Text text = {0};
+    put(&text, "", 0);
+    return text;
 }
 
 void put(Text *text, const char *data, size_t size) {
