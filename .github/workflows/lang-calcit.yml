@@ -1,0 +1,23 @@
+# Written by `python3 arena.py ci`. Don't edit: every language gets the same.
+name: 'Calcit'
+on:
+  pull_request:
+    paths:
+      - 'fighters/calcit/**'
+      - 'engine/**'
+      - 'arena.py'
+      - '.github/workflows/attempt.yml'
+      - '.github/workflows/lang-calcit.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: calcit-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  fight:
+    uses: ./.github/workflows/attempt.yml
+    with:
+      lang: calcit
+      # Here every answer has to be right, on any machine. Numbers for the page come from the Season workflow.
+      rounds: '1'
