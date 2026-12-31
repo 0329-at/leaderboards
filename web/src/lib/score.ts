@@ -1,8 +1,4 @@
-import { verdict } from './arena'
-import type { ArenaData, Corner, Fighter, Verdict } from './types'
-
-/** Win by this much and it is a knockout. */
-export const KNOCKOUT = 70
+import type { ArenaData, Corner, Fighter } from './types'
 
 export interface Match {
   /** Out of 100, seen from the first fighter. 50 is even. */
@@ -13,19 +9,19 @@ export interface Match {
   rounds: { loser: Corner | null; damage: number }[]
 }
 
-/** The same formula as engine/score.py. A test compares them. Six full wins empty a life bar, so the gap between two bars is the gap in score. */
-export function judge(a: (number | null)[], b: (number | null)[], calls: Verdict[], draw: number): Match {
-  const leads = calls.map((v, i) => (v === '=' ? 0 : Math.max(-1, Math.min(1, b[i]! - a[i]!))))
-  const mean = leads.reduce((sum, p) => sum + p, 0) / leads.length
-  const score = 50 + 50 * mean
+/** What the first one gets out of 100 in one stat: in proportion, so half as much is 67 to 33. Loads are logarithms. */
+export const points = (a: number | null, b: number | null) => (a === null || b === null ? 50 : 100 / (1 + Math.exp(a - b)))
+
+/** The same formula as engine/score.py. A test compares them. The gap between two life bars is the gap in score. */
+export function judge(a: (number | null)[], b: (number | null)[], { draw, knockout }: Pick<ArenaData, 'draw' | 'knockout'>): Match {
+  const split = a.map((load, i) => points(load, b[i]!))
+  const score = split.reduce((sum, p) => sum + p, 0) / split.length
   return {
     score,
-    knockout: Math.max(score, 100 - score) >= KNOCKOUT,
-    winner: Math.abs(mean) < draw ? null : mean > 0 ? 0 : 1,
-    rounds: leads.map((p) => ({ loser: p ? ((p > 0 ? 1 : 0) as Corner) : null, damage: (Math.abs(p) * 100) / leads.length })),
+    knockout: knockout !== null && Math.max(score, 100 - score) >= knockout,
+    winner: Math.abs(score - 50) < draw ? null : score > 50 ? 0 : 1,
+    rounds: split.map((p) => ({ loser: p === 50 ? null : p > 50 ? 1 : 0, damage: (Math.abs(p - 50) * 2) / split.length })),
   }
 }
 
-export function match(data: ArenaData, a: Fighter, b: Fighter): Match | null {
-  return a.loads && b.loads ? judge(a.loads, b.loads, data.axes.map((_, i) => verdict(data, a, b, i)), data.draw) : null
-}
+export const match = (data: ArenaData, a: Fighter, b: Fighter): Match | null => (a.loads && b.loads ? judge(a.loads, b.loads, data) : null)

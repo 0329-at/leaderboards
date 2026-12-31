@@ -1,6 +1,7 @@
 import copy
 from html import escape
 import importlib.util
+from itertools import combinations
 import json
 import math
 import re
@@ -28,17 +29,21 @@ def card(folder=GO, skin=None, **change):
 
 
 class ScoreTests(unittest.TestCase):
-    def test_five_times_faster_beats_a_slightly_slower_build(self):
-        five, bit = math.log(5) / math.log(8), math.log(1.1) / math.log(8)
-        result = score.match([bit, 0, 0, 0, 0, 0], [0, 0, 0, five, 0, 0], "b==a==")
-        self.assertEqual(result["winner"], 0)
-        self.assertGreater(result["score"], 55)
+    def test_points_are_split_in_proportion(self):
+        for mine, theirs, points in ((1, 1, 50), (1, 2, 200 / 3), (2, 1, 100 / 3), (1, 8, 800 / 9), (300, 100, 25)):
+            self.assertAlmostEqual(score.points(math.log(mine), math.log(theirs)), points)
+        self.assertEqual([score.points(None, 1), score.points(1, None)], [50, 50])
+        self.assertAlmostEqual(score.load([2, 8]), math.log(4))
 
-    def test_one_round_cannot_win_everything(self):
-        full = score.match([0] * 6, [1] + [0] * 5, "a=====")
-        self.assertEqual(full, score.match([0] * 6, [50] + [0] * 5, "a====="))
-        self.assertIsNone(score.match([0] * 6, [.05] + [0] * 5, "a=====")["winner"])
-        self.assertEqual(score.match([0] * 6, [1] * 6, "aaaaaa")["score"], 100)
+    def test_five_times_faster_beats_a_slightly_slower_build(self):
+        result = score.match([math.log(1.1), 0, 0, 0, 0, 0], [0, 0, 0, math.log(5), 0, 0])
+        self.assertEqual(result["winner"], 0)
+        self.assertGreater(result["score"], 54)
+
+    def test_a_score_that_shows_as_even_is_a_draw(self):
+        self.assertIsNone(score.match([0] * 6, [.05] + [0] * 5)["winner"])
+        self.assertEqual(score.match([0] * 6, [.2] + [0] * 5)["winner"], 0)
+        self.assertLess(score.match([0] * 6, [50] + [0] * 5)["score"], 59)  # one round is worth a sixth, whatever happens in it
 
     def test_only_the_same_number_is_a_dead_heat(self):
         self.assertEqual([score.verdict(.2, .2001), score.verdict(.2001, .2), score.verdict(.2, .2)], ["a", "b", "="])
@@ -60,10 +65,18 @@ class ScoreTests(unittest.TestCase):
 
     def test_a_language_does_not_count_twice_because_it_has_two_skins(self):
         loads = {"c-a": [.5] * 6, "c-b": [.4] * 6, "x-x": [0] * 6, "y-y": [1] * 6}
-        call = lambda a, b: "".join("a" if x < y else "b" if y < x else "=" for x, y in zip(loads[a], loads[b]))
-        rows, scores = score.ladder(loads, {k: k[0] for k in loads}, call)
+        rows, scores = score.ladder(loads, {k: k[0] for k in loads})
         self.assertEqual([(r["id"], r["skin"]) for r in rows], [("x", "x-x"), ("c", "c-b"), ("y", "y-y")])
-        self.assertAlmostEqual(scores["x-x"], (72.5 + 100) / 2, places=1)
+        against_c = (score.points(0, .5) + score.points(0, .4)) / 2
+        self.assertAlmostEqual(scores["x-x"], (against_c + score.points(0, 1)) / 2, places=1)
+
+    def test_nobody_else_can_change_a_fight(self):
+        found, langs = roster.results(MEASURED), {k: c["lang"] for k, c in bench.load().items()}
+        one, two, *others = [row["skin"] for row in found["ladder"]]
+        gone = {**MEASURED, "fighters": {k: v for k, v in MEASURED["fighters"].items() if k in (one, two)}, "runs": [r for r in MEASURED["runs"] if r["fighter"] in (one, two)]}
+        alone = roster.results(gone)
+        self.assertTrue(others)
+        self.assertEqual(score.match(alone["loads"][one], alone["loads"][two]), score.match(found["loads"][one], found["loads"][two]))
 
 
 class OracleTests(unittest.TestCase):
@@ -384,12 +397,19 @@ class PageTests(unittest.TestCase):
         self.assertEqual(sum(len(f["skins"]) for f in data["fighters"]), len(bench.load()))
         self.assertIn("arena-data", page.build(empty))
 
-    def test_a_third_of_the_fights_are_big_wins(self):
-        gaps = [n / 100 for n in range(1, 91)]
-        cut = score.cutoff(gaps, 90)
-        self.assertEqual(sum(g >= cut for g in gaps), 30)
-        self.assertEqual(sum(g >= score.cutoff(gaps[:20], 90) for g in gaps[:20]), 10)  # mostly draws: half of the wins at most
+    def test_a_third_of_the_results_are_big(self):
+        shares = [50 + n / 2 for n in range(1, 91)]
+        self.assertEqual(sum(s >= score.cutoff(shares, 90) for s in shares), 30)
+        self.assertEqual(sum(s >= score.cutoff(shares[:20], 90) for s in shares[:20]), 10)  # mostly draws: half of the wins at most
         self.assertIsNone(score.cutoff([], 90))
+
+    def test_big_wins_and_knockouts_come_from_the_numbers(self):
+        found = roster.results(MEASURED)
+        best = [found["loads"][row["skin"]] for row in found["ladder"]]
+        shares = [max(p, 100 - p) for a, b in combinations(best, 2) for x, y in zip(a, b) for p in [score.points(x, y)]]
+        self.assertAlmostEqual(sum(s >= found["big"] for s in shares) / len(shares), score.BIG, delta=.02)
+        ends = [max(s, 100 - s) for a, b in combinations(best, 2) for s in [score.match(a, b)["score"]]]
+        self.assertAlmostEqual(sum(s >= found["knockout"] for s in ends) / len(ends), score.BIG, delta=.05)
 
     @built
     def test_a_preview_leaves_the_published_pages_alone(self):

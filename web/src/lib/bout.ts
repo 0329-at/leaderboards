@@ -1,5 +1,5 @@
 import { called, headline, isBlank, margin, other, verdict } from './arena'
-import { match } from './score'
+import { match, points } from './score'
 import type { ArenaData, Corner, Fighter, Move } from './types'
 import { say, t } from './words'
 
@@ -76,9 +76,9 @@ export function stage(data: ArenaData, picks: readonly [Fighter, Fighter], roll:
     }
     const attacker: Corner = v === 'a' ? 0 : 1
     const [mine, theirs] = [picks[attacker], picks[other(attacker)]]
-    const lead = margin(data, mine, theirs, axis)
+    const lead = margin(mine, theirs, axis)
     const damage = result?.rounds[axis]?.damage ?? 0
-    const big = data.big[axis] !== null && theirs.loads![axis]! - mine.loads![axis]! >= data.big[axis]!
+    const big = data.big !== null && points(mine.loads![axis]!, theirs.loads![axis]!) >= data.big
     const special = draw(attacker)
     const line = t(`axis.${id}.win`, { times: lead })
     tally.wins[attacker]! += 1

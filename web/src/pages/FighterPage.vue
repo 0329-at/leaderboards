@@ -53,7 +53,7 @@ const stats = computed(() => data.axes.map((axis, i) => {
   const nth = order.indexOf(me.value) + 1
   const gold = data.holders[i] === me.value.id
   const ahead = { n: nth, name: first!.name }
-  const note = gold ? t('page.holder') : nth === 1 ? t('page.top') : mine - first!.loads![i]! < 0.01 ? t('page.level', ahead) : t('page.behind', { ...ahead, times: margin(data, me.value, first!, i) })
+  const note = gold ? t('page.holder') : nth === 1 ? t('page.top') : mine - first!.loads![i]! < 0.01 ? t('page.level', ahead) : t('page.behind', { ...ahead, times: margin(me.value, first!, i) })
   return { axis, i, parts, value: headline(data, me.value, i), fill: reach(data, mine, i), note, gold }
 }))
 

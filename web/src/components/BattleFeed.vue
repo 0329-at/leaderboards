@@ -21,7 +21,7 @@ const tag = (i: number) => {
   if (bout.axis.value === i && !done(i)) return t('round', { n: i + 1 })
   if (!done(i)) return ''
   const v = verdict(data, picks[0], picks[1], i)
-  if (v !== '=') return t(`axis.${data.axes[i]!.id}.win`, { times: margin(data, picks[0], picks[1], i) })
+  if (v !== '=') return t(`axis.${data.axes[i]!.id}.win`, { times: margin(picks[0], picks[1], i) })
   return t(picks.some((f) => f.loads?.[i] === null) ? 'tape.unmeasured' : 'tape.close')
 }
 /** What the round is made of: the one you point at, or the one being fought. */
