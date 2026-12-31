@@ -158,7 +158,7 @@ test('every fighter has a page, and Fight there starts the bout in the ring', as
     await visit(`#/fighter/${f.id}`)
     expect(text('.bill h1')).toBe(f.name)
     expect(all('.stats li')).toHaveLength(6)
-    expect(all('.dial .grade').map((g) => g.textContent).join('')).toMatch(/^[A-E]{6}$/)
+    expect(all('.radar-grade').map((g) => g.textContent).join('')).toMatch(/^[A-E]{6}$/)
     expect(all('.duels li')).toHaveLength(raw.fighters.length + f.skins.length - 2)
   }
   await visit(`#/fighter/${one}`)

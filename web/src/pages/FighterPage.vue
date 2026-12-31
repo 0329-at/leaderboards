@@ -3,7 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import BeltPlate from '../components/BeltPlate.vue'
 import LogoMark from '../components/LogoMark.vue'
 import PuppetSprite from '../components/PuppetSprite.vue'
-import StatDial from '../components/StatDial.vue'
+import RadarChart from '../components/RadarChart.vue'
 import PlaceShot from '../components/PlaceShot.vue'
 import MoveIcon from '../components/MoveIcon.vue'
 import SkinPicker from '../components/SkinPicker.vue'
@@ -28,6 +28,8 @@ const emit = defineEmits<{ move: [lands: number[], cues: Cue[]] }>()
 const { data, hotAxis, eager, seat, recolor } = useArena()
 const me = computed(() => props.fighter)
 const { lang } = props.fighter
+/** Pressing the radar makes it enter again. */
+const again = ref(0)
 const skins = team(data, props.fighter)
 const rank = data.ladder.find((r) => r.id === lang) ?? null
 const spot = place(data, props.fighter)
@@ -188,7 +190,7 @@ onBeforeUnmount(() => {
         </div>
       </div>
       <div class="shape">
-        <StatDial :key="me.lang" :fighter="me" />
+        <RadarChart :key="`${me.lang}${again}`" :fighters="[me]" graded :style="{ '--one': me.color }" @click="again++" />
         <ul v-if="belts.length" class="trophies" :aria-label="t('page.belts')">
           <li v-for="{ axis, i } in belts" :key="i"><a :href="`#/rankings/${axis.id}`" :title="headline(data, find(data, data.holders[i]!)!, i)"><BeltPlate :holder="me" /><b>{{ t(`axis.${axis.id}.belt`) }}</b></a></li>
         </ul>
@@ -459,7 +461,7 @@ onBeforeUnmount(() => {
   padding: .5rem .6rem .7rem 0;
 }
 
-.shape .dial {
+.shape .radar {
   height: 100%;
   min-height: 0;
 }
@@ -671,7 +673,7 @@ onBeforeUnmount(() => {
     flex-wrap: wrap;
   }
 
-  .shape .dial {
+  .shape .radar {
     height: auto;
   }
 

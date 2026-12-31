@@ -2,14 +2,17 @@
 import { computed, onBeforeUnmount, onMounted, ref, useId, watch, watchEffect } from 'vue'
 import { useArena } from '../composables/useArena'
 import { useTween } from '../composables/useTween'
-import { find, reach, verdict } from '../lib/arena'
+import { find, grade, headline, reach, verdict } from '../lib/arena'
 import { t } from '../lib/words'
 import { GLOW, GLYPHS, RADIUS, SPREAD, along, broken, outline, point, slice, swing, territory } from '../lib/radar'
 import type { RadarPicture } from '../lib/radar'
 import type { Fighter } from '../lib/types'
 
-/** One or two fighters over the six stats. Wider is better, and each corner of the rim glows for whoever leads it. */
-const props = defineProps<{ fighters: readonly Fighter[]; now?: number | null }>()
+/**
+ * One or two fighters over the six stats. Wider is better, and each corner of the rim glows for whoever leads it.
+ * Graded, it makes an entrance: the ring spins, the shape opens from the middle, and the grades land while it does.
+ */
+const props = defineProps<{ fighters: readonly Fighter[]; now?: number | null; graded?: boolean }>()
 /** The 3D stage draws the same picture behind the fighters. */
 const emit = defineEmits<{ paint: [picture: RadarPicture] }>()
 const { data, hotAxis, colors } = useArena()
@@ -23,7 +26,11 @@ const BADGE = 'M0-17 14.700-8.500V8.500L0 17-14.700 8.500V-8.500Z'
 const spots = data.axes.map(({ id: axis }, i) => {
   const [x, y] = point(i, 1.17)
   const side = i % 3 === 0 ? 0 : i < 3 ? 1 : -1
-  return { axis, glyph: GLYPHS[axis], x, y, tx: side * 25, ty: side ? 6 : i ? 36 : -25, anchor: side === 0 ? 'middle' : side > 0 ? 'start' : 'end' }
+  return {
+    axis, glyph: GLYPHS[axis], x, y, tx: side * 25, ty: side ? 6 : i ? 36 : -25, anchor: side === 0 ? 'middle' : side > 0 ? 'start' : 'end',
+    /** A grade stands under its name, or next to the badge at the top and the bottom. */
+    gx: side * 25 || 24, gy: side ? 38 : 12, ga: side < 0 ? 'end' : 'start',
+  }
 })
 const goal = () => props.fighters.flatMap((f) => data.axes.map((_, i) => reach(data, f.loads?.[i], i)))
 const now = useTween(goal, 620, true)
@@ -48,6 +55,26 @@ watchEffect(() => emit('paint', {
   axes: data.axes.map(({ id: axis }) => ({ id: axis, label: t(`axis.${axis}`) })),
 }))
 
+/** When the grades start, how far apart they are, and how they flicker, in milliseconds. */
+const [LAND, APART, FLICKER] = [240, 60, 45]
+const SCALE = 'ABCDE'
+const grades = computed(() => data.axes.map((_, i) => {
+  const load = props.graded ? props.fighters[0]?.loads?.[i] : null
+  return typeof load === 'number' ? grade(reach(data, load, i)) : ''
+}))
+/** How many letters each grade still runs through before it stops at its own. */
+const left = ref<number[]>([])
+const letters = computed(() => grades.value.map((g, i) => g && SCALE[(SCALE.indexOf(g) + (left.value[i] ?? 0)) % 5]!))
+const clocks = new Set<ReturnType<typeof setTimeout>>()
+/** A grade flickers from the moment it lands. Without motion it never lands, so it never flickers. */
+function land(i: number, steps = 4) {
+  left.value[i] = steps
+  if (!steps) return
+  const clock = setTimeout(() => { clocks.delete(clock); land(i, steps - 1) }, FLICKER)
+  clocks.add(clock)
+}
+onBeforeUnmount(() => clocks.forEach(clearTimeout))
+
 /** Scrolled away, its lights wait. */
 const svg = ref<SVGSVGElement>()
 const away = ref(false)
@@ -61,7 +88,7 @@ onBeforeUnmount(() => eyes?.disconnect())
 </script>
 
 <template>
-  <svg ref="svg" class="radar" :class="{ away }" viewBox="-310 -240 620 480" role="img" :aria-label="summary">
+  <svg ref="svg" class="radar" :class="{ away, graded }" :viewBox="graded ? '-290 -240 580 480' : '-310 -240 620 480'" role="img" :aria-label="summary">
     <defs>
       <radialGradient :id="`${id}core`" gradientUnits="userSpaceOnUse" cx="0" cy="0" :r="RADIUS">
         <stop offset="0" stop-color="#4b3d80" stop-opacity=".9" /><stop offset=".6" stop-color="#241c42" stop-opacity=".9" /><stop offset="1" stop-color="#120d1f" stop-opacity=".92" />
@@ -104,6 +131,7 @@ onBeforeUnmount(() => eyes?.disconnect())
     <polygon v-for="n in back" :key="`f${n}`" class="radar-fill" :points="outline(shapes[n]!)" :fill="`url(#${id}fill${n})`" />
     <polygon class="radar-sheen" :points="FULL" :fill="`url(#${id}sheen)`" />
     <polygon class="radar-rim" :points="FULL" :stroke="`url(#${id}rim)`" />
+    <polygon v-if="graded" class="radar-boom" :points="FULL" />
     <template v-for="(_, i) in spots" :key="`t${i}`"><g v-if="leads[i]" class="radar-lead" :class="leads[i]"><polyline v-for="[w, o] in GLOW.slice(1)" :key="w" :points="territory(i)" :stroke-width="w * .7" :stroke-opacity="o" /><polyline :points="territory(i)" stroke-width="2.5" /></g></template>
 
     <g v-for="n in back" :key="n" class="radar-blade" :class="`p${n + 1}`">
@@ -128,6 +156,8 @@ onBeforeUnmount(() => eyes?.disconnect())
         <path v-if="s.glyph" class="radar-glyph" transform="translate(-9 -9) scale(.75)" :d="s.glyph" />
         <circle v-else class="radar-dot" r="4" />
       </g>
+      <title v-if="graded">{{ t(`axis.${s.axis}`) }}: {{ headline(data, fighters[0]!, i) }}. {{ grades[i] && t('radar.grade', { axis: t(`axis.${s.axis}`) }) }}</title>
+      <g v-if="grades[i]" class="radar-grade" :style="{ transformOrigin: `${s.gx}px ${s.gy - 10}px`, animationDelay: `${LAND + i * APART}ms` }" @animationstart="land(i)"><text :x="s.gx" :y="s.gy + (broken(t(`axis.${s.axis}`), s.anchor !== 'middle').length - 1) * 20" :text-anchor="s.ga">{{ letters[i] }}</text></g>
       <text :x="s.tx" :y="s.ty" :text-anchor="s.anchor" :class="{ now: props.now === i, hot: hotAxis === i }"><tspan v-for="(line, l) in broken(t(`axis.${s.axis}`), s.anchor !== 'middle')" :key="l" :x="s.tx" :dy="l ? '1.1em' : 0">{{ line }}</tspan></text>
     </g>
   </svg>
@@ -288,6 +318,27 @@ onBeforeUnmount(() => eyes?.disconnect())
   fill: #fff;
 }
 
+.radar.graded {
+  overflow: visible;
+}
+
+.radar-boom {
+  fill: none;
+  stroke: color-mix(in srgb, var(--one) 50%, #fff);
+  stroke-width: 4;
+  opacity: 0;
+}
+
+.radar .radar-grade text {
+  fill: #fff;
+  font: italic 900 34px/1 var(--shout);
+}
+
+/* The belts it holds are gold, like everywhere else. */
+.radar .p1 .radar-grade text {
+  fill: #ffd977;
+}
+
 /* Nobody measured it, which is not the same as a zero. */
 .radar-spot.blank {
   opacity: .38;
@@ -329,6 +380,22 @@ onBeforeUnmount(() => eyes?.disconnect())
     }
   }
 
+  .radar.graded .radar-bezel {
+    animation: radar-spin 1.15s cubic-bezier(.15, .6, .2, 1);
+  }
+
+  .radar.graded :is(.radar-fill, .radar-blade) {
+    animation: radar-open .5s cubic-bezier(.3, 1.35, .5, 1) .2s backwards;
+  }
+
+  .radar-boom {
+    animation: radar-boom .5s cubic-bezier(.1, .7, .3, 1) .42s;
+  }
+
+  .radar-grade {
+    animation: radar-land .24s cubic-bezier(.2, 1.6, .4, 1) backwards;
+  }
+
   .radar-wave {
     animation: radar-hit .9s cubic-bezier(.1, .7, .3, 1) 2;
   }
@@ -350,6 +417,38 @@ onBeforeUnmount(() => eyes?.disconnect())
 @keyframes radar-turn {
   to {
     transform: rotate(360deg);
+  }
+}
+
+@keyframes radar-spin {
+  from {
+    transform: rotate(-300deg);
+    filter: brightness(2.4);
+  }
+}
+
+@keyframes radar-open {
+  from {
+    transform: scale(0);
+  }
+}
+
+@keyframes radar-boom {
+  from {
+    opacity: .9;
+    transform: scale(.75);
+  }
+
+  to {
+    opacity: 0;
+    transform: scale(1.4);
+  }
+}
+
+@keyframes radar-land {
+  from {
+    opacity: 0;
+    transform: scale(2.4);
   }
 }
 
