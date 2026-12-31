@@ -136,6 +136,12 @@ class CardTests(unittest.TestCase):
         self.assertTrue(code.tests(GO))
         self.assertFalse(set(code.tests(GO)) & set(code.sources(GO)))
 
+    def test_disk_counts_what_was_added_and_nothing_twice(self):
+        empty = place.listing("1 10 /etc/a\0002 50 /var/log\000")
+        self.assertEqual(empty, {"/etc/a": 10, "/var/log": 50})
+        full = place.listing("1 12 /etc/a\0002 5 /var/log\0003 100 /app/x\0003 100 /app/same file\000")
+        self.assertEqual(place.extra(full, empty), {"/etc/a": 2, "/app/x": 100})
+
     def test_nobody_always_goes_first(self):
         cards = bench.order(list("abcdef"), 10)
         self.assertEqual(cards[0], cards[1][::-1])

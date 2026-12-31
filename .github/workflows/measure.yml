@@ -10,38 +10,49 @@ on:
       rounds:
         type: string
         default: '1'
+      cpu:
+        description: 'Languages run on machines of their own, so those must all have this processor'
+        type: string
+        default: 'Neoverse-N2'
 permissions:
   contents: read
 jobs:
-  fight:
-    name: ${{ inputs.lang }}
-    # Languages run on machines of their own, so those must all have the same processor. The merge checks that.
-    runs-on: ubuntu-24.04-arm
-    timeout-minutes: 350
-    env:
-      PYTHONDONTWRITEBYTECODE: '1'
-      TONGUE: ${{ inputs.lang }}
-      ROUNDS: ${{ inputs.rounds }}
-    steps:
-      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
-        with:
-          persist-credentials: false
-      - name: Fight
-        run: |
-          [[ "$TONGUE" =~ ^[a-z0-9][a-z0-9-]*$ ]] || { echo 'No such language.' >&2; exit 2; }
-          [[ "$ROUNDS" =~ ^[0-9]{1,2}$ ]] || { echo 'Rounds must be a number.' >&2; exit 2; }
-          set -o pipefail
-          python3 arena.py fight "$TONGUE" --docker --rounds "$ROUNDS" --all-must-show --out "$TONGUE.json" | tee result.md
-      - name: Show the result
-        if: always()
-        run: if [ -f result.md ]; then cat result.md >> "$GITHUB_STEP_SUMMARY"; fi
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        if: always()
-        with:
-          name: numbers-${{ inputs.lang }}
-          path: ${{ inputs.lang }}.json
-          if-no-files-found: warn
-          # The merge reads it within hours. A week leaves time to run one language again.
-          retention-days: 7
-          compression-level: 9
-          overwrite: true
+  try1:
+    uses: ./.github/workflows/attempt.yml
+    with:
+      lang: ${{ inputs.lang }}
+      rounds: ${{ inputs.rounds }}
+      cpu: ${{ inputs.cpu }}
+  try2:
+    needs: try1
+    if: needs.try1.outputs.done == 'false'
+    uses: ./.github/workflows/attempt.yml
+    with:
+      lang: ${{ inputs.lang }}
+      rounds: ${{ inputs.rounds }}
+      cpu: ${{ inputs.cpu }}
+  try3:
+    needs: try2
+    if: needs.try2.outputs.done == 'false'
+    uses: ./.github/workflows/attempt.yml
+    with:
+      lang: ${{ inputs.lang }}
+      rounds: ${{ inputs.rounds }}
+      cpu: ${{ inputs.cpu }}
+  try4:
+    needs: try3
+    if: needs.try3.outputs.done == 'false'
+    uses: ./.github/workflows/attempt.yml
+    with:
+      lang: ${{ inputs.lang }}
+      rounds: ${{ inputs.rounds }}
+      cpu: ${{ inputs.cpu }}
+  try5:
+    needs: try4
+    if: needs.try4.outputs.done == 'false'
+    uses: ./.github/workflows/attempt.yml
+    with:
+      lang: ${{ inputs.lang }}
+      rounds: ${{ inputs.rounds }}
+      cpu: ${{ inputs.cpu }}
+      last: true

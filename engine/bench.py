@@ -308,7 +308,7 @@ class Fighter:
         if not self.container:
             return None
         empty = place.empty_disk()
-        workshop = self.dev.disk() - empty
+        workshop = sum(place.extra(self.dev.disk(), empty).values())
         parcel = self.root / "parcel"
         parcel.mkdir()
         for path in self.card["ships"]:
@@ -318,11 +318,12 @@ class Fighter:
         try:
             app.keep()
             app.fresh()
-            whole, own = app.disk() - empty, app.disk("/app")
+            added = place.extra(app.disk(), empty)
+            own = sum(size for path, size in added.items() if path.startswith("/app/"))
             self.ask(app, self.argv, tiny())  # proof that nothing is missing
         finally:
             app.close()
-        return [own, whole - own, workshop]
+        return [own, sum(added.values()) - own, workshop]
 
     def fight(self, rnd):
         self.dev.fresh()

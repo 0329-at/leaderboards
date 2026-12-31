@@ -49,7 +49,7 @@ Lower is better in all of them. Each one exists for every language, compiled or 
 | | **To work on it**: toolchain, packages and caches | 16 times |
 
 Compile time is part of the dev loop, so nobody needs a compiler to be measured.
-Disk is what each image adds to the same empty Debian. A season fought outside
+Disk is every file that an image has and the same empty Debian doesn't, plus what grew. A season fought outside
 Docker has no Disk numbers, and that round is nobody's.
 
 ### How the unit tests work
@@ -86,7 +86,8 @@ A season has 15 rounds. Every language has a machine of its own in CI, and they 
 at the same time. In each round every skin of that language does everything once, one at
 a time, in shuffled order. Every second round runs the order backwards.
 
-The machines have to be alike: the same processor, number of threads, system and base
+CI hands out more than one kind of processor, so every language looks at its machine first
+and gives the wrong ones back. The machines have to be alike: the same processor, number of threads, system and base
 image. `python3 arena.py merge` refuses the whole season when one is different, and says
 which language to run again. It can't see how busy the neighbours on a shared machine
 were. The medians over 15 rounds take out most of that, not all of it, so read a gap of

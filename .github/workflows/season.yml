@@ -5,6 +5,7 @@ on:
     paths:
       - 'engine/**'
       - 'arena.py'
+      - '.github/workflows/attempt.yml'
       - '.github/workflows/measure.yml'
       - '.github/workflows/season.yml'
   # From any branch: a tag like season-1 fights 15 rounds, and trial-1 fights one.

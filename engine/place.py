@@ -17,7 +17,7 @@ BASE = "debian:trixie-slim"
 
 
 def run(argv, **more):
-    return subprocess.run([str(a) for a in argv], capture_output=True, text=True, **more)
+    return subprocess.run([str(a) for a in argv], capture_output=True, text=True, errors="replace", **more)
 
 
 def must(argv, **more):
@@ -126,9 +126,9 @@ class Box:
     def clock(self, argv, *flags):
         return must(["docker", "exec", self.name, "/arena/clock", *flags, "--", *argv])
 
-    def disk(self, folder="/"):
-        """Bytes in every file of this file system. Mounts are left out."""
-        return int(self.shell(f"du -sx --block-size=1 --apparent-size {folder}").split()[0])
+    def disk(self):
+        """{path: bytes} of every file on this file system. Mounts are left out, and two names of one file count once."""
+        return listing(self.shell(LIST))
 
     def close(self, images=True):
         if self.name:
@@ -145,8 +145,26 @@ def build_image(folder, stage):
     return tag
 
 
+LIST = r"find / -xdev \( -type f -o -type l \) -printf '%i %s %p\0'"
+
+
+def listing(text):
+    files, seen = {}, set()
+    for line in text.split("\0")[:-1]:
+        inode, size, path = line.split(" ", 2)
+        if inode not in seen:
+            seen.add(inode)
+            files[path] = int(size)
+    return files
+
+
+def extra(files, empty):
+    """What was added to the empty image. Installing a package can also tidy up, and that earns nobody anything."""
+    return {path: size - empty.get(path, 0) for path, size in files.items() if size > empty.get(path, 0)}
+
+
 def empty_disk():
-    return int(must(["docker", "run", "--rm", BASE, "du", "-sx", "--block-size=1", "--apparent-size", "/"]).split()[0])
+    return listing(must(["docker", "run", "--rm", BASE, "sh", "-c", LIST]))
 
 
 def compile_clock(share, container):
