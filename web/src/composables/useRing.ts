@@ -36,7 +36,8 @@ export function useRing(arena: Arena, { lines, balloons }: ReturnType<typeof use
     const under = chart && (chart.y - all.y) * zoom >= Math.min(...spots.map((s) => s.floor)) - 1
     const box = chart && !under ? { x: (chart.x + chart.width / 2 - all.x) * zoom, y: (chart.y + chart.height / 2 - all.y) * zoom, width: chart.width * zoom, height: chart.height * zoom } : null
     // Balloons stay below the name plates. On a phone the call is as wide as the stage, so they stay below that too.
-    const roof = room.querySelector<HTMLElement>(under ? '.call' : '.hud') ?? room.querySelector<HTMLElement>('.hud')
+    // While somebody plays there is a clock between them, and that has to stay readable.
+    const roof = room.querySelector<HTMLElement>('.count') ?? room.querySelector<HTMLElement>(under ? '.call' : '.hud') ?? room.querySelector<HTMLElement>('.hud')
     ring.size(room.offsetWidth, room.offsetHeight, spots as [Spot, Spot], roof ? roof.offsetTop + roof.offsetHeight : 0, box)
   }
   /** From the first bell until somebody picks again, the chart stands behind the fighters. */
@@ -82,6 +83,7 @@ export function useRing(arena: Arena, { lines, balloons }: ReturnType<typeof use
   watch(corner, (n) => ring?.pick(n))
   watch(behind, (up) => ring?.board(up))
   watch(mood, (m) => ring?.mood(m))
+  watch(() => play.status.value === 'off', fit, { flush: 'post' })
   watch(() => bout.outcome.value, (o) => ring?.result(o?.winner ?? null), { flush: 'post' })
 
   return {
