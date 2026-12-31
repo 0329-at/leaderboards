@@ -247,6 +247,7 @@
 "sound.playing": "À l'écoute",
 "sound.failed": "Pas d'orchestre ce soir",
 "sound.failed.text": "La musique n'a pas chargé. Il te reste les coups.",
+"sound.failed.all": "Le son n'a pas chargé. Appuie encore sur le bouton.",
 "bout.shelf": "Chiffres mesurés",
 "bout.shelf.mirror": "Même langage, deux skins",
 "sound": "Son",

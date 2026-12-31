@@ -197,11 +197,12 @@ describe('the toggle', () => {
   test('turns on, says what is playing, follows the stage, and is remembered', async () => {
     open()
     button().click()
-    await wait()
+    expect(made, 'made during the click itself').toBe(1)
+    await nextTick()
     expect(button().getAttribute('aria-pressed')).toBe('true')
-    expect(made).toBe(1)
+    // The sound code arrives first, and that takes as long as it takes.
+    await vi.waitFor(() => expect(document.body.textContent).toContain('Overtime on Seventh'), 10_000)
     expect(loaded).toEqual(['audio/rooftop.m4a', 'audio/rooftop-bout.m4a'])
-    expect(document.body.textContent).toContain('Overtime on Seventh')
     document.querySelector<HTMLElement>('[data-stage="3"]')!.click()
     await wait()
     expect(loaded.at(-1)).toBe('audio/snow-bout.m4a')
@@ -222,8 +223,7 @@ describe('the toggle', () => {
     vi.stubGlobal('fetch', () => Promise.reject(new TypeError('file://')))
     open()
     button().click()
-    await wait()
-    expect(document.body.textContent).toContain('You still get the punches')
+    await vi.waitFor(() => expect(document.body.textContent).toContain('You still get the punches'), 10_000)
   })
   test('a browser that cannot play sound shows no button', () => {
     vi.unstubAllGlobals()

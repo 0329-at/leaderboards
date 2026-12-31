@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import vue from '@vitejs/plugin-vue'
 import type { Plugin } from 'vite'
@@ -18,13 +18,29 @@ function realPage(): Plugin {
         try {
           const html = readFileSync(at('../docs/index.html'), 'utf8')
             .replace(/<link rel="(?:stylesheet|preload)" href="assets\/[^>]*>\n?/g, '')
-            .replace(/<script src="assets\/app\.js[^"]*"><\/script>/, '<script type="module" src="/src/main.ts"></script>')
+            .replace(/<script [^>]*src="assets\/app\.js[^>]*><\/script>/, '<script type="module" src="/src/main.ts"></script>')
           res.setHeader('content-type', 'text/html')
           res.end(await server.transformIndexHtml(req.url ?? '/', html))
         } catch (error) {
           next(error)
         }
       })
+    },
+  }
+}
+
+/** Every language but English is a small script, because a page opened from disk can't read JSON files. */
+function languages(): Plugin {
+  return {
+    name: 'languages',
+    apply: 'build',
+    generateBundle() {
+      for (const file of readdirSync(at('src/words'))) {
+        const code = file.replace('.json', '')
+        if (code === 'english') continue
+        const words = JSON.stringify(JSON.parse(readFileSync(at(`src/words/${file}`), 'utf8')))
+        this.emitFile({ type: 'asset', fileName: `words/${code}.js`, source: `(window.CompilerBenchWords??={}).${code}=${words}\n` })
+      }
     },
   }
 }
@@ -44,23 +60,29 @@ function licences(mode: string): Plugin {
   }
 }
 
-/** The 3D stage is its own file. Only the arena loads it. `vite build --mode ring` makes it. */
+/** The scripts next to app.js. `vite build --mode ring` makes one. */
+const PARTS: Record<string, string> = {
+  early: 'src/early.ts', // engine/page.py writes this one into the page
+  ring: 'src/ring/index.ts', // everything 3D
+  sound: 'src/audio/index.ts', // for when somebody turns the sound on
+}
+
 export default defineConfig(({ mode }) => ({
   base: './',
   publicDir: at('../docs'), // so data/ links work in dev
-  plugins: [vue(), realPage(), licences(mode)],
+  plugins: [vue({ features: { optionsAPI: false } }), realPage(), (mode === 'ring' || !(mode in PARTS)) && licences(mode), !(mode in PARTS) && languages()],
   build: {
     outDir: at('../docs/assets'),
-    emptyOutDir: mode !== 'ring',
+    emptyOutDir: !(mode in PARTS),
     copyPublicDir: false,
     assetsInlineLimit: 0,
     chunkSizeWarningLimit: 800,
     cssCodeSplit: false,
     target: 'es2022',
     rollupOptions: {
-      input: at(mode === 'ring' ? 'src/ring/index.ts' : 'src/main.ts'),
-      // One classic script: docs/index.html also has to open straight from disk.
-      output: { format: 'iife', entryFileNames: mode === 'ring' ? 'ring.js' : 'app.js', assetFileNames: (file) => (file.names[0]?.endsWith('.css') ? 'app.css' : '[name][extname]') },
+      input: at(PARTS[mode] ?? 'src/main.ts'),
+      // Classic scripts: docs/index.html also has to open straight from disk.
+      output: { format: 'iife', entryFileNames: mode in PARTS ? `${mode}.js` : 'app.js', assetFileNames: (file) => (file.names[0]?.endsWith('.css') ? 'app.css' : '[name][extname]') },
     },
   },
   server: { fs: { allow: [at('.'), at('../docs')] } }, // the tests and dev server read the real page

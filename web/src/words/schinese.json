@@ -247,6 +247,7 @@
 "sound.playing": "正在播放",
 "sound.failed": "今晚乐队缺席",
 "sound.failed.text": "音乐没有加载成功。拳头声还是有的。",
+"sound.failed.all": "声音没有加载成功。再按一次开关试试。",
 "bout.shelf": "实测数据",
 "bout.shelf.mirror": "同一门语言，两种皮肤",
 "sound": "声音",

@@ -247,6 +247,7 @@
 "sound.playing": "Suena ahora",
 "sound.failed": "Hoy no hay banda",
 "sound.failed.text": "La música no cargó. Los golpes sí suenan.",
+"sound.failed.all": "El sonido no cargó. Dale otra vez al botón.",
 "bout.shelf": "Números medidos",
 "bout.shelf.mirror": "Mismo lenguaje, dos skins",
 "sound": "Sonido",
