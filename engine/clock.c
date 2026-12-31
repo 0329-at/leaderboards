@@ -106,7 +106,7 @@ int main(int argc, char **argv) {
     char *questions = slurp(argv[1], &len);
     long long seconds = (long long)(atof(argv[2]) * SECOND), limit = (long long)(atof(argv[4]) * SECOND);
     long least = atol(argv[3]);
-    int errors = open(argv[5], O_WRONLY | O_CREAT | O_TRUNC, 0600), in[2], out[2];
+    int errors = open(argv[5], O_WRONLY | O_CREAT | O_TRUNC, 0644), in[2], out[2];
     if (errors < 0) die(argv[5]);
     if (pipe(in) || pipe(out)) die("pipe");
     fcntl(in[1], F_SETFD, FD_CLOEXEC);

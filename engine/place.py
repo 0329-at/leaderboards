@@ -27,6 +27,10 @@ def must(argv, **more):
     return done.stdout
 
 
+# Nobody edits twice in one second. Python and the make on macOS would miss the second edit. Never on the clock.
+PAUSE = 1.1
+
+
 class Here:
     """A folder with its own empty home. Tools come from this machine."""
 
@@ -70,7 +74,7 @@ class Here:
         self.live = live
 
     def write(self, files):
-        time.sleep(1.1)  # the make that comes with macOS can't tell two edits in one second apart
+        time.sleep(PAUSE)
         for name, text in files.items():
             (self.live / "app" / name).write_text(text)
 
@@ -112,6 +116,7 @@ class Box:
         self.start("none")
 
     def write(self, files):
+        time.sleep(PAUSE)
         for name, text in files.items():
             must(["docker", "exec", "-i", self.name, "sh", "-c", 'cat > "$0"', name], input=text)
 
