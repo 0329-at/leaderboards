@@ -1,0 +1,35 @@
+fun answer(question: String): UInt {
+    val (job, first, second, third) = "$question 0".split(" ")
+    val seed = first.toUInt()
+    val a = second.toInt()
+    val b = third.toInt()
+    return when (job) {
+        "base64" -> base64(seed, a)
+        "bigint" -> bigint(seed, a, b)
+        "csv" -> csv(seed, a)
+        "dates" -> dates(seed, a)
+        "digest" -> digest(seed, a, b)
+        "files" -> files(seed, a)
+        "json" -> json(seed, a)
+        "life" -> life(seed, a, b)
+        "lru" -> lru(seed, a, b)
+        "markdown" -> markdown(seed, a)
+        "matrix" -> matrix(seed, a)
+        "mix" -> mix(seed, a)
+        "nbody" -> nbody(seed, a)
+        "parse" -> parse(seed, a, b)
+        "regex" -> regex(seed, a)
+        "route" -> route(seed, a)
+        "shapes" -> shapes(seed, a)
+        "sieve" -> sieve(seed, a)
+        "snapshots" -> snapshots(seed, a)
+        "sort" -> sort(seed, a)
+        "squeeze" -> squeeze(seed, a)
+        "trees" -> trees(seed, a, b)
+        "vm" -> vm(seed, a)
+        "words" -> words(seed, a)
+        else -> error("No job called $job")
+    }
+}
+
+fun main() = generateSequence(::readlnOrNull).forEach { println(answer(it).toHexString()) }
