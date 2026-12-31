@@ -22,12 +22,12 @@
     "lose": ["I was monkey patched into this."]
   },
   "rivals": {
-    "javascript": {
+    "typescript": {
       "meet": [
         "I built half the web before breakfast.",
-        "Cute. I rebuilt it again by lunch.",
+        "And nobody wrote down the types.",
         "Say please. My blocks like manners.",
-        "I don't say please. I say undefined."
+        "Sign here. My functions like contracts."
       ],
       "me": {
         "hit": ["That one was magic. Don't look it up."],
@@ -36,10 +36,10 @@
         "lose": ["Off the rails."]
       },
       "them": {
-        "hit": ["Someone install a guard for that."],
-        "hurt": ["I'm rewriting myself after this."],
-        "win": ["There's a new framework for beating you."],
-        "lose": ["I'll be back with a new framework."]
+        "hit": ["Property 'guard' does not exist on you."],
+        "hurt": ["I can't infer where that came from."],
+        "win": ["Your magic has no signature. I checked."],
+        "lose": ["Cast aside. As unknown."]
       }
     }
   }
