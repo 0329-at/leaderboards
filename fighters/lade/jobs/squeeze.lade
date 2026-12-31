@@ -1,0 +1,161 @@
+import { Rng, next, fnvBytes } from "../src/kit";
+
+data HNode {
+  count: i32,
+  id: i32,
+  left: i32,
+  right: i32,
+}
+
+fn plant(data: Bytes, nodeList: HNode[]): i32 {
+  const counts: i32[] = [];
+  let ci = 0;
+  while (ci < 256) {
+    counts.push(0);
+    ci += 1;
+  }
+  let di = 0;
+  while (di < data.length) {
+    const b = data.get(di);
+    counts[b] = counts[b] + 1;
+    di += 1;
+  }
+  const active: i32[] = [];
+  let i = 0;
+  while (i < 256) {
+    if (counts[i] > 0) {
+      const idx = nodeList.length;
+      nodeList.push(HNode { count: counts[i], id: i, left: -1, right: -1 });
+      active.push(idx);
+    }
+    i += 1;
+  }
+  let made = 256;
+  while (active.length > 1) {
+    active.sort((ia: i32, ib: i32): i32 => {
+      const na = nodeList[ia];
+      const nb = nodeList[ib];
+      if (na.count != nb.count) {
+        return nb.count - na.count;
+      }
+      return nb.id - na.id;
+    });
+    const last = active.length;
+    const aIdx = active[last - 1];
+    const bIdx = active[last - 2];
+    active.pop();
+    active.pop();
+    const sum = nodeList[aIdx].count + nodeList[bIdx].count;
+    const newIdx = nodeList.length;
+    nodeList.push(HNode { count: sum, id: made, left: aIdx, right: bIdx });
+    made += 1;
+    active.push(newIdx);
+  }
+  return active[0];
+}
+
+fn buildCodes(
+  nodeList: HNode[],
+  idx: i32,
+  bits: u32,
+  size: i32,
+  codeBits: i32[],
+  codeSizes: i32[]
+): void {
+  const node = nodeList[idx];
+  if (node.left >= 0 && node.right >= 0) {
+    buildCodes(nodeList, node.left, bits << 1, size + 1, codeBits, codeSizes);
+    buildCodes(nodeList, node.right, (bits << 1) | 1, size + 1, codeBits, codeSizes);
+  } else {
+    codeBits[node.id] = bits as i32;
+    codeSizes[node.id] = size;
+  }
+}
+
+export fn squeeze(seed: u32, n: u32): u32 {
+  const r = Rng { x: seed };
+  const len = n as i32;
+  const data = Bytes.alloc(len);
+  let i = 0;
+  while (i < len) {
+    const a = next(r);
+    const b = next(r);
+    data.set(i, ((a & b) >> 28) as i32);
+    i += 1;
+  }
+
+  const nodeList: HNode[] = [];
+  const root = plant(data, nodeList);
+
+  const codeBits: i32[] = [];
+  const codeSizes: i32[] = [];
+  let ci = 0;
+  while (ci < 256) {
+    codeBits.push(0);
+    codeSizes.push(0);
+    ci += 1;
+  }
+  buildCodes(nodeList, root, 0, 0, codeBits, codeSizes);
+
+  const packedBuf: i32[] = [];
+  let hold: u32 = 0;
+  let held = 0;
+  let total = 0;
+  i = 0;
+  while (i < len) {
+    const b = data.get(i);
+    const bits = codeBits[b] as u32;
+    const size = codeSizes[b];
+    hold = (hold << (size as u32)) | bits;
+    held += size;
+    total += size;
+    while (held >= 8) {
+      held -= 8;
+      packedBuf.push((hold >> (held as u32)) as i32);
+      hold = hold & ((1 << (held as u32)) - 1);
+    }
+    i += 1;
+  }
+  if (held > 0) {
+    packedBuf.push((hold << ((8 - held) as u32)) as i32);
+  }
+
+  const packed = Bytes.alloc(packedBuf.length);
+  i = 0;
+  while (i < packedBuf.length) {
+    packed.set(i, packedBuf[i]);
+    i += 1;
+  }
+
+  const unpacked = Bytes.alloc(len);
+  let outPos = 0;
+  let cur = root;
+  i = 0;
+  while (i < total) {
+    const bit = ((packed.get(i >> 3) as i32) >> (7 - (i & 7))) & 1;
+    let child = nodeList[cur].left;
+    if (bit != 0) {
+      child = nodeList[cur].right;
+    }
+    if (nodeList[child].left < 0) {
+      unpacked.set(outPos, nodeList[child].id);
+      outPos += 1;
+      cur = root;
+    } else {
+      cur = child;
+    }
+    i += 1;
+  }
+
+  if (outPos != len) {
+    return 0;
+  }
+  i = 0;
+  while (i < len) {
+    if (unpacked.get(i) != data.get(i)) {
+      return 0;
+    }
+    i += 1;
+  }
+  return fnvBytes(packed) ^ (total as u32);
+}

@@ -1,0 +1,36 @@
+{
+  "name": "Lade",
+  "url": "https://github.com/lade-lang/ladec-native",
+  "safety": {
+    "types": "Static type checker in ladec",
+    "memory": "Bounds-checked arrays and Bytes, reference counting (kklib)"
+  },
+  "skins": {
+    "native": {
+      "name": "Native",
+      "how": "Compiled to native code via C and Clang",
+      "tools": [
+        "ladec-native",
+        "clang",
+        "make"
+      ],
+      "version": "ladec-native --version",
+      "says": "@lade/lang ",
+      "fetch": null,
+      "packages": null,
+      "dev": {
+        "check": null,
+        "build": "make -sj4 dev",
+        "run": "build/dev/arena",
+        "test": "make -sj4 test"
+      },
+      "release": {
+        "build": "make -sj4 release",
+        "run": "build/release/arena"
+      },
+      "ships": [
+        "build/release/arena"
+      ]
+    }
+  }
+}

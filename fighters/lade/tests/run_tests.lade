@@ -1,0 +1,58 @@
+import { writeLine } from "../src/io";
+import { testBase64 } from "./test_base64";
+import { testBigint } from "./test_bigint";
+import { testCsv } from "./test_csv";
+import { testDates } from "./test_dates";
+import { testDigest } from "./test_digest";
+import { testFiles } from "./test_files";
+import { testJson } from "./test_json";
+import { testLife } from "./test_life";
+import { testLru } from "./test_lru";
+import { testMarkdown } from "./test_markdown";
+import { testMatrix } from "./test_matrix";
+import { testMix } from "./test_mix";
+import { testNbody } from "./test_nbody";
+import { testParse } from "./test_parse";
+import { testRegex } from "./test_regex";
+import { testRoute } from "./test_route";
+import { testShapes } from "./test_shapes";
+import { testSieve } from "./test_sieve";
+import { testSnapshots } from "./test_snapshots";
+import { testSort } from "./test_sort";
+import { testSqueeze } from "./test_squeeze";
+import { testTrees } from "./test_trees";
+import { testVm } from "./test_vm";
+import { testWords } from "./test_words";
+
+export fn main(): i32 {
+  let failed = 0;
+  if (!testBase64()) { writeLine("FAIL base64"); failed += 1; }
+  if (!testBigint()) { writeLine("FAIL bigint"); failed += 1; }
+  if (!testCsv()) { writeLine("FAIL csv"); failed += 1; }
+  if (!testDates()) { writeLine("FAIL dates"); failed += 1; }
+  if (!testDigest()) { writeLine("FAIL digest"); failed += 1; }
+  if (!testFiles()) { writeLine("FAIL files"); failed += 1; }
+  if (!testJson()) { writeLine("FAIL json"); failed += 1; }
+  if (!testLife()) { writeLine("FAIL life"); failed += 1; }
+  if (!testLru()) { writeLine("FAIL lru"); failed += 1; }
+  if (!testMarkdown()) { writeLine("FAIL markdown"); failed += 1; }
+  if (!testMatrix()) { writeLine("FAIL matrix"); failed += 1; }
+  if (!testMix()) { writeLine("FAIL mix"); failed += 1; }
+  if (!testNbody()) { writeLine("FAIL nbody"); failed += 1; }
+  if (!testParse()) { writeLine("FAIL parse"); failed += 1; }
+  if (!testRegex()) { writeLine("FAIL regex"); failed += 1; }
+  if (!testRoute()) { writeLine("FAIL route"); failed += 1; }
+  if (!testShapes()) { writeLine("FAIL shapes"); failed += 1; }
+  if (!testSieve()) { writeLine("FAIL sieve"); failed += 1; }
+  if (!testSnapshots()) { writeLine("FAIL snapshots"); failed += 1; }
+  if (!testSort()) { writeLine("FAIL sort"); failed += 1; }
+  if (!testSqueeze()) { writeLine("FAIL squeeze"); failed += 1; }
+  if (!testTrees()) { writeLine("FAIL trees"); failed += 1; }
+  if (!testVm()) { writeLine("FAIL vm"); failed += 1; }
+  if (!testWords()) { writeLine("FAIL words"); failed += 1; }
+  if (failed > 0) {
+    return 1;
+  }
+  writeLine("PASS 24");
+  return 0;
+}

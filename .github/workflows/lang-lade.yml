@@ -1,0 +1,23 @@
+# Written by `python3 arena.py ci`. Don't edit: every language gets the same.
+name: 'Lade'
+on:
+  pull_request:
+    paths:
+      - 'fighters/lade/**'
+      - 'engine/**'
+      - 'arena.py'
+      - '.github/workflows/attempt.yml'
+      - '.github/workflows/lang-lade.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: lade-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  fight:
+    uses: ./.github/workflows/attempt.yml
+    with:
+      lang: lade
+      # Here every answer has to be right, on any machine. Numbers for the page come from the Season workflow.
+      rounds: '1'

@@ -1,0 +1,46 @@
+import { Rng, fold, next } from "../src/kit";
+
+export fn matrix(seed: u32, n: u32): u32 {
+  const m = n as i32;
+  const size = m * m;
+  const r = Rng { x: seed };
+  const a: f64[] = [];
+  const bt: f64[] = [];
+
+  let idx = 0;
+  while (idx < size) {
+    a.push(((next(r) >> 8) % 1000) as f64);
+    bt.push(0.0);
+    idx += 1;
+  }
+
+  let row = 0;
+  while (row < m) {
+    let col = 0;
+    while (col < m) {
+      bt[col * m + row] = ((next(r) >> 8) % 1000) as f64;
+      col += 1;
+    }
+    row += 1;
+  }
+
+  let total: u32 = 0;
+  row = 0;
+  while (row < m) {
+    const rowOff = row * m;
+    let col = 0;
+    while (col < m) {
+      const colOff = col * m;
+      let cell = 0.0;
+      let k = 0;
+      while (k < m) {
+        cell += a[rowOff + k] * bt[colOff + k];
+        k += 1;
+      }
+      total = fold(total, (cell as i64) as u32);
+      col += 1;
+    }
+    row += 1;
+  }
+  return total;
+}
