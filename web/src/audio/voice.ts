@@ -34,7 +34,10 @@ export function voice(lang: string) {
   let n = 2166136261
   for (const c of lang) n = Math.imul(n ^ c.charCodeAt(0), 16777619)
   n = (n ^ (n >>> 15)) >>> 0
-  return { throat: THROATS[n % 3]!, midi: 52 + (n >>> 4) % 9 * 3, beat: 0.082 + (n >>> 9) % 4 * 0.009 }
+  // Spread the high bits across the same 82–109 ms range. Four speeds
+  // gave fighters with a shared throat and pitch only four distinct voices.
+  const pace = (n >>> 9) / 0x7fffff
+  return { throat: THROATS[n % 3]!, midi: 52 + (n >>> 4) % 9 * 3, beat: 0.082 + pace * 0.027 }
 }
 
 /** Make-believe talking, one blip per syllable, spoken the way the balloon looks. Where it comes from is up to the engine. */

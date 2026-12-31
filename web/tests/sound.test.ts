@@ -109,6 +109,17 @@ describe('tunes and effects', () => {
 describe('voices', () => {
   const chat = { shape: 'oval', tail: 'curl', letters: 'plain', marks: [] }
   const words = 'Is that all you have?'
+  test('fighters with a shared throat and pitch still speak at different speeds', () => {
+    const left = voice('go')
+    const right = voice('mlf')
+    expect(left.throat).toBe(right.throat)
+    expect(left.midi).toBe(right.midi)
+    expect(Math.abs(left.beat - right.beat)).toBeGreaterThan(0.01)
+    for (const id of ['go', 'mlf']) {
+      expect(voice(id).beat).toBeGreaterThanOrEqual(0.082)
+      expect(voice(id).beat).toBeLessThanOrEqual(0.109)
+    }
+  })
   test('one blip per syllable, in any script, and never a whole speech', () => {
     expect(syllables('Is that all you have?')).toHaveLength(6)
     expect(syllables('来战斗吧')).toHaveLength(4)
