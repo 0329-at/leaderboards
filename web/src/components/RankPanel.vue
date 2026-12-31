@@ -38,7 +38,7 @@ const tabs = computed(() => [{ at: null, name: t('rank.overall'), glyph: CUP }, 
         <li v-for="f in waiting" :key="f.lang" class="waits" :style="{ '--c': f.color }"><a :href="`#/fighter/${f.id}`"><i>–</i><LogoMark :fighter="f" /><span><b>{{ f.name }}</b></span><em>{{ t('roster.unranked') }}</em></a></li>
       </TransitionGroup>
       <a class="all" href="#/rankings">{{ t('rank.all') }} ›</a>
-      <a v-if="rows.length && data.season.ci_run" class="from" :href="data.season.ci_run" target="_blank" rel="noopener">{{ t('rules.season.ci') }} · {{ data.season.date }} ↗</a>
+      <a v-if="rows.length && data.measured.ci_run" class="from" :href="data.measured.ci_run" target="_blank" rel="noopener">{{ t('rules.measured.ci') }} · {{ data.measured.date }} ↗</a>
       <a class="go join" :href="data.join" target="_blank" rel="noopener">{{ t('roster.join') }}</a>
     </div>
   </aside>

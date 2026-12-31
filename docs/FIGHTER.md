@@ -77,7 +77,7 @@ Debian that everybody is compared with is `debian:trixie-slim`. After `fetch`, t
   what git ignores.
 - **Everything else counts as your source**, build files too. A stray file, even a hidden one, makes
   you bigger or stops the count. Together they stay under 1 MiB, with no symlinks.
-- **No lock files.** Name version ranges. CI picks the newest and the season writes it down.
+- **No lock files.** Name version ranges. CI picks the newest and writes it down with the numbers.
 
 ### A file type the arena doesn't know
 

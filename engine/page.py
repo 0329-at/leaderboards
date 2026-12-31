@@ -7,7 +7,7 @@ import shutil
 
 from engine import bench, report, roster
 
-DOCS = bench.SEASON.parent.parent
+DOCS = bench.ROOT / "docs"
 FONTS = ("chakra-petch-latin-500-normal", "saira-latin-wght-italic")
 
 # What is on the screen until the script runs: the top bar as AppBar.vue draws it, on the first stage's colours. Every page has it.
@@ -37,8 +37,8 @@ def plain(data):
     return f"<h1>The ladder</h1><p>The arena needs JavaScript. The results do not.</p><table><tr><th>#</th><th>Language</th><th>Score</th>{head}</tr>{rows}</table>"
 
 
-def build(season):
-    data = roster.data(season)
+def build(measured):
+    data = roster.data(measured)
     blob = json.dumps(data, separators=(",", ":"), ensure_ascii=False).replace("<", "\\u003c")
     held = sum(h is not None for h in data["holders"])
     fonts = "\n".join(f'<link rel="preload" href="assets/{f}.woff2" as="font" type="font/woff2" crossorigin>' for f in FONTS)
@@ -65,22 +65,22 @@ def build(season):
 """
 
 
-def readme(season):
+def readme(measured):
     path = bench.ROOT / "README.md"
     text = path.read_text()
     start, end = "<!-- LADDER: START -->\n", "<!-- LADDER: END -->"
     at, to = text.index(start) + len(start), text.index(end)
-    host = season["machine"]
+    host = measured["machine"]
     where = f"[Public CI run]({host['ci_run']})" if host["ci_run"] else "Fought on a contributor's own computer, not CI"
-    note = f"{where}: {host['cpu']}, {host['system']}, {season['rounds']} rounds, {season['finished'][:10]}."
-    board = f"{roster.table(season)}\n\n{note}" if season["rounds"] else "No season yet. The ladder is empty and every belt is up for grabs."
+    note = f"{where}: {host['cpu']}, {host['system']}, {measured['rounds']} rounds, {measured['finished'][:10]}."
+    board = f"{roster.table(measured)}\n\n{note}" if measured["rounds"] else "No numbers yet. The ladder is empty and every belt is up for grabs."
     return path, f"{text[:at]}{board}\n{text[to:]}"
 
 
 def preview(path, to=bench.ROOT / ".work" / "local"):
     """The whole site with the numbers from one file, in a folder git ignores. Nothing in docs/ changes."""
-    season = json.loads(path.read_text())
-    pages = {"index.html": build(season), "results/index.html": report.build(season)}
+    measured = json.loads(path.read_text())
+    pages = {"index.html": build(measured), "results/index.html": report.build(measured)}
     for folder in ("assets", "audio"):
         shutil.copytree(DOCS / folder, to / folder, dirs_exist_ok=True)
     for name, text in pages.items():
@@ -91,8 +91,8 @@ def preview(path, to=bench.ROOT / ".work" / "local"):
 
 
 def render(check=False):
-    season = roster.published()
-    stale = [(path, text) for path, text in ((DOCS / "index.html", build(season)), (DOCS / "results/index.html", report.build(season)), readme(season))
+    measured = roster.published()
+    stale = [(path, text) for path, text in ((DOCS / "index.html", build(measured)), (DOCS / "results/index.html", report.build(measured)), readme(measured))
              if not path.exists() or path.read_text() != text]
     for path, text in stale:
         name = path.relative_to(bench.ROOT)

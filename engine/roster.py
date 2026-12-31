@@ -1,4 +1,4 @@
-"""What the page knows: who is in, what the season measured, and who holds which belt."""
+"""What the page knows: who is in, what was measured, and who holds which belt."""
 from __future__ import annotations
 from colorsys import hls_to_rgb
 from hashlib import sha256
@@ -8,13 +8,13 @@ import math
 from pathlib import Path
 import statistics
 
-from engine import bench, code, look, score
+from engine import bench, code, look, numbers, score
 
 REPO = "https://github.com/CompilerBench/leaderboards"
 JOIN = f"{REPO}/blob/main/CONTRIBUTING.md"
 MIB = 2**20
 # Six stats, one belt each. Every stat is made of parts that weigh the same: name, unit, and how
-# many times better counts as a full win. A full win is set once per season and never per language.
+# many times better counts as a full win. A full win is the same for everybody and never set per language.
 AXES = {
     "expressiveness": (("size", "tokens", 2), ("boilerplate", "x", 1.25), ("change", "tokens", 2)),
     "dev-loop": (("session", "ms", 8),),
@@ -31,10 +31,10 @@ mean = statistics.geometric_mean
 median = statistics.median
 
 
-def trouble(season):
+def trouble(measured):
     """Every failed round, in words."""
-    return [f"{ident}: {why}" for ident, why in season["absent"].items()] + \
-           [f"{r['fighter']}, round {r['round'] + 1}: {r['error']}" for r in season["runs"] if "error" in r]
+    return [f"{ident}: {why}" for ident, why in measured["absent"].items()] + \
+           [f"{r['fighter']}, round {r['round'] + 1}: {r['error']}" for r in measured["runs"] if "error" in r]
 
 
 def spare(peak, start):
@@ -42,13 +42,13 @@ def spare(peak, start):
     return max((peak - start) / MIB, LEAST_MIB)
 
 
-def rounds(season, ident, lang):
+def rounds(measured, ident, lang):
     """Six lists for one fighter, with the parts of that stat for every round."""
-    source, info = season["code"][lang], season["fighters"][ident]
+    source, info = measured["code"][lang], measured["fighters"][ident]
     size = [source["tokens"], source["stripped"] / source["gzip"], sum(source["changes"].values())]
     disk = [(info["disk"][0] + info["disk"][1]) / MIB, info["disk"][2] / MIB] if info["disk"] else None
     out = [[] for _ in AXES]
-    for run in (r for r in season["runs"] if r["fighter"] == ident):
+    for run in (r for r in measured["runs"] if r["fighter"] == ident):
         start, held = (median(s[n] for s in run["startup"]) for n in (0, 1))
         jobs = run["jobs"]
         parts = (size, [sum(run["loop"]) / 1e6], [start / 1e6, held / MIB],
@@ -63,17 +63,17 @@ def scales():
     return [[(1 / len(parts), full) for _, _, full in parts] for parts in AXES.values()]
 
 
-def results(season):
+def results(measured):
     """Medians, loads, the call for every pair and stat, and who beats everybody else in each stat.
 
     One failure and a fighter has no numbers at all. A stat that was not measured belongs to nobody."""
     langs = {k: v["lang"] for k, v in bench.load().items()}
-    failed = {r["fighter"] for r in season["runs"] if "error" in r}
+    failed = {r["fighter"] for r in measured["runs"] if "error" in r}
     parts, loads = {}, {}
-    for ident in season["fighters"]:
+    for ident in measured["fighters"]:
         if ident in failed:
             continue
-        rows = rounds(season, ident, langs[ident])
+        rows = rounds(measured, ident, langs[ident])
         parts[ident] = [[round(median(column), 3) for column in zip(*row)] if row[0] else None for row in rows]
         loads[ident] = [round(score.load(p, s), 4) if p else None for p, s in zip(parts[ident], scales())]
     calls = {(a, b): "".join(score.verdict(loads[a][i], loads[b][i]) for i in range(len(AXES))) for a, b in combinations(parts, 2)}
@@ -85,24 +85,24 @@ def results(season):
         champions = [a for a in parts if (others := [b for b in parts if langs[b] != langs[a]]) and all(call(a, b)[i] == "a" for b in others)]
         holders.append(min(champions, key=lambda k: (loads[k][i], k), default=None))
     ranks, scores = score.ladder(flat, langs, call)
-    # What counts as a big win is read off the season itself, stat by stat.
+    # What counts as a big win is read off the numbers themselves, stat by stat.
     fights = [(a, b) for a, b in calls if langs[a] != langs[b]]
     big = [score.cutoff([abs(loads[a][i] - loads[b][i]) for a, b in fights if calls[a, b][i] != "="], len(fights)) for i in range(len(AXES))]
     return {"parts": parts, "loads": loads, "calls": calls, "call": call, "holders": holders, "ladder": ranks, "scores": scores, "big": big}
 
 
-def bonus(season, fighters):
+def bonus(measured, fighters):
     """The most memory from a clean copy to passing tests. Three readings each, and the lowest median holds the belt."""
     cards = bench.load()
-    held = {k: median(season["fighters"][k]["cold_memory"]) / MIB for k in fighters}
+    held = {k: median(measured["fighters"][k]["cold_memory"]) / MIB for k in fighters}
     holder = next((a for a in held if any(cards[b]["lang"] != cards[a]["lang"] for b in held)
                    and all(held[a] < held[b] for b in held if cards[b]["lang"] != cards[a]["lang"])), None)
     return {"holder": holder, "values": {k: round(v, 1) for k, v in held.items()}}
 
 
-def details(season, ident):
+def details(measured, ident):
     """Numbers for a language's own page. None of them score."""
-    info, runs = season["fighters"][ident], [r for r in season["runs"] if r["fighter"] == ident]
+    info, runs = measured["fighters"][ident], [r for r in measured["runs"] if r["fighter"] == ident]
     held = median(s[1] for r in runs for s in r["startup"])
     jobs = {}
     for job in bench.JOBS:
@@ -120,9 +120,9 @@ def shade(ident):
     return "#" + "".join(f"{round(c * 255):02x}" for c in hls_to_rgb(sha256(ident.encode()).digest()[0] % 24 / 24, .62, .55))
 
 
-def data(season):
+def data(measured):
     """Everything web/ needs. Its shape is RawData in web/src/lib/types.ts."""
-    found, cards = results(season), bench.load()
+    found, cards = results(measured), bench.load()
     ranked = {row["id"]: n for n, row in enumerate(found["ladder"])}
     langs = {}
     for ident, card in cards.items():
@@ -135,8 +135,8 @@ def data(season):
         for ident in sorted(langs[lang], key=lambda k: (-found["scores"].get(k, -1), k)):
             skin = {"id": ident, "name": cards[ident]["skin"], "how": cards[ident]["how"], **its["skins"].get(cards[ident]["kit"], {})}
             if ident in found["parts"]:
-                skin |= {"version": season["fighters"][ident]["version"], "score": found["scores"].get(ident, 50), "loads": found["loads"][ident],
-                         "parts": found["parts"][ident], "more": details(season, ident)}
+                skin |= {"version": measured["fighters"][ident]["version"], "score": found["scores"].get(ident, 50), "loads": found["loads"][ident],
+                         "parts": found["parts"][ident], "more": details(measured, ident)}
             skins.append(skin)
         fighter = {"id": lang, "name": card["name"], "url": card["url"], "code": f"{REPO}/tree/main/fighters/{lang}",
                    "color": its["color"] or shade(lang), **its["moves"], "skins": skins}
@@ -144,8 +144,8 @@ def data(season):
             fighter["show"] = its["show"]
         if its["logo"]:
             fighter["logo"] = its["logo"]
-        if lang in season["code"]:
-            fighter["source"] = {key: season["code"][lang][key] for key in ("tokens", "lines", "bytes", "gzip", "changes")}
+        if lang in measured["code"]:
+            fighter["source"] = {key: measured["code"][lang][key] for key in ("tokens", "lines", "bytes", "gzip", "changes")}
         fighters.append(fighter)
     # A rival may be on its way still. Those lines wait.
     rivals = {pair: sides for its in looks.values() for pair, sides in its["rivals"].items() if set(sides) <= {f["id"] for f in fighters}}
@@ -155,8 +155,8 @@ def data(season):
             "effects": {key: look.EFFECTS[key] for key in ("combos", "shapes")}, "big": found["big"],
             "show": {key: look.SHOWTIME[key] for key in (*look.STYLES.values(), "anyone")} | {"balloons": look.BALLOONS, "rivals": rivals},
             "real": real, "verdicts": "".join(found["call"](a, b) for a, b in combinations(real, 2)), "holders": found["holders"],
-            "bonus": bonus(season, real), "ladder": found["ladder"], "draw": score.DRAW,
-            "season": {"rounds": season["rounds"], "date": season["finished"][:10], **season["machine"]}, "join": JOIN}
+            "bonus": bonus(measured, real), "ladder": found["ladder"], "draw": score.DRAW,
+            "measured": {"rounds": measured["rounds"], "date": measured["finished"][:10], **measured["machine"]}, "join": JOIN}
 
 
 def shown(value, unit):
@@ -178,16 +178,16 @@ def headline(axis, parts):
 
 
 def published():
-    """The season in docs/data, or an empty one. Without a season everybody is listed with no numbers."""
-    if bench.SEASON.exists():
-        return json.loads(bench.SEASON.read_text())
+    """The numbers in docs/data. Without any, everybody is listed with 0 bouts."""
+    if numbers.FILE.exists():
+        return json.loads(numbers.FILE.read_text())
     return {"machine": {"system": "", "arch": "", "cpu": "", "cpus": 0, "ci_run": None, "image": None}, "rounds": 0, "absent": {}, "order": [],
             "code": {}, "fighters": {}, "runs": [], "started": "", "finished": ""}
 
 
-def table(season):
+def table(measured):
     """The ladder as Markdown, for the README and the terminal."""
-    found, cards = results(season), bench.load()
+    found, cards = results(measured), bench.load()
     lines = ["| # | Language | Score | W-L-D | " + " | ".join(WORDS[f"axis.{a}"] for a in AXES) + " |", "|--:|---|--:|---|" + "--:|" * len(AXES)]
     for n, row in enumerate(found["ladder"], 1):
         skin = row["skin"]
