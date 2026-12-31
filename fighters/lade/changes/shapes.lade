@@ -1,0 +1,100 @@
+import { Rng, next, roll } from "../src/kit";
+
+codata Shape {
+  fn hit(x: u32): u32;
+}
+
+data ShapeState {
+  mut v: u32,
+}
+
+fn makeAdder(init: u32): Shape {
+  const state = ShapeState { v: init };
+  return Shape {
+    fn hit(x: u32): u32 {
+      state.v = state.v + x;
+      return state.v >> 3;
+    }
+  };
+}
+
+fn makeScaler(init: u32): Shape {
+  const state = ShapeState { v: init };
+  return Shape {
+    fn hit(x: u32): u32 {
+      state.v = (state.v ^ x) * 31;
+      return state.v >> 5;
+    }
+  };
+}
+
+fn makeTurner(init: u32): Shape {
+  const state = ShapeState { v: init };
+  return Shape {
+    fn hit(x: u32): u32 {
+      state.v = ((state.v << 5) | (state.v >> 27)) + x;
+      return state.v;
+    }
+  };
+}
+
+fn makeCounter(init: u32): Shape {
+  const state = ShapeState { v: init };
+  return Shape {
+    fn hit(x: u32): u32 {
+      state.v = state.v + 1;
+      return state.v * x;
+    }
+  };
+}
+
+fn makeMixer(init: u32): Shape {
+  const state = ShapeState { v: init };
+  return Shape {
+    fn hit(x: u32): u32 {
+      const old = state.v;
+      state.v = (old + x) ^ (old >> 7);
+      return state.v >> 1;
+    }
+  };
+}
+
+fn makeShape(x: u32): Shape {
+  const kind = x % 5;
+  if (kind == 0) {
+    return makeAdder(x);
+  }
+  if (kind == 1) {
+    return makeScaler(x);
+  }
+  if (kind == 2) {
+    return makeTurner(x);
+  }
+  if (kind == 3) {
+    return makeCounter(x);
+  }
+  return makeMixer(x);
+}
+
+export fn shapes(seed: u32, steps: u32): u32 {
+  const r = Rng { x: seed };
+  const list: Shape[] = [];
+  let i = 0;
+  while (i < 1024) {
+    list.push(makeShape(next(r)));
+    i += 1;
+  }
+  let x = r.x;
+  let s: u32 = 0;
+  while (s < steps) {
+    const idx = ((x >> 12) & 1023) as i32;
+    x = roll(x) ^ list[idx].hit(x);
+    s += 1;
+  }
+  let j = 0;
+  while (j < 1024) {
+    x = x * 33 + list[j].hit(1);
+    j += 1;
+  }
+  return x;
+}

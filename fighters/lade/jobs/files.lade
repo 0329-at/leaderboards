@@ -1,0 +1,51 @@
+import { readFile, removeFile, writeFile } from "../src/io";
+import { Rng, fnvStr, fold, word } from "../src/kit";
+
+const PATH = "chore.txt";
+
+fn rstripLine(s: string): string {
+  let end = s.length;
+  while (end > 0) {
+    const c = s.charCodeAt(end - 1);
+    if (c == 13 || c == 10 || c == 32 || c == 9) {
+      end -= 1;
+    } else {
+      break;
+    }
+  }
+  if (end == s.length) {
+    return s;
+  }
+  return s.slice(0, end);
+}
+
+export fn files(seed: u32, n: u32): u32 {
+  const r = Rng { x: seed };
+  const lines: string[] = [];
+  let i: u32 = 0;
+  while (i < n) {
+    lines.push(word(r));
+    i += 1;
+  }
+  let content = "";
+  if (lines.length > 0) {
+    content = lines.join("\n") ++ "\n";
+  }
+  if (writeFile(PATH, content) != 0) {
+    return 0;
+  }
+  const text = readFile(PATH);
+  let total: u32 = 0;
+  let start = 0;
+  const len = text.length;
+  while (start < len) {
+    let end = start;
+    while (end < len && text.charCodeAt(end) != 10) {
+      end += 1;
+    }
+    total = fold(total, fnvStr(rstripLine(text.slice(start, end))));
+    start = end + 1;
+  }
+  removeFile(PATH);
+  return total;
+}

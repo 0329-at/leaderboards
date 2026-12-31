@@ -1,0 +1,35 @@
+import { roll } from "../src/kit";
+
+data Tree =
+  | Leaf { value: u32 }
+  | Branch { value: u32, left: Tree, right: Tree }
+
+fn build(depth: u32, x: u32): Tree {
+  if (depth == 0) {
+    return Tree.Leaf { value: x };
+  }
+  const nextX = roll(x);
+  return Tree.Branch {
+    value: x,
+    left: build(depth - 1, nextX),
+    right: build(depth - 1, nextX + 1),
+  };
+}
+
+fn sumTree(node: Tree): u32 {
+  return match node {
+    Tree.Leaf { value } => value
+    Tree.Branch { value, left, right } => (sumTree(left) * 31 ^ sumTree(right)) + value
+  };
+}
+
+export fn trees(seed: u32, depth: u32, rounds: u32): u32 {
+  const kept = build(depth, seed);
+  let total: u32 = 0;
+  let r: u32 = 0;
+  while (r < rounds) {
+    total = total * 33 + sumTree(build(depth, seed + r));
+    r += 1;
+  }
+  return total ^ sumTree(kept);
+}

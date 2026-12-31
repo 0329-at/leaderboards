@@ -1,0 +1,143 @@
+import { Rng, fold, next } from "../src/kit";
+
+const BASE: i64 = 1000000000;
+
+fn mulSmall(limbs: i32[], m: u32): void {
+  const factor = m as i64;
+  let carry: i64 = 0;
+  let i = 0;
+  while (i < limbs.length) {
+    const cur = (limbs[i] as i64) * factor + carry;
+    limbs[i] = (cur % BASE) as i32;
+    carry = cur / BASE;
+    i += 1;
+  }
+  while (carry > 0) {
+    limbs.push((carry % BASE) as i32);
+    carry = carry / BASE;
+  }
+}
+
+fn addOne(limbs: i32[]): void {
+  let carry: i64 = 1;
+  let i = 0;
+  while (i < limbs.length && carry > 0) {
+    const cur = (limbs[i] as i64) + carry;
+    limbs[i] = (cur % BASE) as i32;
+    carry = cur / BASE;
+    i += 1;
+  }
+  if (carry > 0) {
+    limbs.push(carry as i32);
+  }
+}
+
+fn mulBig(a: i32[], b: i32[]): i32[] {
+  const an = a.length;
+  const bn = b.length;
+  const out: i32[] = [];
+  let k = 0;
+  while (k < an + bn) {
+    out.push(0);
+    k += 1;
+  }
+  let i = 0;
+  while (i < an) {
+    const ai = a[i] as i64;
+    if (ai != 0) {
+      let carry: i64 = 0;
+      let j = 0;
+      while (j < bn) {
+        const idx = i + j;
+        const cur = (out[idx] as i64) + ai * (b[j] as i64) + carry;
+        out[idx] = (cur % BASE) as i32;
+        carry = cur / BASE;
+        j += 1;
+      }
+      let idx = i + bn;
+      while (carry > 0) {
+        const cur = (out[idx] as i64) + carry;
+        out[idx] = (cur % BASE) as i32;
+        carry = cur / BASE;
+        idx += 1;
+      }
+    }
+    i += 1;
+  }
+  while (out.length > 1 && out[out.length - 1] == 0) {
+    out.pop();
+  }
+  return out;
+}
+
+fn product(r: Rng, n: u32): i32[] {
+  const limbs: i32[] = [1];
+  let i: u32 = 0;
+  while (i < n) {
+    mulSmall(limbs, next(r) | 1);
+    i += 1;
+  }
+  return limbs;
+}
+
+fn fnvLimbTrimmed(h0: u32, v0: i32): u32 {
+  let h = h0;
+  let v = v0;
+  if (v == 0) {
+    return (h ^ 48) * 16777619;
+  }
+  let div: i32 = 100000000;
+  while (div > v) {
+    div = div / 10;
+  }
+  while (div > 0) {
+    const d = v / div;
+    v = v - d * div;
+    h = (h ^ ((48 + d) as u32)) * 16777619;
+    div = div / 10;
+  }
+  return h;
+}
+
+fn fnvLimbPadded(h0: u32, v0: i32): u32 {
+  let h = h0;
+  let v = v0;
+  let div: i32 = 100000000;
+  while (div > 0) {
+    const d = v / div;
+    v = v - d * div;
+    h = (h ^ ((48 + d) as u32)) * 16777619;
+    div = div / 10;
+  }
+  return h;
+}
+
+fn fnvBig(limbs: i32[]): u32 {
+  let h: u32 = 2166136261;
+  let i = limbs.length - 1;
+  if (i < 0) {
+    return (h ^ 48) * 16777619;
+  }
+  h = fnvLimbTrimmed(h, limbs[i]);
+  i -= 1;
+  while (i >= 0) {
+    h = fnvLimbPadded(h, limbs[i]);
+    i -= 1;
+  }
+  return h;
+}
+
+export fn bigint(seed: u32, n: u32, rounds: u32): u32 {
+  const r = Rng { x: seed };
+  let total: u32 = 0;
+  let i: u32 = 0;
+  while (i < rounds) {
+    const a = product(r, n);
+    const b = product(r, n);
+    addOne(b);
+    const prod = mulBig(a, b);
+    total = fold(total, fnvBig(prod));
+    i += 1;
+  }
+  return total;
+}

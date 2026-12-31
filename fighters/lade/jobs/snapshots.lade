@@ -1,0 +1,58 @@
+import { Rng, fold, next } from "../src/kit";
+
+data Bst =
+  | Empty {}
+  | Node { key: u32, left: Bst, right: Bst }
+
+fn insert(node: Bst, key: u32): Bst {
+  return match node {
+    Bst.Empty {} => Bst.Node { key: key, left: Bst.Empty {}, right: Bst.Empty {} }
+    Bst.Node { key: k, left, right } => {
+      if (key < k) {
+        return Bst.Node { key: k, left: insert(left, key), right: right };
+      }
+      if (key > k) {
+        return Bst.Node { key: k, left: left, right: insert(right, key) };
+      }
+      return node;
+    }
+  };
+}
+
+fn findLast(root: Bst, key: u32): u32 {
+  let node = root;
+  let last: u32 = 0;
+  while (last != key) {
+    match node {
+      Bst.Empty {} => {
+        return last;
+      }
+      Bst.Node { key: k, left, right } => {
+        last = k;
+        node = if (key < k) { left } else { right };
+      }
+    }
+  }
+  return last;
+}
+
+export fn snapshots(seed: u32, n: u32): u32 {
+  const r = Rng { x: seed };
+  const versions: Bst[] = [];
+  let tree: Bst = Bst.Empty {};
+  let i: u32 = 0;
+  while (i < n) {
+    tree = insert(tree, next(r) >> 12);
+    versions.push(tree);
+    i += 1;
+  }
+  let total: u32 = 0;
+  let j: u32 = 0;
+  while (j < n) {
+    const ver = (next(r) % n) as i32;
+    const key = next(r) >> 12;
+    total = fold(total, findLast(versions[ver], key));
+    j += 1;
+  }
+  return total;
+}
