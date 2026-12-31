@@ -107,7 +107,7 @@ export interface Showtime {
   defeats: string[]
   anyone: Record<Mood, string[]>
   balloons: { styles: Record<string, Balloon>; moods: Record<Mood, string[]>; content: { when: string; style: string }[] }
-  /** From everybody's look.json: by pair, such as java+javascript, then by speaker. Line by line, the second answers the first under meet. */
+  /** From everybody's look.json: by pair, such as java+typescript, then by speaker. Line by line, the second answers the first under meet. */
   rivals: Record<string, Record<string, Partial<Record<Mood | 'meet', string[]>>>>
 }
 

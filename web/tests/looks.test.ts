@@ -13,7 +13,7 @@ test('two fighters never share a colour', () => {
     expect(one).toBe(color)
     expect(distance(one, two)).toBeGreaterThan(0.13)
   }
-  // Zig stays orange next to JavaScript's yellow.
+  // Orange stays orange next to a bright yellow.
   expect(kits('#ecd32a', '#f7a41d')[1]).toBe('#ad7314')
   expect([isLight('#ecd32a'), isLight('#c83c1c')]).toEqual([true, false])
 })

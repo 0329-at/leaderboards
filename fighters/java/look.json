@@ -19,26 +19,26 @@
     "lose": ["NullPointer in my knees."]
   },
   "rivals": {
-    "javascript": {
+    "typescript": {
       "meet": [
-        "You took my name and never called.",
-        "Java is to me what car is to carpet.",
-        "We are not related. Stop telling people we are.",
-        "And yet they keep calling me about your jobs.",
-        "I had a name. Then your marketing team met it.",
-        "It looked better on me."
+        "You erase your types before the bell.",
+        "You erase your generics. Glass houses.",
+        "In my house, a type has a name.",
+        "In mine, it only has to fit.",
+        "Interfaces? I had those first.",
+        "And I wear them without the paperwork."
       ],
       "me": {
-        "hit": ["That's for every recruiter who mixed us up."],
-        "hurt": ["Beaten up by my own marketing stunt."],
-        "win": ["Now go and get your own name."],
-        "lose": ["Fine. Keep the first four letters."]
+        "hit": ["Declared. Implemented. Delivered."],
+        "hurt": ["You never even said implements!"],
+        "win": ["Nominally and actually, I win."],
+        "lose": ["Beaten by an optional question mark."]
       },
       "them": {
-        "hit": ["Write once, lose anywhere."],
-        "hurt": ["I'm telling the browser you did that."],
-        "win": ["Keep the name. I'll keep the browser."],
-        "lose": ["I should have been called LiveScript."]
+        "hit": ["Your null slipped through. My fist didn't miss it."],
+        "hurt": ["That was not assignable to my face."],
+        "win": ["Shaped like a champion. That's all it takes."],
+        "lose": ["I should have been stricter."]
       }
     },
     "go": {

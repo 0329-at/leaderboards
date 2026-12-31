@@ -1,0 +1,48 @@
+{
+  "color": "#3178c6",
+  "tile": "#173452",
+  "paint": "tile",
+  "skins": {
+    "node": {"gear": "cape", "color": "#5fa04e"},
+    "bun": {"gear": "bun", "color": "#fbf0df"}
+  },
+  "entrance": "assemble",
+  "moves": {
+    "same-shape": {"name": "Same Shape", "feature": "Structural typing", "icon": "shapes", "script": "blink flurry blinkback", "fx": ["clones n=4", "throw shape=box size=1.6 > shatter"]},
+    "narrow-escape": {"name": "Narrow Escape", "feature": "Type narrowing", "icon": "split", "script": "crouch slide uppercut backflip", "fx": ["grid", "fork n=4 color=own > cage + zap"]},
+    "generic-blow": {"name": "Generic Blow", "feature": "Generics", "icon": "generic", "script": "charge leap hammer backflip", "fx": ["runes text=<T>", "volley shape=arrow n=9 color=sky > $boom"]},
+    "satisfying-slam": {"name": "Satisfying Slam", "feature": "The satisfies operator", "icon": "checks", "script": "swell leap slamdown hopback", "fx": ["spotlight at=them color=sky", "drop shape=anvil size=2 > quake + stamp text=satisfies"]},
+    "null-and-void": {"name": "Null and Void", "feature": "Strict null checks", "icon": "shield", "script": "levitate pull", "fx": ["shell shape=shield", "implode size=1.4 color=void > stamp text=null"]},
+    "hostile-merger": {"name": "Hostile Merger", "feature": "Declaration merging", "icon": "link", "script": "flourish dash headbutt hopback", "fx": ["orbit shape=braces n=2", "boomerang shape=braces size=1.5 > press + shockwave"]}
+  },
+  "lines": {
+    "enter": ["I saw you coming. Underlined in red.", "I fix what JavaScript ships. You're next."],
+    "hit": ["You're not my type. I checked."],
+    "win": ["No errors. One loser."],
+    "lose": ["But it compiled!"]
+  },
+  "rivals": {
+    "javascript": {
+      "meet": [
+        "I'm you, after therapy.",
+        "You're me, with paperwork.",
+        "I fix what you ship.",
+        "You ship as me.",
+        "undefined is not a personality.",
+        "Neither is strict."
+      ],
+      "me": {
+        "hit": ["Property 'defense' does not exist on you."],
+        "hurt": ["That was supposed to be never."],
+        "win": ["You'd have seen that coming. In red."],
+        "lose": ["I should have said any."]
+      },
+      "them": {
+        "hit": ["At runtime, nobody can hear your types."],
+        "hurt": ["Strict mode hurts."],
+        "win": ["Take off the types and it's just me."],
+        "lose": ["Beaten by my own homework. With annotations."]
+      }
+    }
+  }
+}

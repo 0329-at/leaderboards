@@ -95,7 +95,7 @@ falls back to English. `?l=japanese` picks a language for one link, the menu rem
 yours, and a first visit follows the browser. Three kinds of tokens are extra, and only
 in translations: `how.<skin>`, `move.<language>.<id>` with `move.<language>.<id>.feature`, and `talk.<mood>` or
 `talk.<fighter>.<mood>`, which hold lists of lines. Old rivals use
-`talk.<pair>.<fighter>.<mood>`, such as `talk.java+javascript.java.meet`. Python reads the names of the six
+`talk.<pair>.<fighter>.<mood>`, such as `talk.java+typescript.java.meet`. Python reads the names of the six
 stats from `english.json`.
 
 ## Rules worth knowing

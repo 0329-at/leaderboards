@@ -1,0 +1,24 @@
+# Written by `python3 arena.py ci`. Don't edit: every language gets the same.
+name: 'TypeScript'
+on:
+  pull_request:
+    paths:
+      - 'fighters/typescript/**'
+      - '.github/workflows/lang-typescript.yml'
+  workflow_dispatch:
+    inputs:
+      rounds:
+        description: 'Rounds. A season needs 15'
+        type: string
+        default: '15'
+permissions:
+  contents: read
+concurrency:
+  group: typescript-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  fight:
+    uses: ./.github/workflows/measure.yml
+    with:
+      lang: typescript
+      rounds: ${{ inputs.rounds || '1' }}

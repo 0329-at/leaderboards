@@ -42,24 +42,24 @@
         "lose": ["I should have worn my rails."]
       }
     },
-    "javascript": {
+    "typescript": {
       "meet": [
-        "I count things. You glue strings together.",
-        "And you need a virtual environment to sneeze.",
+        "If it quacks, it's a duck.",
+        "I check the duck before it quacks.",
         "I come with batteries.",
         "I come with a folder heavier than the sun."
       ],
       "me": {
-        "hit": ["True. Not truthy."],
+        "hit": ["Take a hint."],
         "hurt": ["Unexpected indent. In my face."],
         "win": ["Simple is better than whatever you are."],
         "lose": ["My lock slowed me down."]
       },
       "them": {
-        "hit": ["I've been awaiting that."],
-        "hurt": ["Uncaught! That went uncaught!"],
-        "win": ["I run in every browser. You run from me."],
-        "lose": ["NaN. Just NaN."]
+        "hit": ["Hints are optional. This isn't."],
+        "hurt": ["That passed the type checker!"],
+        "win": ["I found your mistake before you ran."],
+        "lose": ["Somebody let an any in."]
       }
     }
   }
