@@ -12,6 +12,8 @@ __pycache__/
 /docs/data/numbers.json
 # CI resolves package versions when it measures and records them there.
 /fighters/*/build/
+/fighters/dart/.dart_tool/
+/fighters/dart/pubspec.lock
 /fighters/java/lib/
 /fighters/java/testlib/
 /fighters/rust/Cargo.lock

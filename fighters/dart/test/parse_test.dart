@@ -1,0 +1,11 @@
+import 'package:test/test.dart';
+
+import '../jobs/parse.dart';
+
+void main() {
+  test('parse gives the known answers', () {
+    expect(parse(1, 50, 2), 0x918887bd);
+    expect(parse(9, 50, 2), 0x2f8d9551);
+    expect(parse(2026, 50, 2), 0x8cbe556f);
+  });
+}
