@@ -106,3 +106,14 @@ test('the sound button keeps its name and its key when only the bars are left', 
   expect(sound.querySelector('i')!.getAttribute('aria-hidden')).toBe('true')
   expect([sound.dataset.key, sound.getAttribute('aria-pressed')]).toEqual(['M', 'false'])
 })
+
+test('M presses the sound button, though it sits outside the game', async () => {
+  const pressed = vi.fn()
+  // Caught on the way down, so no real sound starts.
+  $('.bar').addEventListener('click', (e) => { e.stopPropagation(); pressed(e.target) }, { capture: true })
+  await press('m')
+  expect(pressed, 'nobody is at the game yet').not.toHaveBeenCalled()
+  $('.controls .fight').focus()
+  await press('m')
+  expect(pressed.mock.calls).toEqual([[$('.bar .sound')]])
+})

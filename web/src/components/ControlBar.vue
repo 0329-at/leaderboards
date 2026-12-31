@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted } from 'vue'
 import { useArena } from '../composables/useArena'
 import { called } from '../lib/arena'
 import { copy } from '../lib/storage'
@@ -8,7 +8,6 @@ import PlayPad from './PlayPad.vue'
 
 const { picks, picking, select, cancel, bout, play, shuffle, remember, announce } = useArena()
 const label = computed(() => t(({ idle: 'controls.fight', running: 'controls.skip', done: 'controls.rematch' } as const)[bout.status.value]))
-const bar = ref<HTMLElement>()
 const playing = computed(() => play.status.value !== 'off')
 /** Whoever just watched their language lose gets an offer. */
 const grudge = computed(() => {
@@ -31,7 +30,7 @@ function press(e: KeyboardEvent) {
   if (e.target instanceof Element && e.target.closest('input[type=search],select,dialog')) return
   const game = document.querySelector('.game')
   if (!game?.matches(':hover') && !game?.contains(document.activeElement)) return
-  const button = bar.value?.querySelector<HTMLElement>(`[data-key=${key.toUpperCase()}]`)
+  const button = document.querySelector<HTMLElement>(`:is(.controls, .bar) [data-key=${key.toUpperCase()}]`) // Sound sits in the top bar.
   if (!button) return
   button.classList.add('down')
   window.setTimeout(() => button.classList.remove('down'), 140)
@@ -43,7 +42,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', press))
 
 <template>
   <div v-if="playing" class="controls playing"><PlayPad /></div>
-  <div v-else ref="bar" class="controls">
+  <div v-else class="controls">
     <button type="button" class="fight" data-key="F" aria-keyshortcuts="F" :disabled="!!picking" @click="bout.fight"><span :key="label">{{ label }}</span></button>
     <button type="button" class="play" :class="{ grudge }" data-key="P" aria-keyshortcuts="P" :disabled="!!picking" @click="play.start()">
       <span v-if="grudge" key="grudge"><small>{{ t('play.pity', grudge) }}</small>{{ t('play.revenge', grudge) }}</span>

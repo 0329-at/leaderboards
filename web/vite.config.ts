@@ -86,5 +86,5 @@ export default defineConfig(({ mode }) => ({
     },
   },
   server: { fs: { allow: [at('.'), at('../docs')] } }, // the tests and dev server read the real page
-  test: { environment: 'happy-dom', css: true, testTimeout: 30_000, include: ['tests/**/*.test.{ts,js}'] },
+  test: { environment: 'happy-dom', css: true, testTimeout: 30_000, hookTimeout: 30_000, include: ['tests/**/*.test.{ts,js}'] },
 }))

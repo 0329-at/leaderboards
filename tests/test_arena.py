@@ -7,6 +7,7 @@ import re
 from pathlib import Path
 import tempfile
 import unittest
+from unittest import mock
 
 from engine import bench, ci, code, look, oracle, page, place, report, review, roster, score
 
@@ -446,6 +447,10 @@ class ReviewTests(unittest.TestCase):
             self.assertIn(words, page)
         with self.assertRaisesRegex(ValueError, "there is no fighters/nobody"):
             review.sheet("nobody")
+        bare = {"java": {**look.load()["java"], "logo": None, "color": None}}
+        with mock.patch.object(look, "load", return_value={**look.load(), **bare}):
+            self.assertIn("Still missing: a logo, a colour. ", review.sheet("java"))
+        self.assertNotIn("Still missing", page)
 
     def test_odd_lines_are_pointed_out(self):
         with tempfile.TemporaryDirectory() as home:

@@ -95,7 +95,7 @@ def sheet(lang, base=None):
         for mine, reply in zip(sides[lang].get("meet", []), sides[other].get("meet", []), strict=True):
             out += [f"- {lang}: \"{mine}\"", f"- {other}: \"{reply}\""]
         out += [f"- {who}, {mood}: \"{line}\"" for who, moods in sides.items() for mood, given in moods.items() if mood != "meet" for line in given]
-    missing = [what for what, there in (("a logo", its["logo"]), ("moves", its["moves"]["moves"]), ("lines", said)) if not there]
+    missing = [what for what, there in (("a logo", its["logo"]), ("a colour", its["color"]), ("a move", its["moves"]["moves"]), ("a line", said)) if not there]
     if missing:
-        out += ["", f"No {', no '.join(missing)} yet. That's fine: everybody can do the plain moves and use the common lines."]
+        out += ["", f"Still missing: {', '.join(missing)}. It can fight without, but the tests on a pull request want all four: a logo, a colour, a move and a line."]
     return re.sub(r"\n{3,}", "\n\n", "\n".join(out)).strip() + "\n"
