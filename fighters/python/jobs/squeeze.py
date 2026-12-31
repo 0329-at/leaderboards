@@ -48,14 +48,15 @@ def pack(data: bytes, table: Codes) -> tuple[bytes, int]:
 
 
 def unpack(packed: bytes, total: int, tree: Node) -> bytes:
-    out = bytearray()
-    node: Node | None = tree
+    out, node = bytearray(), tree
     for i in range(total):
-        node = node.right if packed[i >> 3] >> (7 - (i & 7)) & 1 else node.left
-        assert node is not None
-        if node.left is None:
-            out.append(node.id)
+        child = node.right if packed[i >> 3] >> (7 - (i & 7)) & 1 else node.left
+        assert child is not None
+        if child.left is None:
+            out.append(child.id)
             node = tree
+        else:
+            node = child
     return bytes(out)
 
 
