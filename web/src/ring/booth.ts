@@ -1,15 +1,19 @@
-import { ACESFilmicToneMapping, Color, Group, HemisphereLight, Mesh, PCFShadowMap, PerspectiveCamera, Scene, SpotLight, WebGLRenderer } from 'three'
+import { ACESFilmicToneMapping, Color, DoubleSide, Group, HemisphereLight, Mesh, MeshBasicMaterial, PCFShadowMap, PMREMGenerator, PerspectiveCamera, PlaneGeometry, Scene, SpotLight, WebGLRenderer } from 'three'
 import type { Material, Object3D } from 'three'
 import type { Fighter } from '../lib/types'
 import type { Pose } from '../motion/clip'
-import { createBelt } from './belt'
+import { beltParts, createBelt } from './belt'
 import type { BeltSpec } from './belt'
-import { createBody } from './body'
+import { createBody, readyMade } from './body'
+import { once, scrap } from './keep'
 import { puff } from './paint'
 import type { Light } from './sets/kit'
+import { breathe } from './slices'
 import { createGilt, createStudio } from './studio'
+import { STUFF } from './stuff'
 import { BELT_VIEW, FIGHTER_VIEW } from './types'
 import type { View } from './types'
+import { createWarmer, shadows } from './warm'
 
 /** Something from the booth. It draws itself into any canvas on the page. */
 export interface Model {
@@ -29,16 +33,25 @@ const LIGHT = {
   key: { color: '#fff0dc', power: 210, at: [-3.4, 5.2, 6.4], wide: 0.5, soft: 0.7 }, sky: '#aab4ff', ground: '#5a3560', ambient: 0.9, edges: ['#ff6fb0', '#5cc0ff'],
 } as const
 
-/** A photo studio for everything outside the ring. One renderer takes all the pictures, on nothing, so they fit any page. */
-export function createBooth(): Booth {
+/** Somebody to try the lamps on: a plain box with a square on it. */
+const NOBODY = { id: '', name: '', logo: { tile: '#ffffff', ink: '#000000', path: 'M6 6H18V18H6Z' }, skin: { wears: [] } } as unknown as Fighter
+
+/**
+ * A photo studio for everything outside the ring. One renderer takes all the pictures, on nothing, so they fit any page.
+ * It opens in small pieces, with everything built that fighters and belts have in common. After that a picture takes no time.
+ */
+export async function createBooth(): Promise<Booth> {
   const renderer = new WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' })
+  renderer.debug.checkShaderErrors = import.meta.env.DEV
   renderer.setPixelRatio(1)
   renderer.setClearColor(0, 0)
   renderer.toneMapping = ACESFilmicToneMapping
   renderer.toneMappingExposure = 1.18
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = PCFShadowMap
-  let [wide, tall] = [0, 0]
+  // Big enough for most, because changing the size later makes the page wait.
+  let [wide, tall] = [1024, 896]
+  renderer.setSize(wide, tall, false)
 
   const scene = new Scene()
   const camera = new PerspectiveCamera(20, 1, 1, 60)
@@ -58,9 +71,13 @@ export function createBooth(): Booth {
     return l
   })
   scene.add(key, key.target, new HemisphereLight(LIGHT.sky, LIGHT.ground, LIGHT.ambient))
-  const studio = createStudio(renderer, LIGHT as unknown as Light)
+  const warm = createWarmer(renderer, camera, breathe)
+  const maker = new PMREMGenerator(renderer)
+  await breathe()
+  const studio = await createStudio(maker, LIGHT as unknown as Light, warm)
   scene.environment = studio.texture
-  const gilt = createGilt(renderer)
+  await breathe()
+  const gilt = await createGilt(maker, warm)
   scene.environmentIntensity = 0.9
   const dot = puff()
 
@@ -91,12 +108,29 @@ export function createBooth(): Booth {
   }
   const wipe = (root: Object3D) => root.traverse((o) => {
     if (!(o instanceof Mesh)) return
-    o.geometry.dispose()
+    scrap(o.geometry)
     for (const m of [o.material].flat() as (Material & { map?: { dispose(): void } | null })[]) {
       if (m.map && m.map !== (dot as unknown)) m.map.dispose()
       m.dispose()
     }
   })
+
+  // One of everything stays here for good. While it does, its shaders do too.
+  const samples = new Group()
+  await readyMade(breathe)
+  createBody(samples, 0, NOBODY, '#ffffff', dot).pose({}, 0)
+  await breathe()
+  await beltParts(breathe)
+  samples.add(createBelt({ holder: NOBODY, rivals: [] }, gilt.texture))
+  await breathe()
+  for (const m of [STUFF.vinyl('#ffffff'), STUFF.cloth('#ffffff', { side: DoubleSide }), STUFF.cloth('#ffffff', { vertexColors: true }), new MeshBasicMaterial(), new MeshBasicMaterial({ map: dot, transparent: true, side: DoubleSide })]) {
+    samples.add(new Mesh(once('sample', () => new PlaneGeometry()), m))
+  }
+  const shade = new Group().add(...shadows())
+  await warm(shade, scene)
+  await warm(samples, scene, { last: true })
+  await breathe()
+  shoot(samples, FIGHTER_VIEW, Object.assign(document.createElement('canvas'), { width: 8, height: 8 }))
 
   return {
     fighter(f, color, way = 1) {

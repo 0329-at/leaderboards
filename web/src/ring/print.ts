@@ -1,8 +1,9 @@
-import { Color, DoubleSide, FloatType, HalfFloatType, Mesh, NearestFilter, OrthographicCamera, PlaneGeometry, Scene, ShaderMaterial, Vector2, WebGLRenderTarget } from 'three'
+import { Color, DoubleSide, FloatType, Group, HalfFloatType, Mesh, NearestFilter, OrthographicCamera, PlaneGeometry, Scene, ShaderMaterial, Vector2, WebGLRenderTarget } from 'three'
 import { FXAAShader } from 'three/addons/shaders/FXAAShader.js'
 import type { Camera, Material, Object3D, Texture, WebGLRenderer } from 'three'
 import { f } from './cel'
 import { LOOK } from './look'
+import { kinds } from './warm'
 
 const NOISE = `float h21(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
   float ns(vec2 p){ vec2 i=floor(p),k=fract(p); k=k*k*(3.-2.*k); return mix(mix(h21(i),h21(i+vec2(1,0)),k.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),k.x),k.y); }`
@@ -104,7 +105,12 @@ export function createPrint(renderer: WebGLRenderer) {
   }
   const masks = new Map<Object3D, number>()
 
+  /** One of each, for warm.ts. `tags` are lit by the place, the others hang on the `page`. The `last` one is drawn on the canvas. */
+  const g = quad.geometry
+  const samples = { tags: new Group().add(...kinds(tag)), inks: new Group().add(new Mesh(g, blur), new Mesh(g, post)), last: new Mesh(g, smooth), page }
+
   return {
+    samples,
     size(w: number, h: number, dpr: number) {
       shot.setSize(w * dpr, h * dpr)
       who.setSize(w * dpr, h * dpr)
@@ -115,12 +121,11 @@ export function createPrint(renderer: WebGLRenderer) {
       uniforms.wide.value = w / h
     },
     /** `over` is lettering: it goes on last, and nothing ever covers it. */
-    draw(scene: Scene, distance: Scene, camera: Camera, over: Object3D[], time: number, bang: number, at: Vector2) {
+    draw(scene: Scene, distance: Scene, camera: Camera, over: Object3D, time: number, bang: number, at: Vector2) {
       uniforms.t.value = time
       uniforms.bang.value = bang
       uniforms.at.value.copy(at)
-      const said = over.map((o) => o.visible)
-      over.forEach((o) => { o.visible = false })
+      over.visible = false
       renderer.setRenderTarget(shot)
       renderer.render(scene, camera)
       const shadows = renderer.shadowMap.autoUpdate
@@ -151,14 +156,12 @@ export function createPrint(renderer: WebGLRenderer) {
       quad.material = smooth
       renderer.setRenderTarget(null)
       renderer.render(page, flat)
-      over.forEach((o, i) => { o.visible = said[i]! })
-      const shown = scene.children.map((o) => o.visible)
-      scene.children.forEach((o) => { if (!over.includes(o)) o.visible = false })
-      if (over.some((o) => o.visible)) {
+      over.visible = true
+      // On its own, and not with everything else hidden: without its lamps the scene would look up every shader again, twice a frame.
+      if (over.children.some((o) => o.visible)) {
         renderer.clearDepth()
-        renderer.render(scene, camera)
+        renderer.render(over, camera)
       }
-      scene.children.forEach((o, i) => { o.visible = shown[i]! })
       renderer.autoClear = true
       renderer.shadowMap.autoUpdate = shadows
     },

@@ -1,4 +1,4 @@
-import { CanvasTexture, Color, Group, Mesh, MeshBasicMaterial, PlaneGeometry, SphereGeometry, Vector3 } from 'three'
+import { CanvasTexture, Color, Group, Mesh, MeshBasicMaterial, PlaneGeometry, Quaternion, SphereGeometry, Vector3 } from 'three'
 import type { BufferGeometry, Material, MeshPhysicalMaterial, Object3D, Texture } from 'three'
 import { markPaint, markParts, monogram } from '../lib/mark'
 import { mix, oklab } from '../lib/color'
@@ -6,6 +6,7 @@ import type { Corner, Fighter } from '../lib/types'
 import type { Channel, Pose } from '../motion/clip'
 import { createFlag } from './flag'
 import { DEEP, createGear } from './gear'
+import { join, once, scrap } from './keep'
 import { paint } from './paint'
 import { nextGroup, pen } from './cel'
 import { createBoot, createGlove } from './kit'
@@ -22,6 +23,18 @@ const RAD = Math.PI / 180
 const TURN = 0.42
 /** Dark colours get a lift, the way the stylesheet does it. */
 const lift = (c: string) => (oklab(c)[0] < 0.62 ? mix(c, '#ffffff', 0.3) : c)
+
+const box = () => once('box', () => pillow(1.24, 1.22, DEEP, 7, 4.6))
+/** What takes the longest and is the same for everybody. Whoever cannot wait for all of it at once does these first, one at a time. */
+export async function readyMade(pause: () => Promise<void> | void) {
+  const leather = STUFF.leather('#fff')
+  const look = { leather, dark: leather, pale: leather }
+  for (const make of [() => createGlove(look, 1), () => createGlove(look, -1), () => createBoot(look), box]) {
+    await pause()
+    make()
+  }
+  await pause()
+}
 
 /** A box with the logo printed on it, and arms and legs. Built from the same drawing as FighterSprite. */
 export function createBody(scene: Object3D, corner: Corner, fighter: Fighter, side: string, shade: Texture) {
@@ -60,7 +73,7 @@ export function createBody(scene: Object3D, corner: Corner, fighter: Fighter, si
   core.add(face)
   core.position.y = -build.squat
   const front = at(100, 80, DEEP / 2 + 0.004)
-  put(face, pillow(1.24, 1.22, DEEP, 7, 4.6), mat.tile, at(100, 80))
+  put(face, box(), mat.tile, at(100, 80))
   const prints: Mesh[] = []
   const inks = markParts(fighter).map(([color], n) => STUFF.print(color, onTop(n)))
   if (fighter.logo) {
@@ -81,9 +94,9 @@ export function createBody(scene: Object3D, corner: Corner, fighter: Fighter, si
 
   // The limbs: joints inside joints, bending where the drawing bends.
   const joints = {} as Record<'uf' | 'lf' | 'ub' | 'lb' | 'tf' | 'sf' | 'tb' | 'sb', Group>
-  const bone = (g: Group, a: Vector3, b: Vector3, thick: number, thin: number) => {
+  const bone = (a: Vector3, b: Vector3, thick: number, thin: number) => {
     const line = b.clone().sub(a)
-    put(g, limb(line.length(), thick, thin), mat.limb).quaternion.setFromUnitVectors(UP, line.normalize())
+    return limb(line.length(), thick, thin).applyQuaternion(new Quaternion().setFromUnitVectors(UP, line.normalize()))
   }
   const limbs = (upper: keyof typeof joints, lower: keyof typeof joints, a: Vector3, b: Vector3, c: Vector3, r: number) => {
     const [u, l] = [new Group(), new Group()]
@@ -92,9 +105,8 @@ export function createBody(scene: Object3D, corner: Corner, fighter: Fighter, si
     l.position.copy(b).sub(a)
     u.add(l)
     rig.add(u)
-    bone(u, a, b, r * 1.12, r * 0.86)
-    bone(l, b, c, r * 0.92, r * 0.8)
-    put(l, new SphereGeometry(r * 1.02, 22, 16), mat.limb)
+    put(u, once(upper, () => bone(a, b, r * 1.12, r * 0.86)), mat.limb)
+    put(l, once(lower, () => join([bone(b, c, r * 0.92, r * 0.8), new SphereGeometry(r * 1.02, 22, 16)])), mat.limb)
     // One line around the whole limb, and none at the joints.
     pen(u, 1, nextGroup())
     joints[upper] = u
@@ -211,7 +223,7 @@ export function createBody(scene: Object3D, corner: Corner, fighter: Fighter, si
       root.traverse((o) => { if (o instanceof Mesh) all.push(o) })
       for (const m of all) {
         m.removeFromParent()
-        m.geometry.dispose()
+        scrap(m.geometry)
         ;(m.material as MeshBasicMaterial).map?.dispose()
         ;(m.material as Material).dispose()
       }

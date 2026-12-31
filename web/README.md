@@ -53,6 +53,12 @@ wants it. It makes two things:
 - **The booth** (`src/ring/booth.ts`) shoots single models on a clear background: the podium,
   the language pages and the belts (`src/ring/belt.ts`).
 
+Building all that must never freeze the page. Slow work goes in small pieces with a break between
+them (`src/ring/slices.ts`), parts that everybody has are built once (`src/ring/keep.ts`), and
+`src/ring/warm.ts` gets shaders and pictures ready before anything new is drawn. A new material that
+is not warmed up first stops the page in the middle of its first frame. `progress` in
+`src/lib/ring.ts` says how far the stage is. The drawn stage stays up until it reaches 1.
+
 Moves say how a body leans and how a leg swings. `src/ring/stance.ts` puts the feet on the
 floor afterwards, and `src/ring/arms.ts` keeps hands and elbows out of the body, so no move
 has to think about either. Without WebGL the flat drawings stay.

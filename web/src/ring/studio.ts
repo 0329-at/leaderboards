@@ -1,9 +1,22 @@
-import { BackSide, BoxGeometry, Color, DoubleSide, Mesh, MeshBasicMaterial, PMREMGenerator, PlaneGeometry, Scene, ShaderMaterial } from 'three'
-import type { WebGLRenderer } from 'three'
+import { BackSide, BoxGeometry, Color, DoubleSide, Mesh, MeshBasicMaterial, PlaneGeometry, Scene, ShaderMaterial } from 'three'
+import type { PMREMGenerator } from 'three'
 import type { Light } from './sets/kit'
+import type { Warm } from './warm'
+
+/** Turns a room into something to reflect. Every renderer has one `maker` and keeps it, because it needs shaders of its own. */
+async function shine(maker: PMREMGenerator, room: Scene, blur: number, warm: Warm) {
+  await warm(room, room)
+  const target = maker.fromScene(room, blur)
+  room.traverse((o) => {
+    if (!(o instanceof Mesh)) return
+    o.geometry.dispose()
+    o.material.dispose()
+  })
+  return target
+}
 
 /** What smooth things reflect in a place: its main lamp as a big soft window, its two coloured lights as tall strips, and a ceiling that fades into the dark. */
-export function createStudio(renderer: WebGLRenderer, light: Light) {
+export function createStudio(maker: PMREMGenerator, light: Light, warm: Warm) {
   const room = new Scene()
   const dome = new Mesh(new BoxGeometry(24, 14, 24), new ShaderMaterial({
     side: BackSide, uniforms: { top: { value: new Color(light.sky).lerp(new Color('#fff'), 0.45).multiplyScalar(0.6) }, low: { value: new Color(light.ground).multiplyScalar(0.3) } },
@@ -19,19 +32,11 @@ export function createStudio(renderer: WebGLRenderer, light: Light) {
     m.lookAt(0, 0, 0)
     room.add(m)
   }
-  const maker = new PMREMGenerator(renderer)
-  const target = maker.fromScene(room, 0.02)
-  maker.dispose()
-  room.traverse((o) => {
-    if (!(o instanceof Mesh)) return
-    o.geometry.dispose()
-    o.material.dispose()
-  })
-  return target
+  return shine(maker, room, 0.02, warm)
 }
 
 /** What gold wants to see: big soft windows with dark between them. Without the dark it looks like yellow plastic. */
-export function createGilt(renderer: WebGLRenderer) {
+export function createGilt(maker: PMREMGenerator, warm: Warm) {
   const room = new Scene()
   room.add(new Mesh(new BoxGeometry(24, 14, 24), new MeshBasicMaterial({ color: new Color('#5a3d2a').multiplyScalar(0.7), side: BackSide })))
   for (const [color, power, at, w, h] of [['#fff6e4', 5, [0, 6, 5], 9, 2.6], ['#ffe2b0', 3, [0, -5, 6], 10, 1.6], ['#ffffff', 5, [-7, 1, 4], 1.4, 6], ['#ffd9c0', 4, [7, 2, 4], 1.4, 6], ['#fff0d0', 1.6, [0, 0.6, 9], 5, 2]] as [string, number, [number, number, number], number, number][]) {
@@ -40,13 +45,5 @@ export function createGilt(renderer: WebGLRenderer) {
     m.lookAt(0, 0, 0)
     room.add(m)
   }
-  const maker = new PMREMGenerator(renderer)
-  const target = maker.fromScene(room, 0.015)
-  maker.dispose()
-  room.traverse((o) => {
-    if (!(o instanceof Mesh)) return
-    o.geometry.dispose()
-    o.material.dispose()
-  })
-  return target
+  return shine(maker, room, 0.015, warm)
 }

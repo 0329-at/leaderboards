@@ -9,20 +9,27 @@ function leather() {
   if (grain) return grain
   const n = 256
   const roll = dice(11)
-  const grids = [44, 90].map((c) => ({ c, v: Float32Array.from({ length: c * c }, () => roll()) }))
-  const ease = (t: number) => t * t * (3 - 2 * t)
-  const d = new Uint8Array(n * n)
-  for (let i = 0; i < n * n; i++) {
-    let h = 0
-    grids.forEach(({ c, v }, k) => {
-      const [x, y] = [((i % n) / n) * c, (Math.floor(i / n) / n) * c]
-      const [a, b] = [Math.floor(x), Math.floor(y)]
-      const [u, w] = [ease(x - a), ease(y - b)]
-      const at = (p: number, q: number) => v[(q % c) * c + (p % c)]!
-      h += ((at(a, b) * (1 - u) + at(a + 1, b) * u) * (1 - w) + (at(a, b + 1) * (1 - u) + at(a + 1, b + 1) * u) * w) * (k ? 0.5 : 1)
+  const high = new Float64Array(n * n)
+  // Two layers of soft noise, a coarse one and a fine one at half the strength.
+  for (const [c, much] of [[44, 1], [90, 0.5]] as const) {
+    const v = Float32Array.from({ length: c * c }, () => roll())
+    // Which two spots of the grid every pixel lies between, and how far along. It is the same across and down.
+    const along = Array.from({ length: n }, (_, i) => {
+      const from = Math.floor((i / n) * c)
+      const t = (i / n) * c - from
+      return { from: from % c, to: (from + 1) % c, t: t * t * (3 - 2 * t) }
     })
-    d[i] = 255 * Math.min(1, Math.max(0, (h / 1.5 - 0.5) * 1.4 + 0.5))
+    for (let y = 0; y < n; y++) {
+      const { from, to, t: w } = along[y]!
+      for (let x = 0; x < n; x++) {
+        const { from: a, to: b, t: u } = along[x]!
+        const above = v[from * c + a]! * (1 - u) + v[from * c + b]! * u
+        const below = v[to * c + a]! * (1 - u) + v[to * c + b]! * u
+        high[y * n + x]! += (above * (1 - w) + below * w) * much
+      }
+    }
   }
+  const d = Uint8Array.from(high, (h) => 255 * Math.min(1, Math.max(0, (h / 1.5 - 0.5) * 1.4 + 0.5)))
   grain = new DataTexture(d, n, n, RedFormat)
   grain.wrapS = grain.wrapT = RepeatWrapping
   grain.repeat.set(2, 2)
@@ -32,6 +39,9 @@ function leather() {
   grain.needsUpdate = true
   return grain
 }
+
+/** For a renderer that stops, see keep.ts. */
+export const releaseGrain = () => grain?.dispose()
 
 type More = MeshPhysicalMaterialParameters
 /** What fighters are made of. Everything follows from one colour, so a new language only brings its logo. */

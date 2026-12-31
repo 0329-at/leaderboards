@@ -1,5 +1,5 @@
-import { Group } from 'three'
-import type { BufferGeometry, Color, Material, Mesh, Scene, Vector3 } from 'three'
+import { Group, Mesh, MeshBasicMaterial, PlaneGeometry } from 'three'
+import type { BufferGeometry, Color, Material, Scene, Texture, Vector3 } from 'three'
 import type { Balloon } from '../lib/types'
 import { createBalloon } from './balloon'
 
@@ -7,9 +7,13 @@ import { createBalloon } from './balloon'
 const SIZE = 0.68
 
 /** Comic balloons that hang in the scene. They pop up, bob after the speaker and swing when somebody gets hit. */
-export function createTalk(scene: Scene) {
+export function createTalk(scene: Scene, map: Texture) {
   const slots = [0, 1].map(() => ({ root: new Group(), live: false, grow: 0, v: 0, x: 0, y: 0, vx: 0, vy: 0, turn: 0, vt: 0, h: 0, w: 0, shake: 0 }))
-  for (const s of slots) scene.add(s.root)
+  const root = new Group().add(...slots.map((s) => s.root))
+  scene.add(root)
+  // Paper and lettering. They are never drawn, but as long as they are here nobody has to build their shaders again.
+  const flat = new PlaneGeometry()
+  const samples = new Group().add(new Mesh(flat, new MeshBasicMaterial()), new Mesh(flat, new MeshBasicMaterial({ map, transparent: true, depthWrite: false })))
   let time = 0
   function empty(root: Group) {
     for (const c of [...root.children] as Mesh<BufferGeometry, Material & { map?: { dispose(): void } }>[]) {
@@ -20,7 +24,8 @@ export function createTalk(scene: Scene) {
     }
   }
   return {
-    roots: slots.map((s) => s.root),
+    root,
+    samples,
     say(n: number, line: string, style: Balloon | null, color: Color) {
       const s = slots[n]!
       s.live = !!line && !!style

@@ -1,23 +1,20 @@
 import { BoxGeometry, CatmullRomCurve3, ExtrudeGeometry, LatheGeometry, Shape, ShapeGeometry, SphereGeometry, TubeGeometry, Vector2, Vector3 } from 'three'
-import { SVGLoader } from 'three/examples/jsm/loaders/SVGLoader.js'
+import { outline } from './outline'
 
 /** The fighters are drawn in the same box as FighterSprite. One of its units is 0.01 here, and its feet are at 0. */
 export const at = (x: number, y: number, z = 0) => new Vector3((x - 100) / 100, (194 - y) / 100, z)
 
 /** A path from an SVG file, as a solid with soft edges. y points up afterwards. */
 export function solid(path: string, { scale, depth, bevel = 0, curve = 8, even = false }: { scale: number; depth: number; bevel?: number; curve?: number; even?: boolean }) {
-  const svg = new SVGLoader().parse(`<svg xmlns="http://www.w3.org/2000/svg"><path ${even ? 'fill-rule="evenodd"' : ''} d="${path}"/></svg>`)
-  const shapes = svg.paths.flatMap((p) => p.toShapes())
-  const g = new ExtrudeGeometry(shapes, { depth: depth / scale, bevelEnabled: bevel > 0, bevelSize: bevel / scale, bevelThickness: bevel / scale, bevelOffset: -bevel / scale / 2, bevelSegments: 4, curveSegments: curve })
+  const g = new ExtrudeGeometry(outline(path, even).toShapes(), { depth: depth / scale, bevelEnabled: bevel > 0, bevelSize: bevel / scale, bevelThickness: bevel / scale, bevelOffset: -bevel / scale / 2, bevelSegments: 4, curveSegments: curve })
   // Half a turn keeps the faces the right way out. A mirror would not.
   return g.scale(scale, scale, scale).rotateX(Math.PI)
 }
 
 /** The same path as a flat picture, sharp at any size. `size` is how wide its 24 by 24 grid gets. */
 export function printed(path: string, size: number) {
-  const svg = new SVGLoader().parse(`<svg xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" d="${path}"/></svg>`)
   const s = size / 24
-  const g = new ShapeGeometry(svg.paths.flatMap((p) => p.toShapes()), 24).translate(-12, -12, 0).scale(s, -s, s)
+  const g = new ShapeGeometry(outline(path, true).toShapes(), 24).translate(-12, -12, 0).scale(s, -s, s)
   // Turning y around turns every triangle around too, so turn them back to face you.
   g.index!.array.reverse()
   return g
