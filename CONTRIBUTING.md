@@ -485,5 +485,5 @@ get on the page.
 If a run says that a machine is different or too slow, press **Re-run** on that language and on the last step.
 
 Nothing piles up. The numbers of one language last 7 days, a trial 3 days and a season 90 days, each well
-under 1 MB. The page always holds a copy of its season, so its numbers outlive them. A new run of the same
-branch or tag cancels the old one.
+under 1 MB. The page always holds a copy of its season, so its numbers outlive them. On `main`, a new
+run waits until the one before it is done. On another branch or tag it replaces the old one.
