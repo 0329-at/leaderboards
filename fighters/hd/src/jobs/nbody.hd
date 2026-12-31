@@ -1,0 +1,63 @@
+use pkg.jobs.kit.Dice
+
+struct Body:
+    x: f64
+    y: f64
+    z: f64
+    vx: f64
+    vy: f64
+    vz: f64
+    mass: f64
+
+SUN := 4.0 * f64::pi() * f64::pi()
+
+fn advance(bodies: &mut List[Body]) -> void:
+    for i in 0..bodies.len():
+        for j in i + 1..bodies.len():
+            a := bodies[i]
+            b := bodies[j]
+            x := a.x - b.x
+            y := a.y - b.y
+            z := a.z - b.z
+            near := x * x + y * y + z * z
+            pull := 0.01 / (near * near.sqrt())
+            p := b.mass * pull
+            q := a.mass * pull
+            bodies[i] = Body { ...a, vx: a.vx - x * p, vy: a.vy - y * p, vz: a.vz - z * p }
+            bodies[j] = Body { ...b, vx: b.vx + x * q, vy: b.vy + y * q, vz: b.vz + z * q }
+    for b in bodies.iter_mut():
+        b.x += b.vx * 0.01
+        b.y += b.vy * 0.01
+        b.z += b.vz * 0.01
+
+fn energy(bodies: &List[Body]) -> f64:
+    let total = 0.0
+    for (i, a) in bodies.enumerate():
+        total += a.mass * (a.vx * a.vx + a.vy * a.vy + a.vz * a.vz) / 2.0
+        for b in bodies.iter().skip(i + 1):
+            x := a.x - b.x
+            y := a.y - b.y
+            z := a.z - b.z
+            total -= a.mass * b.mass / (x * x + y * y + z * z).sqrt()
+    total
+
+pub fn run(seed: u32, steps: u32) -> u32:
+    let mut dice = Dice { x: seed }
+    let mut bodies = [Body { x: 0.0, y: 0.0, z: 0.0, vx: 0.0, vy: 0.0, vz: 0.0, mass: SUN }]
+    for n in 1..5:
+        i := f64(n)
+        far := 3.0 * i + f64(dice.roll() >> 24) / 256.0
+        bodies.push(
+            Body {
+                x: far,
+                y: 0.0,
+                z: far / 16.0,
+                vx: 0.0,
+                vy: (SUN / far).sqrt(),
+                vz: 0.0,
+                mass: SUN / (1000.0 * i),
+            },
+        )
+    for _ in 0..steps:
+        advance(&mut bodies)
+    u32(energy(&bodies).abs() * 10000000.0 + 0.5)

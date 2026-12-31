@@ -1,0 +1,10 @@
+class Record < Struct[Integer]
+  attr_accessor key: Integer
+  attr_accessor id: Integer
+
+  def self.new: (Integer key, Integer id) -> Record
+end
+
+class Object
+  private def sort: (Integer seed, Integer n) -> Integer
+end

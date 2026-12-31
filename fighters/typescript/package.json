@@ -1,0 +1,14 @@
+{
+  "name": "arena",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "papaparse": "^5",
+    "tinyqueue": "^3"
+  },
+  "devDependencies": {
+    "@types/node": "^26",
+    "@types/papaparse": "^5",
+    "typescript": "^7"
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "name": "Rust",
+  "url": "https://www.rust-lang.org/",
+  "safety": {
+    "types": "The compiler",
+    "memory": "Ownership checked by the compiler, bounds checks when it runs"
+  },
+  "skins": {
+    "rustc": {
+      "name": "rustc",
+      "how": "Compiled to machine code by LLVM",
+      "tools": [
+        "cargo",
+        "rustc"
+      ],
+      "version": "rustc --version",
+      "says": "rustc",
+      "fetch": "cargo fetch --quiet",
+      "packages": "cargo tree --depth 1 --prefix none --edges normal",
+      "dev": {
+        "check": null,
+        "build": "cargo build --quiet --offline",
+        "run": "target/debug/arena",
+        "test": "cargo test --quiet --offline"
+      },
+      "release": {
+        "build": "cargo build --quiet --offline --release",
+        "run": "target/release/arena"
+      },
+      "ships": [
+        "target/release/arena"
+      ]
+    }
+  }
+}

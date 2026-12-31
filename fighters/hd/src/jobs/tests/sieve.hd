@@ -1,0 +1,9 @@
+use pkg.jobs.sieve.{run}
+
+tests:
+    use std.testing.assert_equal
+
+    it("sieve gives the known answers"):
+        assert_equal(run(1, 1000), 0x0e64703d)
+        assert_equal(run(9, 1000), 0xbe299b54)
+        assert_equal(run(2026, 1000), 0x6be20e43)

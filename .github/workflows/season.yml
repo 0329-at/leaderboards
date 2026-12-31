@@ -1,0 +1,79 @@
+# The whole season: every language at the same time, each on its own machine, then one file with all the numbers.
+name: Season
+on:
+  # From any branch: a tag like season-1 fights 15 rounds, and trial-1 fights one.
+  push:
+    tags: ['season-*', 'trial-*']
+  workflow_dispatch:
+    inputs:
+      rounds:
+        description: 'Rounds. A season needs 15'
+        type: string
+        default: '15'
+permissions:
+  contents: read
+# A new run of the same branch or tag replaces the one that is still going.
+concurrency:
+  group: season-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  card:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      langs: ${{ steps.list.outputs.langs }}
+      whole: ${{ steps.list.outputs.whole }}
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      - id: list
+        run: |
+          # trial-python-3 tries only Python
+          only=${GITHUB_REF_NAME#trial-}; only=${only%-*}
+          if [ -f "fighters/$only/fighter.json" ]; then echo "langs=[\"$only\"]" >> "$GITHUB_OUTPUT"; exit 0; fi
+          echo "whole=yes" >> "$GITHUB_OUTPUT"
+          echo "langs=$(ls fighters/*/fighter.json | cut -d/ -f2 | python3 -c 'import json, sys; print(json.dumps(sys.stdin.read().split()))')" >> "$GITHUB_OUTPUT"
+  measure:
+    needs: card
+    strategy:
+      fail-fast: false
+      matrix:
+        lang: ${{ fromJSON(needs.card.outputs.langs) }}
+    uses: ./.github/workflows/measure.yml
+    with:
+      lang: ${{ matrix.lang }}
+      rounds: ${{ inputs.rounds || (startsWith(github.ref, 'refs/tags/season-') && '15') || '1' }}
+  merge:
+    needs: [card, measure]
+    if: needs.card.outputs.whole == 'yes'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: numbers-*
+          path: numbers
+          merge-multiple: true
+      - name: Put the numbers together
+        run: |
+          set -o pipefail
+          python3 arena.py merge numbers/*.json --out docs/data/season.json | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Build the site with them
+        run: python3 arena.py render && python3 arena.py verify
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: season
+          path: |
+            docs/data/season.json
+            docs/index.html
+            docs/results/index.html
+            README.md
+          # Only what a season changes, so a file stays far under 1 MB. GitHub deletes a trial after 3 days and a season after 90.
+          retention-days: ${{ (inputs.rounds == '15' || startsWith(github.ref, 'refs/tags/season-')) && 90 || 3 }}
+          compression-level: 9

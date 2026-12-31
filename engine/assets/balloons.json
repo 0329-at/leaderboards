@@ -1,0 +1,36 @@
+{
+  "note": "Speech balloons. A style is a shape, a tail, a kind of lettering and the marks around it. A line first looks for a rule under content that matches its words, then takes one of the styles for its mood. To add a style, combine the parts below. The parts are drawn in web/src/ring/balloon.ts.",
+  "styles": {
+    "chat": { "shape": "oval", "tail": "curl", "letters": "plain", "marks": ["dashes"] },
+    "round": { "shape": "round", "tail": "curl", "letters": "plain", "marks": ["ticks"] },
+    "deadpan": { "shape": "box", "tail": "point", "letters": "plain", "marks": [] },
+    "code": { "shape": "box", "tail": "bolt", "letters": "code", "marks": [] },
+    "ask": { "shape": "round", "tail": "curl", "letters": "plain", "marks": ["what"] },
+    "cozy": { "shape": "cloud", "tail": "curl", "letters": "plain", "marks": [] },
+    "think": { "shape": "oval", "tail": "dots", "letters": "quiet", "marks": [] },
+    "daydream": { "shape": "puff", "tail": "dots", "letters": "quiet", "marks": ["puffs"] },
+    "pop": { "shape": "burst", "tail": "none", "letters": "loud", "marks": ["rays"] },
+    "brag": { "shape": "jag", "tail": "spike", "letters": "loud", "marks": ["star"] },
+    "scream": { "shape": "flash", "tail": "none", "letters": "loud", "marks": ["bang"], "move": "shake" },
+    "ouch": { "shape": "wobble", "tail": "point", "letters": "plain", "marks": ["sweat"], "move": "shake" },
+    "whisper": { "shape": "dashed", "tail": "none", "letters": "quiet", "marks": [] }
+  },
+  "moods": {
+    "enter": ["chat", "round", "deadpan"],
+    "taunt": ["chat", "round", "cozy"],
+    "hit": ["pop", "brag"],
+    "hurt": ["ouch", "scream"],
+    "close": ["ouch", "whisper"],
+    "spar": ["cozy", "deadpan"],
+    "win": ["brag", "pop"],
+    "lose": ["think", "daydream"],
+    "draw": ["round", "think"],
+    "nocontest": ["daydream", "whisper"]
+  },
+  "content": [
+    { "when": "\\.\\.\\.|…", "style": "whisper" },
+    { "when": "[?？]$", "style": "ask" },
+    { "when": "[;=_<>()\\[\\]]|\\w\\.\\w", "style": "code" },
+    { "when": "[!！]$", "style": "scream" }
+  ]
+}

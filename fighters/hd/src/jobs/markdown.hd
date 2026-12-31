@@ -1,0 +1,69 @@
+use std.text.StringBuilder
+use pkg.jobs.kit.{Dice, fnv}
+
+fn phrase(dice: &mut Dice) -> string:
+    let mut parts: List[string] = []
+    for _ in 0..3 + (dice.roll() >> 29):
+        parts.push(
+            match dice.roll() >> 28:
+                0 => "**${dice.word()}**"
+                1 => "`${dice.word()}`"
+                2 => "<"
+                3 => "&"
+                _ => dice.word()
+        )
+    parts.join(" ")
+
+fn block(dice: &mut Dice) -> string:
+    match dice.roll() >> 29:
+        0 =>
+            marks := "#".repeat(1 + usize(dice.roll() >> 30) % 3)
+            "$marks ${phrase(dice)}"
+        4 => ""
+        n =>
+            if n < 4: "- ${phrase(dice)}" else: phrase(dice)
+
+fn inline(text: string) -> string:
+    out := StringBuilder::new()
+    let bold = false
+    let code = false
+    let mut chars = text.chars().peekable()
+    while true:
+        let .Some(c) = chars.next() else:
+            break
+        if c == '*' && chars.next_if(fn(after): *after == '*').is_some():
+            bold = !bold
+            out.push(if bold: "<b>" else: "</b>")
+            continue
+        match c:
+            '`' =>
+                code = !code
+                out.push(if code: "<code>" else: "</code>")
+            '<' => out.push("&lt;")
+            '&' => out.push("&amp;")
+            _ => out.push_char(c)
+    out.build()
+
+fn render(text: string) -> string:
+    out := StringBuilder::new()
+    let listed = false
+    for line in text.split("\n"):
+        item := line.strip_prefix("- ")
+        if item.is_some() != listed:
+            listed = !listed
+            out.push(if listed: "<ul>\n" else: "</ul>\n")
+        match item:
+            .Some(item) => out.push("<li>${inline(item)}</li>\n")
+            .None =>
+                if line.starts_with("#"):
+                    let (marks, title) = line.split_once(" ").unwrap_or((line, ""))
+                    out.push("<h${marks.len()}>${inline(title)}</h${marks.len()}>\n")
+                else if !line.is_empty():
+                    out.push("<p>${inline(line)}</p>\n")
+    if listed:
+        out.push("</ul>\n")
+    out.build()
+
+pub fn run(seed: u32, blocks: u32) -> u32:
+    let mut dice = Dice { x: seed }
+    fnv(render([for _ in 0..blocks => block(&mut dice)].join("\n")))

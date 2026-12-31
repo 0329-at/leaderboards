@@ -1,0 +1,256 @@
+import { both, land, loosen, pace, seq, settle, snap, times, to, wait } from './clip'
+import type { Clip, Dice, Pose } from './clip'
+
+const REST: Pose = { uf: 0, lf: 0, ub: 0, lb: 0, tf: 0, sf: 0, tb: 0, sb: 0, glove: 0, lean: 0, sy: 0, sx: 0 }
+const COCK: Pose = { uf: 48, lf: -24, lean: -10, sy: -0.03 }
+const TUCK: Pose = { uf: 60, lf: -40, ub: -60, lb: 40, tf: -70, sf: 80, tb: -40, sb: 80 }
+const STRIDE: Pose = { tf: -42, sf: 14, tb: 44, sb: 20 }
+const HIPS: Pose = { uf: 20, lf: -120, ub: -20, lb: 117 }
+const UP: Pose = { uf: -99, lf: 74, ub: 99, lb: -77 }
+export const GUARD: Pose = { uf: -58, lf: -22, ub: -96, lb: 34, sy: -0.06, lean: -5 }
+
+/** Up and down again while something else goes on. */
+const hop = (y: number, ms: number) => seq(to({ y }, ms / 2, 'out'), to({ y: 0 }, ms / 2, 'in'))
+const thump = (ms = 110) => seq(to({ sy: -0.2, sx: 0.12 }, 50), to({ sy: 0, sx: 0 }, ms, 'back'))
+const strike = (wind: Pose, hit: Pose, ms = 80, windMs = 110, holdMs = 90) => seq(to(wind, windMs), land(to(hit, ms, 'in')), wait(holdMs), to({ ...REST, y: 0 }, 130))
+const step = (ms: number) => seq(to({ tf: -34, tb: 30, uf: 24, ub: 22, lean: 5 }, ms / 2, 'both'), to({ tf: 26, tb: -30, uf: -18, ub: -20, lean: 2 }, ms / 2, 'both'))
+
+/**
+ * The words a script can use. Groups are what `@name` picks from.
+ * Adding a move means adding one line here. Everything can follow everything.
+ */
+export const GROUPS = {
+  windup: {
+    crouch: to({ sy: -0.18, sx: 0.08, uf: 40, ub: -30 }, 170),
+    rattle: times(4, seq(to({ x: -0.012, lean: -2 }, 28), to({ x: 0.012, lean: 2 }, 28))),
+    bounce: times(2, both(hop(0.9, 150), to({ uf: -20 }, 150))),
+    flourish: seq(to({ uf: -360, lf: 40 }, 300, 'both'), snap({ uf: 0 }), to({ lf: 0 }, 60)),
+    beckon: seq(to({ uf: -40, lf: 97, lean: -6 }, 120), times(2, seq(to({ lf: 20 }, 70), to({ lf: 90 }, 70)))),
+    crack: seq(to({ ...HIPS, lean: -8 }, 140), to({ lean: 8 }, 120), to(REST, 90)),
+    swell: to({ sx: 0.5, sy: 0.5 }, 320, 'back'),
+    charge: seq(to({ ...UP, uf: 60, lf: -80, ub: -60, lb: 80, sy: -0.12 }, 160), times(6, seq(to({ x: -0.01 }, 26), to({ x: 0.01 }, 26)))),
+    inhale: to({ lean: -16, sx: 0.16, sy: 0.05, uf: 60, ub: -50 }, 340, 'both'),
+    levitate: seq(to({ y: 1.6, uf: -50, lf: 60, ub: 50, lb: -60, tf: 20, tb: -20 }, 340, 'both'), wait(90)),
+    whistle: seq(to({ uf: -70, lf: -70 }, 140), wait(140)),
+    ponder: seq(to({ uf: -38, lf: -68, lean: 5 }, 170), wait(170)),
+    wobble: times(2, seq(to({ sx: 0.25, sy: -0.25, hue: 120 }, 90), to({ sx: -0.2, sy: 0.22, hue: 240 }, 90))),
+  },
+  approach: {
+    dash: both(to({ x: 1 }, 190, 'in'), to({ ...STRIDE, lean: 18 }, 90)),
+    leap: seq(to({ sy: -0.2 }, 90), both(to({ x: 1, sy: 0 }, 330, 'flat'), hop(5.5, 330), to({ tf: -60, sf: 60, tb: 20, sb: 50 }, 140)), thump(80)),
+    roll: both(to({ x: 1 }, 340, 'both'), to({ ...TUCK, sx: -0.14, sy: -0.14, y: -1.2 }, 90), seq(to({ rot: 360 }, 340, 'both'), snap({ rot: 0 }))),
+    flip: seq(both(to({ x: 1 }, 400, 'flat'), hop(6.5, 400), to(TUCK, 130), seq(to({ rot: 360 }, 400, 'flat'), snap({ rot: 0 }))), thump(80)),
+    slide: both(to({ x: 1 }, 260, 'out'), to({ lean: -34, tf: -64, sf: -20, tb: -20, sb: 60, sy: -0.12 }, 90)),
+    blink: seq(to({ sx: -0.92, sy: 0.3, fade: 1 }, 110, 'in'), snap({ x: 1 }), wait(70), to({ sx: 0, sy: 0, fade: 0 }, 120, 'back')),
+    stomp: seq(both(to({ x: 0.34 }, 130), hop(1.2, 130), to(STRIDE, 65)), both(to({ x: 0.67 }, 130), hop(1.2, 130), to({ tf: 40, tb: -40 }, 100)), both(to({ x: 1 }, 130), hop(1.2, 130), to(STRIDE, 100))),
+    moonwalk: seq(to({ lean: -10 }, 60), both(to({ x: 1 }, 420, 'flat'), times(2, seq(to({ tf: -30, tb: 30 }, 105), to({ tf: 30, tb: -30 }, 105))))),
+    drill: both(to({ x: 1, y: 2.2 }, 280, 'in'), seq(to({ rot: 90 }, 100), wait(180), to({ rot: 0, y: 0 }, 70)), to({ uf: -80, lf: 95, tf: 20, tb: -10 }, 100)),
+  },
+  strike: {
+    jab: strike(COCK, { uf: -40, lf: 97, lean: 12, glove: 0.5 }, 60, 80, 60),
+    hook: strike({ uf: -100, lf: 100, lean: -12 }, { uf: -26, lf: 52, lean: 20, glove: 0.7 }),
+    uppercut: strike({ uf: 66, lf: 16, sy: -0.2 }, { uf: -96, lf: 74, y: 2.8, lean: -10, sy: 0.12, glove: 0.8 }, 90, 130, 120),
+    hammer: strike({ uf: -140, lf: 66, ub: 130, lb: -60, lean: -20, y: 1.4 }, { uf: -8, lf: 50, ub: -150, lb: 60, lean: 28, y: 0, glove: 0.9 }, 80, 170, 120),
+    kick: strike({ tf: -50, sf: 60, lean: -6 }, { tf: -71, sf: -34, lean: -14, uf: 30, ub: 20 }),
+    highkick: strike({ tf: -60, sf: 70 }, { tf: -106, sf: -24, lean: -28, uf: 40, ub: 30 }),
+    sweepkick: strike({ sy: -0.24, lean: -10 }, { sy: -0.3, tf: -82, sf: -16, lean: -20 }),
+    axekick: strike({ tf: -138, sf: -20, lean: -24 }, { tf: -56, sf: -30, lean: 12 }, 90, 190),
+    headbutt: strike({ lean: -26, uf: 40, ub: -40 }, { lean: 44, uf: 60, ub: 40 }, 80, 150),
+    bash: strike({ lean: -14, sx: -0.05 }, { lean: 14, sx: 0.2, sy: 0.08, uf: -58, lf: -22 }, 80, 120),
+    dropkick: seq(to({ sy: -0.2 }, 90), both(land(to({ rot: -78, tf: 4, sf: -26, tb: -14, sb: -30 }, 130, 'in')), to({ y: 2.6 }, 130)), wait(80), to({ rot: 0, y: 0, ...REST }, 200, 'both')),
+    roundhouse: seq(to({ uf: 40, ub: -30, sy: -0.06 }, 90), both(seq(land(to({ rot: 250 }, 150, 'in')), to({ rot: 360 }, 110), snap({ rot: 0 })), to({ tf: -84, sf: -30, y: 1.4 }, 90)), to({ ...REST, y: 0 }, 110)),
+    flurry: seq(...[0, 1, 2, 3].map((n) => seq(to({ uf: 20, lf: 10, lean: 4 }, 34), land(to({ uf: -36 - n * 7, lf: 92 + n * 4, lean: 12, glove: 0.25 + n * 0.12 }, 46, 'in')), wait(24))), to(REST, 120)),
+    flipkick: seq(to({ sy: -0.22 }, 100), both(hop(5, 340), to({ tf: -80, sf: -30 }, 90), seq(land(to({ rot: -140 }, 140, 'flat')), to({ rot: -360 }, 200, 'out'), snap({ rot: 0 }))), to(REST, 90), thump()),
+    cyclone: seq(both(times(2, seq(to({ rot: 360 }, 130, 'flat'), snap({ rot: 0 }))), to({ uf: -40, lf: 97, ub: -30, lb: 80 }, 80), to({ y: 1 }, 100)), land(wait(0)), both(seq(to({ rot: 360 }, 170, 'flat'), snap({ rot: 0 })), to({ y: 0 }, 170)), to(REST, 110)),
+    cannonball: seq(both(hop(7, 340), to({ ...TUCK, sx: -0.1, sy: -0.1 }, 110), seq(to({ rot: 720 }, 340, 'flat'), snap({ rot: 0 }))), land(wait(0)), thump(140), to(REST, 110)),
+    slamdown: seq(to({ y: 8, uf: -90, ub: 90 }, 240), wait(90), land(to({ y: 0, tf: -80, sf: 20, tb: -80, sb: 20, sy: -0.2 }, 90, 'in')), wait(90), to(REST, 150)),
+  },
+  cast: {
+    push: strike({ uf: 50, lf: -30, ub: -30, lean: -14 }, { uf: -40, lf: 97, ub: -150, lb: 95, lean: 14, glove: 0.3 }, 80, 200, 260),
+    smite: strike({ uf: -100, lf: 76, ub: 100, lb: -78, y: 1.2, lean: -8 }, { uf: -30, lf: 80, ub: 60, lb: -40, y: 0, lean: 16 }, 90, 240, 220),
+    breathe: strike({ lean: -20, sx: 0.14 }, { lean: 20, sx: -0.04, uf: 60, ub: -50 }, 100, 150, 380),
+    aim: strike({ uf: -30, lf: 60 }, { uf: -40, lf: 97, lean: -7 }, 60, 200, 260),
+    ground: strike({ uf: -120, lf: 70, y: 1.6 }, { uf: 24, lf: 30, sy: -0.22, lean: 26, y: 0, glove: 0.5 }, 90, 180, 240),
+    pull: strike({ uf: -40, lf: 97, ub: -140, lb: 90, lean: 12 }, { uf: 50, lf: -20, ub: -50, lb: 20, lean: -22 }, 120, 200, 200),
+    hurl: seq(both(seq(to({ rot: 360 }, 260, 'in'), snap({ rot: 0 })), to({ uf: -40, lf: 97 }, 200)), land(to({ uf: -30, lf: 90, lean: 20 }, 60)), wait(200), to(REST, 130)),
+  },
+  exit: {
+    hopback: both(to({ x: 0 }, 320, 'out'), hop(2.4, 320), to(REST, 200)),
+    backflip: seq(both(to({ x: 0 }, 420, 'out'), hop(5.5, 420), seq(to(TUCK, 130), wait(140), to(REST, 150)), seq(to({ rot: -360 }, 420, 'flat'), snap({ rot: 0 }))), thump()),
+    glide: both(to({ x: 0 }, 300, 'both'), to({ ...REST, lean: -10 }, 200)),
+    blinkback: seq(to({ sx: -0.92, sy: 0.3, fade: 1 }, 100, 'in'), snap({ x: 0 }), wait(50), to({ ...REST, fade: 0 }, 130, 'back')),
+    swaggerback: seq(to({ ...HIPS, lean: -6 }, 100), both(to({ x: 0 }, 440, 'flat'), times(2, seq(to({ tf: 26, tb: -26 }, 110), to({ tf: -26, tb: 26 }, 110)))), to(REST, 110)),
+    cartwheel: seq(both(to({ x: 0 }, 400, 'both'), seq(to({ rot: -360 }, 400, 'both'), snap({ rot: 0 })), to({ ...UP, tf: -30, tb: 30 }, 120)), to(REST, 110)),
+  },
+  /** Seen it coming. Only used when nobody won the round, because a point always lands. */
+  defend: {
+    block: seq(to(GUARD, 90), wait(120), to({ x: -0.06, lean: -12 }, 60), wait(180), to({ ...REST, x: 0 }, 150)),
+    duck: seq(to({ sy: -0.46, sx: 0.14, uf: 40, ub: -40 }, 90), wait(300), to(REST, 150, 'back')),
+    sway: seq(to({ lean: -38, uf: 30, ub: -40 }, 110), wait(260), to(REST, 180, 'back')),
+    parry: seq(to({ uf: 10, lf: -20 }, 80), to({ uf: -120, lf: 60, lean: -8, glove: 0.4 }, 70), wait(180), to(REST, 160)),
+    sidestep: seq(both(to({ x: -0.16 }, 160), hop(1.6, 160)), wait(220), to({ x: 0 }, 220, 'both')),
+    jumpover: both(hop(7.5, 520), seq(to({ tf: -80, sf: 90, tb: -80, sb: 90 }, 160), wait(200), to(REST, 160))),
+    matrix: seq(to({ lean: -66, uf: -40, ub: 40, tf: 40, sf: 30, tb: 46, sb: 20 }, 170), wait(330), to(REST, 240, 'back')),
+    kneeblock: seq(to({ ...GUARD, tf: -86, sf: 70 }, 90), wait(280), to(REST, 160)),
+    spinaway: seq(both(to({ x: -0.14 }, 260), seq(to({ rot: -360 }, 260, 'both'), snap({ rot: 0 }))), wait(120), to({ x: 0 }, 220, 'both')),
+    vanish: seq(to({ fade: 0.85, sx: -0.3 }, 80), wait(260), to({ fade: 0, sx: 0 }, 160, 'back')),
+  },
+  hurt: {
+    reel: seq(to({ lean: -26, x: -0.07, uf: -50, ub: 40 }, 80), wait(120), to({ ...REST, x: 0 }, 300, 'both')),
+    fold: seq(to({ lean: 34, x: -0.1, uf: 50, lf: -70, ub: -40, lb: 60, y: 0.5 }, 90), wait(200), to({ ...REST, x: 0, y: 0 }, 300, 'both')),
+    launch: seq(both(to({ x: -0.16 }, 520, 'out'), hop(6, 520), seq(to({ rot: -360 }, 520, 'flat'), snap({ rot: 0 })), to({ uf: -90, ub: 90, tf: -30, tb: 30 }, 160)), thump(), to({ ...REST, x: 0 }, 260, 'both')),
+    spinout: seq(both(to({ x: -0.12 }, 420), to({ uf: -80, ub: 80 }, 120), times(2, seq(to({ rot: -360 }, 210, 'flat'), snap({ rot: 0 })))), to({ ...REST, x: 0 }, 260, 'both')),
+    skidback: seq(to({ x: -0.2, lean: 12, tf: -30, tb: 34 }, 260, 'out'), wait(100), to({ ...REST, x: 0 }, 300, 'both')),
+    flatten: seq(to({ sy: -0.68, sx: 0.4 }, 70), wait(200), to({ sy: 0.18, sx: -0.1, y: 1 }, 130), to({ ...REST, y: 0 }, 200, 'back')),
+    stagger: seq(to({ lean: -20, x: -0.05 }, 80), to({ lean: 14, x: -0.08, tf: -30 }, 170, 'both'), to({ lean: -12, x: -0.11, tb: 30 }, 170, 'both'), to({ ...REST, x: 0 }, 260, 'both')),
+  },
+  idle: {
+    shuffle: times(2, both(hop(0.5, 170), to({ lean: 2 }, 170))),
+    jabair: seq(to({ uf: 20, lf: -10 }, 90), to({ uf: -30, lf: 80, lean: 5 }, 80), to(REST, 170)),
+    lookback: seq(to({ lean: -7 }, 200, 'both'), wait(260), to({ lean: 0 }, 220, 'both')),
+    knuckles: seq(to({ uf: 30, lf: -110, ub: -30, lb: 105 }, 200), to({ sy: -0.04 }, 90), to(REST, 220)),
+    armroll: seq(to({ uf: -360 }, 520, 'both'), snap({ uf: 0 })),
+    kickdust: seq(to({ tf: 24, sf: 40 }, 160), to({ tf: -24, sf: 0 }, 120), to(REST, 180)),
+    wave: seq(to({ uf: -110, lf: 60 }, 160), times(2, seq(to({ lf: 95 }, 110), to({ lf: 50 }, 110))), to(REST, 190)),
+  },
+} satisfies Record<string, Record<string, Clip>>
+
+export const WORDS: Record<string, Clip> = Object.assign({ pause: wait(140) }, ...Object.values(GROUPS))
+
+/**
+ * Reads a script. A space means "then", + means "at the same time", | means "one of these",
+ * and @group means "anything from that group". For example: `@windup leap uppercut|hammer backflip`
+ */
+export function perform(script: string, roll: Dice = Math.random): Clip {
+  const one = <T>(list: T[]) => list[Math.floor(roll() * list.length)]!
+  const word = (name: string): Clip => {
+    const group = name.startsWith('@') ? GROUPS[name.slice(1) as keyof typeof GROUPS] : undefined
+    const clip = group ? one(Object.values(group)) : WORDS[name]
+    if (!clip) throw new Error(`No move called ${name}`)
+    return clip
+  }
+  const parts = script.trim().split(/\s+/).map((part) => both(...one(part.split('|')).split('+').map(word)))
+  return settle(loosen(seq(...parts), roll))
+}
+
+/** An ordinary win: in, one clean shot, and out again. The special moves are for the big ones. */
+export const PLAIN = ['@approach jab|hook|uppercut @exit', '@approach kick|highkick|sweepkick @exit', 'bounce @approach jab hook @exit', 'dash|slide bash|headbutt hopback|glide', 'crouch leap axekick|flipkick hopback|cartwheel', '@approach roundhouse @exit']
+/** A big win by somebody who brought no moves. */
+export const BARE = { script: '@windup @approach @strike @exit', fx: ['gather', 'blast + shockwave'] }
+/** What they do while the camera is on their face. */
+export const POSES = ['charge', 'levitate', 'flourish crack', 'swell', 'crack flourish', 'inhale', 'beckon']
+
+export type Defense = keyof typeof GROUPS.defend
+/** These stop the blow. The others are simply not there when it arrives. */
+export const STOPS: Defense[] = ['block', 'parry', 'kneeblock']
+
+export interface Scene {
+  /** What each corner does. */
+  clips: [Clip, Clip]
+  /** When blows connect, and on whom. */
+  lands: { ms: number; on: 0 | 1; clean: boolean; defense?: Defense }[]
+  ms: number
+}
+
+/** Someone wins the round. The other one takes every hit. Without a script it is an ordinary win. */
+export function hit(attacker: 0 | 1, script: string | null, power: number, roll: Dice = Math.random): Scene {
+  const act = perform(script ?? PLAIN[Math.floor(roll() * PLAIN.length)]!, roll)
+  const blows = act.lands.length ? act.lands : [act.ms * 0.5]
+  const last = blows.at(-1)!
+  const small = blows.slice(0, -1).map((ms, i) => seq(wait(ms - (blows[i - 1] ?? 0) - (i ? 110 : 0)), pace(GROUPS.hurt.reel, 0.22)))
+  const before = small.length ? seq(...small) : wait(0)
+  const big = perform(power > 0.7 ? 'launch|spinout|flatten|fold' : 'reel|stagger|skidback', roll)
+  const take = seq(before, wait(Math.max(0, last - before.ms)), big)
+  const clips: [Clip, Clip] = attacker ? [take, act] : [act, take]
+  return { clips, ms: Math.max(act.ms, take.ms), lands: blows.map((ms) => ({ ms, on: attacker ? 0 : 1, clean: true })) }
+}
+
+/** A dead heat: both attack, both defend, nobody gets through. */
+export function clash(roll: Dice = Math.random): Scene {
+  const first = roll() < 0.5 ? 0 : 1
+  const go = pace(perform('dash|leap|slide|blink @strike @exit', roll), 0.9)
+  const pick = () => { const all = Object.keys(GROUPS.defend) as Defense[]; return all[Math.floor(roll() * all.length)]! }
+  const [theirs, mine] = [pick(), pick()]
+  const dodge = (c: Clip, how: Defense) => seq(wait(Math.max(0, (c.lands[0] ?? 0) - 120)), perform(how, roll))
+  const back = pace(perform('dash|leap|roll|drill @strike @exit', roll), 0.9)
+  const guard = dodge(go, theirs)
+  const turn = Math.max(go.ms, guard.ms) * 0.86
+  const one = seq(go, wait(Math.max(0, turn - go.ms)), dodge(back, mine))
+  const two = seq(guard, wait(Math.max(0, turn - guard.ms)), back)
+  const starts = Math.max(turn, guard.ms)
+  const lands: Scene['lands'] = [
+    ...go.lands.map((ms) => ({ ms, on: (first ? 0 : 1) as 0 | 1, clean: false, defense: theirs })),
+    ...back.lands.map((ms) => ({ ms: ms + starts, on: first as 0 | 1, clean: false, defense: mine })),
+  ]
+  return { clips: first ? [two, one] : [one, two], lands, ms: Math.max(one.ms, two.ms) }
+}
+
+/** Ways to walk on. Each starts out of sight and ends at home. */
+export const ENTRANCES: Record<string, Clip> = {
+  drop: seq(snap({ y: 24, uf: -99, ub: 99 }), land(to({ y: 0 }, 420, 'in')), to(REST, 120), thump(200)),
+  skid: seq(snap({ x: -0.8, lean: -34, tf: -60, tb: -20 }), land(to({ x: 0.1 }, 480, 'out')), to({ x: 0, ...REST }, 220, 'back')),
+  portal: seq(snap({ sx: -1, sy: -1, rot: -720 }), land(to({ sx: 0, sy: 0, rot: 0 }, 720, 'back'))),
+  cannon: seq(snap({ x: -0.8, y: 5, ...TUCK }), both(to({ x: 0 }, 560, 'flat'), seq(to({ y: 10 }, 260, 'out'), land(to({ y: 0 }, 300, 'in'))), seq(to({ rot: 1080 }, 560, 'flat'), snap({ rot: 0 }))), to(REST, 90), thump(220)),
+  elevator: seq(snap({ y: -18, ...HIPS }), land(to({ y: 0 }, 900, 'both')), wait(200), to(REST, 220)),
+  beam: seq(snap({ sx: -0.95, sy: 0.9, fade: 1, y: 3 }), to({ fade: 0 }, 260), land(to({ sx: 0, sy: 0, y: 0 }, 380, 'back'))),
+  bounce: seq(snap({ x: -0.8, y: 12, ...TUCK }), both(to({ x: 0 }, 900, 'flat'), seq(to({ rot: 720 }, 900, 'flat'), snap({ rot: 0 })), seq(land(to({ y: 0 }, 260, 'in')), to({ y: 6 }, 200, 'out'), land(to({ y: 0 }, 200, 'in')), to({ y: 2 }, 120, 'out'), land(to({ y: 0 }, 120, 'in')))), to(REST, 160)),
+  strut: seq(snap({ x: -0.75 }), both(to({ x: 0 }, 1200, 'flat'), times(3, step(400))), land(to(REST, 180)), to({ ...HIPS, lean: -5 }, 180), wait(220), to(REST, 180)),
+  assemble: seq(snap({ sx: -0.9, sy: -0.9, uf: 200, lf: 120, ub: -200, lb: -120, tf: -160, sf: 120, tb: 160, sb: -120 }), to({ sx: 0, sy: 0 }, 300, 'back'), to({ tf: 0, sf: 0 }, 130, 'back'), to({ tb: 0, sb: 0 }, 130, 'back'), to({ ub: 0, lb: 0 }, 130, 'back'), land(to({ uf: 0, lf: 0 }, 150, 'back'))),
+}
+
+export interface Ending {
+  /** Gets into the pose. */
+  start: Clip
+  /** Repeats from there. */
+  loop: Clip
+}
+const pose = (start: Clip, loop: Clip): Ending => ({ start, loop })
+/** Loops keep moving what the start left in place, so each says where it returns to. */
+export const VICTORIES: Record<string, Ending> = {
+  flex: pose(to(UP, 260, 'back'), seq(to({ lf: 40, lb: -44, sy: 0.05 }, 380, 'both'), to({ lf: 74, lb: -77, sy: 0 }, 380, 'both'))),
+  pump: pose(to({ uf: -108, lf: 80, ub: -20, lb: 117 }, 220, 'back'), seq(both(hop(2.4, 380), to({ uf: -70 }, 190)), to({ uf: -108 }, 130), wait(260))),
+  dab: pose(to({ uf: -76, lf: 92, ub: 16, lb: -96, lean: 16 }, 200, 'back'), seq(wait(900), to({ lean: -16, uf: -10, ub: 80 }, 200, 'back'), wait(900), to({ lean: 16, uf: -76, ub: 16 }, 200, 'back'))),
+  swagger: pose(to(HIPS, 240), seq(to({ lean: -7 }, 520, 'both'), to({ lean: 5 }, 520, 'both'))),
+  point: pose(to({ uf: -40, lf: 97, ub: -20, lb: 117, lean: 6 }, 200), seq(times(4, seq(to({ y: 0.5, lean: 2 }, 90), to({ y: 0, lean: 8 }, 90))), wait(500))),
+  headspin: pose(seq(both(hop(4, 380), to({ rot: 180, tf: -34, tb: 34, uf: -30, ub: 30 }, 380)), wait(60)), seq(to({ turn: 360 }, 560, 'flat'), snap({ turn: 0 }))),
+  levitate: pose(to({ y: 2.6, tf: -50, sf: 118, tb: 50, sb: -146, uf: 6, lf: 60, ub: -6, lb: -60 }, 620, 'both'), seq(to({ y: 3.5 }, 1100, 'both'), to({ y: 2.6 }, 1100, 'both'))),
+  joy: pose(to(UP, 160), seq(both(hop(4.2, 460), seq(to({ tf: -44, tb: 44 }, 200), to({ tf: 0, tb: 0 }, 220))), thump(120))),
+  bow: pose(to({ uf: 40, lf: -80, ub: -100, lb: 20 }, 300), seq(to({ lean: 32, sy: -0.05 }, 520, 'both'), wait(520), to({ lean: 0, sy: 0 }, 460, 'both'), wait(700))),
+}
+/** A quick dip, a snap into place, and then it only sways. */
+const strange = (held: Pose): Ending => pose(
+  seq(to({ sy: -0.16, sx: 0.06, lean: -(held.lean ?? 0) * 0.6 }, 140, 'both'), to({ sy: 0, sx: 0, lean: 0, ...held }, 150, 'back')),
+  seq(to({ lean: (held.lean ?? 0) + 2.5 }, 900, 'both'), to({ lean: held.lean ?? 0 }, 900, 'both')),
+)
+/** Nobody stands like this. Press the radar of a language seven times to see one. */
+export const BIZARRE: Record<string, Ending> = {
+  brood: strange({ lean: -19, uf: -38, lf: -68, ub: -20, lb: 117, tf: -34, sf: 14, tb: 26, sb: 6 }),
+  accuse: strange({ lean: 13, uf: -40, lf: 97, ub: 116, lb: -48, tf: -44, sf: 34, tb: 42, sb: 10, glove: 0.35 }),
+  drape: strange({ lean: -15, uf: -150, lf: 96, ub: 24, lb: -96, tf: -64, sf: 78, tb: 8 }),
+  frame: strange({ lean: 11, uf: -104, lf: 118, ub: 40, lb: 96, tf: -20, sf: 34, tb: 46, sb: 34 }),
+  arch: strange({ lean: -30, uf: -99, lf: 74, ub: 60, lb: -20, tf: -48, sf: 40, tb: 14, sb: 30 }),
+  crane: strange({ lean: 8, uf: -110, lf: -60, ub: 110, lb: 60, tf: -86, sf: 96, tb: 4 }),
+  scissors: strange({ lean: -6, uf: 20, lf: -120, ub: 99, lb: -77, tf: 34, sf: 10, tb: -34, sb: 12 }),
+  lunge: strange({ lean: 24, uf: -66, lf: 40, ub: 92, lb: 10, tf: -66, sf: 62, tb: 58, sb: 8 }),
+  statue: strange({ lean: -10, uf: -128, lf: 40, ub: -20, lb: 117, tf: -10, sf: 40, tb: 20 }),
+  shrug: strange({ lean: -12, uf: -58, lf: 110, ub: 58, lb: -110, tf: -26, sf: 6, tb: 26, sb: 6 }),
+  kneel: strange({ lean: -8, y: -1.4, uf: -40, lf: 97, ub: 30, lb: -96, tf: -84, sf: 84, tb: 24, sb: 60 }),
+  tiptoe: strange({ lean: 17, uf: 66, lf: 30, ub: 104, lb: 40, tf: 12, sf: 30, tb: -28, sb: 44 }),
+  cross: strange({ lean: -22, uf: -58, lf: -22, ub: -96, lb: 34, tf: 24, sf: 8, tb: -40, sb: 30 }),
+  sunrise: strange({ lean: 4, uf: -140, lf: 20, ub: 140, lb: -20, tf: -46, sf: 20, tb: 46, sb: 14 }),
+  runway: strange({ lean: -16, uf: 20, lf: -120, ub: 70, lb: -70, tf: -58, sf: 10, tb: 10, sb: 20 }),
+  hover: strange({ lean: -14, y: 2.4, uf: -84, lf: 30, ub: 120, lb: -40, tf: -40, sf: 96, tb: 24, sb: 40 }),
+}
+const LIMP: Pose = { uf: -60, lf: 20, ub: 40, lb: -20, tf: -26, sf: 38, tb: 16, sb: 10 }
+const fly = both(to({ x: -0.12 }, 640, 'out'), seq(to({ y: 7 }, 300, 'out'), to({ y: 0 }, 340, 'in')), to({ uf: -90, ub: 90, tf: -40, tb: 40 }, 200))
+export const DEFEATS: Record<string, Ending> = {
+  flat: pose(seq(both(fly, to({ rot: -450 }, 640, 'flat')), to({ ...LIMP, y: -2.6, rot: -442 }, 90), to({ y: -1.8 }, 90), to({ y: -2.6 }, 90, 'in')), seq(to({ sf: 20 }, 260, 'both'), to({ sf: 38 }, 260, 'both'), wait(1500))),
+  faceplant: pose(seq(to({ lean: -14 }, 260, 'both'), to({ lean: 8 }, 300, 'both'), both(to({ rot: 88 }, 260, 'in'), to({ y: -2.7, lean: 0 }, 260, 'in')), to({ uf: 90, ub: -60, tf: 10, tb: -14 }, 90)), seq(to({ sf: -50 }, 300, 'both'), to({ sf: 0 }, 220, 'in'), wait(1700))),
+  sit: pose(seq(to({ lean: -20, x: -0.08 }, 180), to({ y: -2.4, tf: -78, sf: -20, tb: -66, sb: -14, lean: -6, uf: 34, ub: -30, lf: 40, lb: -40 }, 260, 'in')), seq(to({ lean: 7 }, 700, 'both'), to({ lean: -6 }, 700, 'both'))),
+  dizzy: pose(seq(times(2, seq(to({ rot: -360 }, 300, 'flat'), snap({ rot: 0 }))), to({ uf: 20, ub: -20 }, 90)), seq(to({ lean: 13, x: 0.02 }, 460, 'both'), to({ lean: -13, x: -0.03 }, 460, 'both'))),
+  flag: pose(seq(to({ y: -1.4, tf: -84, sf: 84, tb: 24, sb: 60, sy: -0.06 }, 360, 'both'), to({ uf: -104, lf: 78 }, 240, 'back')), seq(to({ uf: -84 }, 340, 'both'), to({ uf: -120 }, 340, 'both'))),
+  headstand: pose(seq(both(fly, to({ rot: -540 }, 640, 'flat')), to({ y: -1.3 }, 70)), seq(to({ tf: -40, tb: 20, sf: 50 }, 190, 'both'), to({ tf: 20, tb: -40, sf: 0 }, 190, 'both'))),
+  melt: pose(seq(times(3, seq(to({ sx: 0.06, lean: 3 }, 90), to({ sx: -0.04, lean: -3 }, 90))), to({ sy: -0.7, sx: 0.5, uf: 60, ub: -60, tf: -60, tb: 60, lean: 0 }, 800, 'both')), seq(to({ sy: -0.66, sx: 0.45 }, 800, 'both'), to({ sy: -0.7, sx: 0.5 }, 800, 'both'))),
+  ghost: pose(seq(both(fly, to({ rot: -90 }, 640, 'flat')), to({ ...LIMP, y: -2.6 }, 90)), wait(4000)),
+  tantrum: pose(seq(both(fly, to({ rot: -90 }, 640, 'flat')), to({ y: -2.4 }, 70)), seq(to({ tf: -50, tb: 10, uf: -70, ub: 20 }, 110, 'both'), to({ tf: 0, tb: -40, uf: -10, ub: 80 }, 110, 'both'))),
+}

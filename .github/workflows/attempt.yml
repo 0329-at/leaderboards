@@ -1,0 +1,70 @@
+# Measures one language on one machine. The lang-*.yml files call this. In a season, measure.yml asks again after the wrong processor.
+name: One attempt
+on:
+  workflow_call:
+    inputs:
+      lang:
+        type: string
+        required: true
+      rounds:
+        type: string
+        required: true
+      cpu:
+        description: 'The processor it has to be. Empty means any'
+        type: string
+        default: ''
+      last:
+        description: 'Nobody will ask again'
+        type: boolean
+        default: false
+    outputs:
+      done:
+        value: ${{ jobs.fight.outputs.done }}
+permissions:
+  contents: read
+jobs:
+  fight:
+    name: ${{ inputs.lang }}
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 350
+    outputs:
+      done: ${{ steps.look.outputs.right }}
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      TONGUE: ${{ inputs.lang }}
+      ROUNDS: ${{ inputs.rounds }}
+      CPU: ${{ inputs.cpu }}
+      LAST: ${{ inputs.last }}
+    steps:
+      - name: Look at the processor
+        id: look
+        run: |
+          cpu=$(lscpu | sed -n 's/^Model name: *//p')
+          echo "This is $cpu. Wanted: ${CPU:-any}."
+          if [ "$cpu" = "${CPU:-$cpu}" ]; then echo 'right=true' >> "$GITHUB_OUTPUT"; exit 0; fi
+          echo 'right=false' >> "$GITHUB_OUTPUT"
+          if [ "$LAST" = true ]; then echo "::error::This machine is a $cpu and a season needs a $CPU. Press Re-run."; exit 1; fi
+      - if: steps.look.outputs.right == 'true'
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      - name: Fight
+        if: steps.look.outputs.right == 'true'
+        run: |
+          [[ "$TONGUE" =~ ^[a-z0-9][a-z0-9-]*$ ]] || { echo 'No such language.' >&2; exit 2; }
+          [[ "$ROUNDS" =~ ^[0-9]{1,2}$ ]] || { echo 'Rounds must be a number.' >&2; exit 2; }
+          set -o pipefail
+          python3 arena.py fight "$TONGUE" --docker --rounds "$ROUNDS" --all-must-show --out "$TONGUE.json" | tee result.md
+      - name: Show the result
+        if: always() && steps.look.outputs.right == 'true'
+        run: if [ -f result.md ]; then cat result.md >> "$GITHUB_STEP_SUMMARY"; fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always() && steps.look.outputs.right == 'true'
+        with:
+          name: numbers-${{ inputs.lang }}
+          path: ${{ inputs.lang }}.json
+          if-no-files-found: warn
+          # The merge reads it within hours. A week leaves time to run one language again.
+          retention-days: 7
+          compression-level: 9
+          overwrite: true

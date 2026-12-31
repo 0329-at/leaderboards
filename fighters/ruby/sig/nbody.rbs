@@ -1,0 +1,17 @@
+class Body
+  attr_accessor x: Float
+  attr_accessor y: Float
+  attr_accessor z: Float
+  attr_accessor vx: Float
+  attr_accessor vy: Float
+  attr_accessor vz: Float
+  attr_reader mass: Float
+
+  def initialize: (Float x, Float z, Float vy, Float mass) -> void
+  def move: () -> void
+  def pull: (Body b) -> void
+end
+
+class Object
+  private def nbody: (Integer seed, Integer steps) -> Integer
+end

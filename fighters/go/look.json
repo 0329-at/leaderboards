@@ -1,0 +1,61 @@
+{
+  "color": "#00add8",
+  "tile": "#007d9c",
+  "paint": "tile",
+  "entrance": "strut",
+  "moves": {
+    "format-kick": {"name": "Format Kick", "feature": "One format for everybody", "icon": "lines", "script": "flourish dash highkick swaggerback", "fx": ["scroll text=gofmt", "sweep > slash n=3 color=white"]},
+    "build-and-go": {"name": "Build and Go", "feature": "A compiler built to be quick", "icon": "turn", "script": "bounce dash flurry backflip", "fx": ["countdown", "volley n=7 shape=arrow > blast size=.8"]},
+    "straight-to-main": {"name": "Straight to Main", "feature": "Static binaries just start", "icon": "rocket", "script": "crouch slide uppercut backflip", "fx": ["speedlines color=sky", "fireball color=sky > shockwave + bubbles"]},
+    "fan-out": {"name": "Fan Out", "feature": "Goroutines on every core", "icon": "fork", "script": "whistle blink flurry blinkback", "fx": ["clones n=6", "swarm n=70 > fork > $boom"]},
+    "small-stacks": {"name": "Small Stacks", "feature": "Stacks that start small and grow", "icon": "blocks", "script": "crouch leap slamdown hopback", "fx": ["orbit n=5", "press > stamp text=nil"]},
+    "channel-send": {"name": "Channel Send", "feature": "Channels between goroutines", "icon": "target", "script": "levitate push", "fx": ["dark", "laser color=sky size=1.4 > implode"]}
+  },
+  "lines": {
+    "enter": ["I brought a few friends. They're cheap.", "if err != nil, you're next."],
+    "hit": ["Formatted. No arguments."],
+    "lose": ["I should have checked that error."]
+  },
+  "rivals": {
+    "rust": {
+      "meet": [
+        "I compiled while you were reading the error.",
+        "My errors are worth reading.",
+        "Where are your weekends?",
+        "Where are your enums?"
+      ],
+      "me": {
+        "hit": ["The err was not nil. It was you."],
+        "hurt": ["You could have returned an error first."],
+        "win": ["Boring wins. Look it up."],
+        "lose": ["Fine. I'll panic too."]
+      },
+      "them": {
+        "hit": ["Fearless. Concurrent. Painful."],
+        "hurt": ["I did not consent to that move."],
+        "win": ["Correct on the first try. Once it compiled."],
+        "lose": ["I was still compiling!"]
+      }
+    },
+    "python": {
+      "meet": [
+        "I came here to replace you.",
+        "Everybody does. Then they import me.",
+        "I start before you've found your imports.",
+        "I'm not slow. I'm interpreted."
+      ],
+      "me": {
+        "hit": ["Compiled. Shipped. Gone."],
+        "hurt": ["I only have one kind of loop!"],
+        "win": ["Goroutine cleanup. You're the garbage."],
+        "lose": ["That went out of my channel."]
+      },
+      "them": {
+        "hit": ["Still the first one they teach."],
+        "hurt": ["Traceback. Most recent punch last."],
+        "win": ["Readable. Even from down there."],
+        "lose": ["I'll thread that better next time."]
+      }
+    }
+  }
+}

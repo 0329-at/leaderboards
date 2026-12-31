@@ -1,0 +1,46 @@
+{
+  "color": "#e0445a",
+  "tile": "#4d0a17",
+  "paint": "tile",
+  "skins": {
+    "cruby": {"gear": "headband", "color": "#ffffff"},
+    "yjit": {"gear": "visor", "color": "#5ce1ff"}
+  },
+  "entrance": "beam",
+  "moves": {
+    "block-party": {"name": "Block Party", "feature": "Blocks and yield", "icon": "blocks", "script": "moonwalk kick|hook flipkick backflip", "fx": ["spotlight", "fireworks n=5 color=rainbow > stamp text=yield"]},
+    "monkey-patch": {"name": "Monkey Patch", "feature": "Classes stay open", "icon": "patch", "script": "wobble roll headbutt cartwheel", "fx": ["glitch", "boomerang shape=hammer size=1.4 > glitch at=them"]},
+    "frozen-string": {"name": "Frozen String", "feature": "Frozen string literals", "icon": "frost", "script": "inhale breathe", "fx": ["snow", "wave color=ice > freeze"]},
+    "yjit-heat": {"name": "YJIT Heat", "feature": "A JIT compiler in the box", "icon": "flame", "script": "charge drill hammer backflip", "fx": ["aura color=fire", "$inferno > blast"]},
+    "compact": {"name": "Compact", "feature": "The collector closes the gaps", "icon": "press", "script": "whistle pull", "fx": ["dark", "press n=3 > shockwave"]},
+    "gem-toss": {"name": "Gem Toss", "feature": "RubyGems", "icon": "gem", "script": "flourish hurl", "fx": ["orbit shape=gem n=5", "rain shape=gem n=16 > shatter + fountain shape=gem"]}
+  },
+  "lines": {
+    "enter": ["I'm optimized for happiness. Mine."],
+    "hit": ["Did you say please to my block?"],
+    "win": ["Shiny and undefeated."],
+    "lose": ["I was monkey patched into this."]
+  },
+  "rivals": {
+    "typescript": {
+      "meet": [
+        "I built half the web before breakfast.",
+        "And nobody wrote down the types.",
+        "Say please. My blocks like manners.",
+        "Sign here. My functions like contracts."
+      ],
+      "me": {
+        "hit": ["That one was magic. Don't look it up."],
+        "hurt": ["Method missing. So was my guard."],
+        "win": ["Elegant to the last line."],
+        "lose": ["Off the rails."]
+      },
+      "them": {
+        "hit": ["Property 'guard' does not exist on you."],
+        "hurt": ["I can't infer where that came from."],
+        "win": ["Your magic has no signature. I checked."],
+        "lose": ["Cast aside. As unknown."]
+      }
+    }
+  }
+}

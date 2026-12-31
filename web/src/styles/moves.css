@@ -1,0 +1,175 @@
+/* One page becoming another. useRoute.ts explains what each move means. */
+@media (prefers-reduced-motion:no-preference) {
+  .bar {
+    view-transition-name: bar;
+  }
+
+  ::view-transition {
+    background: linear-gradient(100deg, color-mix(in srgb, var(--wipe) 45%, #0f0d18), color-mix(in srgb, var(--wipe) 78%, #0f0d18));
+  }
+
+  ::view-transition-group(bar) {
+    z-index: 3;
+  }
+
+  /* A page chosen in the phone menu: the panel leaves in one piece while the page turns behind it. */
+  ::view-transition-group(menu) {
+    z-index: 4;
+  }
+
+  ::view-transition-old(menu) {
+    animation: menu-away .24s cubic-bezier(.5, 0, .8, .4) both;
+  }
+
+  [data-move] .menu,
+  [data-move] .menu::before,
+  [data-move] .menu::after,
+  [data-move] .drawer {
+    transition: none;
+  }
+
+  @keyframes menu-away {
+    to { transform: translateX(100%); }
+  }
+
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    /* Longhands: the minifier turns a shorthand without a name into none. */
+    animation-duration: .62s;
+    animation-timing-function: cubic-bezier(.6, 0, .15, 1);
+    animation-fill-mode: both;
+    mix-blend-mode: normal;
+    background: var(--bg);
+  }
+
+  ::view-transition-group(champ) {
+    z-index: 2;
+    animation-duration: .62s;
+    animation-timing-function: cubic-bezier(.5, -.1, .1, 1.12);
+  }
+
+  ::view-transition-old(champ),
+  ::view-transition-new(champ) {
+    height: 100%;
+    width: 100%;
+    object-fit: contain;
+    animation-duration: .4s;
+  }
+
+  /* A blade cuts across. Its stripe is the fighter's colour. */
+  [data-move=enter]::view-transition-old(root) {
+    animation-name: cut-away;
+  }
+
+  [data-move=enter]::view-transition-new(root) {
+    animation-name: cut-in;
+  }
+
+  [data-move=leave]::view-transition-old(root) {
+    animation-name: cut-in;
+    animation-direction: reverse;
+    animation-timing-function: cubic-bezier(.85, 0, .4, 1);
+    z-index: 1;
+  }
+
+  [data-move=leave]::view-transition-new(root) {
+    animation-name: cut-away;
+    animation-direction: reverse;
+    animation-timing-function: cubic-bezier(.85, 0, .4, 1);
+  }
+
+  [data-move=next]::view-transition-old(root) {
+    animation-name: pass-left;
+  }
+
+  [data-move=next]::view-transition-new(root) {
+    animation-name: from-right;
+  }
+
+  [data-move=prev]::view-transition-old(root) {
+    animation-name: pass-right;
+  }
+
+  [data-move=prev]::view-transition-new(root) {
+    animation-name: from-left;
+  }
+
+  /* Up the steps. The old page sinks away below. */
+  [data-move=climb]::view-transition-old(root) {
+    animation-name: sink;
+  }
+
+  [data-move=climb]::view-transition-new(root) {
+    animation-name: descend;
+  }
+
+  /* The ring opens like doors. */
+  [data-move=ring]::view-transition-old(root) {
+    animation-name: back-off;
+  }
+
+  [data-move=ring]::view-transition-new(root) {
+    animation-name: doors;
+  }
+
+  /* The back of the card. */
+  [data-move=flip]::view-transition-old(root) {
+    animation: turn-out .3s ease-in both;
+  }
+
+  [data-move=flip]::view-transition-new(root) {
+    animation: turn-in .34s cubic-bezier(.2, .8, .3, 1) .3s both;
+  }
+
+  /* The two edges keep their distance. What shows between them is the blade. */
+  @keyframes cut-in {
+    from { clip-path: polygon(130% 0, 200% 0, 200% 100%, 118% 100%); }
+    to { clip-path: polygon(-4% 0, 200% 0, 200% 100%, -16% 100%); }
+  }
+
+  @keyframes cut-away {
+    from { clip-path: polygon(-50% 0, 118% 0, 106% 100%, -50% 100%); }
+    to { clip-path: polygon(-50% 0, -16% 0, -28% 100%, -50% 100%); }
+  }
+
+  @keyframes pass-left {
+    to { transform: translateX(-104%) skewX(-4deg); }
+  }
+
+  @keyframes from-right {
+    from { transform: translateX(104%) skewX(-4deg); }
+  }
+
+  @keyframes pass-right {
+    to { transform: translateX(104%) skewX(4deg); }
+  }
+
+  @keyframes from-left {
+    from { transform: translateX(-104%) skewX(4deg); }
+  }
+
+  @keyframes sink {
+    to { transform: translateY(104%); }
+  }
+
+  @keyframes descend {
+    from { transform: translateY(-104%); }
+  }
+
+  @keyframes back-off {
+    to { transform: scale(.86); filter: brightness(.35); }
+  }
+
+  @keyframes doors {
+    from { clip-path: polygon(53% 0, 53% 0, 47% 100%, 47% 100%); }
+    to { clip-path: polygon(-3% 0, 106% 0, 103% 100%, -6% 100%); }
+  }
+
+  @keyframes turn-out {
+    to { transform: perspective(90rem) rotateY(90deg); filter: brightness(.5); }
+  }
+
+  @keyframes turn-in {
+    from { transform: perspective(90rem) rotateY(-90deg); filter: brightness(.5); }
+  }
+}

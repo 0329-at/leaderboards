@@ -1,0 +1,146 @@
+import { expect, test } from 'vitest'
+import { called, field, find, headline, load, margin, ratio, reach, shelf, shown, standing, verdict } from '../src/lib/arena'
+import { stage } from '../src/lib/bout'
+import { judge, match } from '../src/lib/score'
+import type { Fighter, Verdict } from '../src/lib/types'
+import { published } from './page'
+
+const data = load(published())
+const real = data.real.map((id) => find(data, id)!)
+const blank: Fighter = { ...real[0]!, id: 'blank-only', lang: 'blank', name: 'Blank', loads: null, skin: { id: 'blank-only', name: 'only', how: '' } }
+const swap = (f: Fighter, moves: Fighter['moves']): Fighter => ({ ...f, moves })
+const calls = (text: string) => [...text] as Verdict[]
+const mean = (list: number[]) => list.reduce((sum, n) => sum + n, 0) / list.length
+const NONE = [0, 0, 0, 0, 0, 0]
+
+test('five times faster beats 1.1 times quicker to build', () => {
+  const [five, bit] = [Math.log(5) / Math.log(8), Math.log(1.1) / Math.log(8)]
+  const m = judge([0, bit, 0, 0, 0, 0], [0, 0, 0, five, 0, 0], calls('=b=a=='), data.draw)
+  expect(m.winner).toBe(0)
+  expect(m.score).toBeGreaterThan(55)
+  expect(m.rounds[3]!.damage).toBeGreaterThan(10 * m.rounds[1]!.damage)
+})
+
+test('one round stops paying at a full win, and tiny leads add up to a draw', () => {
+  const full = judge(NONE, [1, 0, 0, 0, 0, 0], calls('a====='), data.draw)
+  expect(judge(NONE, [90, 0, 0, 0, 0, 0], calls('a====='), data.draw)).toEqual(full)
+  expect(judge(NONE, [0.05, 0, 0, 0, 0, 0], calls('a====='), data.draw).winner).toBeNull()
+  expect(judge(NONE, NONE.map(() => 1), calls('aaaaaa'), data.draw)).toMatchObject({ score: 100, knockout: true })
+})
+
+test('the page and Python agree on every score', () => {
+  expect(real.length).toBeGreaterThan(1)
+  const langs = [...new Set(real.map((f) => f.lang))]
+  for (const f of real) {
+    // Every other language counts once, however many skins it brought.
+    const mine = mean(langs.filter((lang) => lang !== f.lang).map((lang) => mean(real.filter((g) => g.lang === lang).map((g) => match(data, f, g)!.score))))
+    expect(Math.abs(mine - f.skin.score!), f.id).toBeLessThan(0.11)
+  }
+  for (const row of data.ladder) {
+    const best = find(data, row.skin)!
+    expect(find(data, row.id)).toBe(best)
+    const won = data.ladder.filter((r) => r.id !== row.id).map((r) => match(data, best, find(data, r.skin)!)!.winner)
+    expect([0, 1, null].map((side) => won.filter((w) => w === side).length), row.id).toEqual([row.wins, row.losses, row.draws])
+  }
+})
+
+test('a pair gets the same call from either corner, and the scores add up to 100', () => {
+  const flip = { a: 'b', b: 'a', '=': '=' }
+  for (const a of real) {
+    for (const b of real) {
+      if (a === b) continue
+      data.axes.forEach((_, i) => expect(verdict(data, b, a, i)).toBe(flip[verdict(data, a, b, i)]))
+      expect(match(data, a, b)!.score + match(data, b, a)!.score).toBeCloseTo(100, 6)
+    }
+  }
+})
+
+test('a belt holder beats every other language', () => {
+  data.holders.forEach((id, i) => {
+    const { holder, rows } = field(data, i)
+    expect(holder?.id ?? null).toBe(id)
+    if (holder) for (const f of rows.slice(1)) expect(verdict(data, holder, f, i), f.id).toBe('a')
+  })
+})
+
+test('a stat nobody measured is nobody\'s round', () => {
+  const [a, b] = [real[0]!, real[1]!]
+  data.axes.forEach((_, i) => {
+    if (a.loads![i] !== null) return
+    expect([verdict(data, a, b, i), headline(data, a, i), reach(data, a.loads![i], i)]).toEqual(['=', '–', 0])
+    expect(stage(data, [a, b]).rounds[i]).toMatchObject({ scored: false, damage: 0 })
+  })
+})
+
+test('moves never change a result', () => {
+  const every = Object.assign({}, ...data.fighters.map((f) => f.moves)) as Fighter['moves']
+  for (const [one, two] of [[real[0]!, real[1]!], [real[1]!, real.at(-1)!], [real[0]!, blank]] as const) {
+    const plain = stage(data, [swap(one, {}), swap(two, {})])
+    const loaded = stage(data, [swap(one, every), swap(two, two.moves)])
+    expect(loaded.outcome).toEqual(plain.outcome)
+    expect(loaded.rounds.map((r) => [r.attacker, r.damage, r.margin])).toEqual(plain.rounds.map((r) => [r.attacker, r.damage, r.margin]))
+  }
+})
+
+test('about a third of all fights in a stat are big wins, and only those get a special move', () => {
+  const pairs = real.flatMap((a, i) => real.slice(i + 1).filter((b) => b.lang !== a.lang).map((b) => [a, b] as const))
+  const bouts = pairs.map((p) => stage(data, p))
+  data.axes.forEach((axis, i) => {
+    const rounds = bouts.map((b) => b.rounds[i]!)
+    const [big, won] = [rounds.filter((r) => r.big).length, rounds.filter((r) => r.scored).length]
+    expect(Math.abs(big - Math.min(Math.round(pairs.length / 3), Math.ceil(won / 2))), axis.id).toBeLessThanOrEqual(pairs.length / 20) // equal gaps fall on the same side
+  })
+  for (const r of bouts.flatMap((b) => b.rounds)) {
+    // Every winner names the move. Only the big ones get the show.
+    expect(!!r.special).toBe(r.scored)
+    expect(r.power >= 0.8).toBe(r.big)
+  }
+})
+
+test('nobody throws the same move twice before all of them had a turn', () => {
+  const one = swap(blank, real[0]!.moves)
+  for (let n = 0; n < 20; n++) {
+    const thrown = stage(data, [one, one]).rounds.filter((r) => r.attacker === 0).map((r) => r.special!.id)
+    expect(new Set(thrown).size).toBe(thrown.length)
+  }
+})
+
+test('a fighter without numbers only spars: turns alternate and nobody wins', () => {
+  for (const pair of [[blank, real[0]!], [real[0]!, blank], [blank, blank]] as const) {
+    const bout = stage(data, pair)
+    expect(bout.sparring).toBe(true)
+    expect(bout.outcome.winner).toBeNull()
+    expect(bout.rounds.map((r) => r.attacker)).toEqual([0, 1, 0, 1, 0, 1])
+    expect(bout.rounds.some((r) => r.scored || r.margin || r.damage)).toBe(false)
+  }
+})
+
+test('a fighter cannot beat itself', () => {
+  expect(stage(data, [real[0]!, real[0]!]).outcome).toMatchObject({ winner: null, head: 'Draw' })
+})
+
+test('ids name a skin or a language, and a mirror match uses the names of the skins', () => {
+  for (const f of data.skins) expect(find(data, f.id)).toBe(f)
+  for (const f of data.fighters) expect(find(data, f.lang)).toBe(f)
+  expect(find(data, 'who')).toBeNull()
+  const [one, two] = data.skins.filter((f) => f.lang === 'c') as [Fighter, Fighter]
+  expect([called(one, two), called(one, blank)]).toEqual([one.skin.name, 'C'])
+})
+
+test('the shelf opens with the top of the ladder and never repeats a bout', () => {
+  const bouts = shelf(data)
+  expect(bouts[0]!.map((f) => f.lang)).toEqual(data.ladder.slice(0, 2).map((r) => r.id))
+  expect(bouts.length).toBeLessThanOrEqual(6)
+  expect(new Set(bouts.map((b) => b.map((f) => f.id).join())).size).toBe(bouts.length)
+})
+
+test('numbers, reaches and standings read naturally', () => {
+  expect([shown(1100, 'ms'), shown(2048, 'MiB'), shown(12.34, 'ms'), shown(5853, 'tokens'), shown(3.004, 'x')]).toEqual(['1.1 s', '2,048 MiB', '12.3 ms', '5,853 tokens', '3.00×'])
+  expect([1.05, 4.13, 5000].map(ratio)).toEqual(['1.05×', '4.1×', '5,000×'])
+  // A win never reads as 1.00 times better.
+  expect([1.0002, 1.003].map(ratio)).toEqual(['1.0002×', '1.003×'])
+  expect(margin(data, real[0]!, real[0]!, 0)).toBe('1.00×')
+  expect(reach(data, data.best[0], 0)).toBe(1)
+  expect(reach(data, data.best[0]! + 99, 0)).toBe(0.05)
+  expect([standing(data, blank), standing(data, find(data, data.ladder[0]!.id)!)]).toEqual(['0 bouts', '#1'])
+})

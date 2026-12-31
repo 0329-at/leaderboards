@@ -1,0 +1,11 @@
+use pkg.jobs.kit.{Dice, fold}
+
+struct Record:
+    key: u32
+    id: u32
+
+pub fn run(seed: u32, n: u32) -> u32:
+    let mut dice = Dice { x: seed }
+    let mut records = [for id in 0..n => Record { key: dice.roll() >> 20, id }]
+    records.sort_by(fn(a, b): a.key.cmp(&b.key).then(b.id.cmp(&a.id)))
+    records.iter().fold(0, fn(total, r): fold(total, r.id ^ r.key))

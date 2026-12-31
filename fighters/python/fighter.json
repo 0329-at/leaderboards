@@ -1,0 +1,60 @@
+{
+  "name": "Python",
+  "url": "https://www.python.org/",
+  "safety": {
+    "types": "mypy --strict, before anything runs",
+    "memory": "Bounds checks and a garbage collector"
+  },
+  "skins": {
+    "cpython": {
+      "name": "CPython",
+      "how": "Interpreted",
+      "tools": [
+        "python3"
+      ],
+      "version": "python3 --version",
+      "says": "Python",
+      "fetch": null,
+      "packages": "python3 -m mypy --version",
+      "dev": {
+        "check": "python3 -m mypy",
+        "build": null,
+        "run": "python3 main.py",
+        "test": "python3 -m unittest discover -q -s tests -t ."
+      },
+      "release": {
+        "build": null,
+        "run": "python3 main.py"
+      },
+      "ships": [
+        "main.py",
+        "jobs"
+      ]
+    },
+    "pypy": {
+      "name": "PyPy",
+      "how": "A tracing JIT compiles hot loops as it runs",
+      "tools": [
+        "pypy3"
+      ],
+      "version": "pypy3 --version | tail -n 1",
+      "says": "PyPy",
+      "fetch": null,
+      "packages": "pypy3 -m mypy --version",
+      "dev": {
+        "check": "pypy3 -m mypy",
+        "build": null,
+        "run": "pypy3 main.py",
+        "test": "pypy3 -m unittest discover -q -s tests -t ."
+      },
+      "release": {
+        "build": null,
+        "run": "pypy3 main.py"
+      },
+      "ships": [
+        "main.py",
+        "jobs"
+      ]
+    }
+  }
+}

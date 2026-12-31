@@ -1,0 +1,117 @@
+import type { ArenaData, Fighter, Rank, RawData, Unit, Verdict } from './types'
+import type { Corner } from './types'
+import { count, decimal, say, t } from './words'
+
+const SHELF = 6
+/** The radar centre is two full wins behind the best. */
+const SPAN = 2
+
+export function load(raw: RawData): ArenaData {
+  const teams = raw.fighters.map(({ skins, ...language }) => skins.map((skin): Fighter => (
+    { ...language, id: skin.id, lang: language.id, own: language.color, skin, loads: skin.loads ?? null })))
+  const skins = teams.flat()
+  const best = raw.axes.map((_, i) => {
+    const all = skins.flatMap((f) => f.loads?.[i] ?? [])
+    return all.length ? Math.min(...all) : null
+  })
+  return { ...raw, fighters: teams.map((team) => team[0]!), skins, best }
+}
+
+export const isBlank = (f: Fighter) => !f.loads
+export const other = (corner: Corner): Corner => (corner === 0 ? 1 : 0)
+/** "c-clang" is that skin. "c" is the language in its best one. */
+export const find = (data: ArenaData, id: string | null) => data.skins.find((f) => f.id === id) ?? data.fighters.find((f) => f.lang === id) ?? null
+/** Its special moves, in the reader's language. */
+/** How a skin runs its code, in the reader's language. */
+export const howOf = ({ skin }: Fighter) => say(`how.${skin.id}`, skin.how)
+export const kitOf = ({ lang, moves }: Fighter) => Object.entries(moves).map(([id, m]) => ({ id, icon: m.icon, script: m.script, fx: m.fx, name: say(`move.${lang}.${id}`, m.name), feature: say(`move.${lang}.${id}.feature`, m.feature) }))
+export const team = (data: ArenaData, f: Fighter) => data.skins.filter((g) => g.lang === f.lang)
+/** Two skins of one language go by the name of the skin. */
+export const called = (f: Fighter, rival: Fighter) => (f.lang === rival.lang ? f.skin.name : f.name)
+
+/** 1 for the top of the ladder, 0 when not ranked. */
+export const place = (data: ArenaData, f: Fighter) => data.ladder.findIndex((r) => r.id === f.lang) + 1
+export const beltsOf = (data: ArenaData, f: Fighter) => data.axes.map((axis, i) => ({ axis, i })).filter(({ i }) => find(data, data.holders[i] ?? '')?.lang === f.lang)
+export interface Row { fighter: Fighter; rank: Rank; place: string }
+/** The ladder, overall or for one round. Only equal numbers share a place. */
+export function standings(data: ArenaData, at: number | null): { list: Row[]; best: Fighter | null } {
+  if (at === null) return { list: data.ladder.map((rank, n) => ({ rank, fighter: find(data, rank.skin)!, place: String(n + 1) })), best: null }
+  const { holder, rows } = field(data, at, data.ladder.map((r) => find(data, r.skin)!))
+  const list = rows.map((fighter, n) => ({ fighter, rank: data.ladder.find((r) => r.id === fighter.lang)!, place: !holder && rows.length > 1 && verdict(data, rows[0]!, fighter, at) === '=' ? '=' : String(n + 1) }))
+  return { list, best: rows[0] ?? null }
+}
+
+export const standing = (data: ArenaData, f: Fighter) => (place(data, f) ? `#${place(data, f)}` : t('roster.unranked'))
+
+export function shown(value: number, unit: Unit): string {
+  if (unit === 'x') return `${decimal(value, 2)}×`
+  if (unit === 'tokens') return t('unit.tokens', { n: count(Math.round(value)) })
+  if (unit === 'ms' && value >= 1000) return `${decimal(value / 1000, 1)} s`
+  return `${decimal(value, value >= 100 ? 0 : value >= 1 ? 1 : 2)} ${unit}`
+}
+
+/** A whole stat in a few characters: the average of like with like, both of a pair, otherwise the first part. */
+export function headline(data: ArenaData, f: Fighter, axis: number): string {
+  const { parts } = data.axes[axis]!
+  const values = f.skin.parts?.[axis]
+  if (!values) return f.loads ? '–' : '?'
+  const alike = parts.every((p) => p.unit === parts[0]!.unit)
+  // Time and memory decide together, so showing only one could make the winner look slower.
+  if (!alike && parts.length === 2) return parts.map((p, i) => shown(values[i]!, p.unit)).join(' · ')
+  return shown(alike ? Math.exp(values.reduce((sum, v) => sum + Math.log(v), 0) / values.length) : values[0]!, parts[0]!.unit)
+}
+
+/** 1 is the best measured fighter, 0.05 the floor. */
+export function reach(data: ArenaData, value: number | null | undefined, axis: number): number {
+  if (value === null || value === undefined) return 0
+  return Math.min(1, Math.max(0.05, 1 - (value - (data.best[axis] ?? value)) / SPAN))
+}
+
+/** A letter for how close to the best that is, one per fifth of the chart. */
+export const grade = (far: number) => (far >= 0.8 ? 'A' : far >= 0.6 ? 'B' : far >= 0.4 ? 'C' : far >= 0.2 ? 'D' : 'E')
+
+/** Who has the better number in one round. */
+export function verdict(data: ArenaData, a: Fighter, b: Fighter, axis: number): Verdict {
+  const x = data.real.indexOf(a.id)
+  const y = data.real.indexOf(b.id)
+  if (x < 0 || y < 0 || x === y) return '='
+  const [low, high] = x < y ? [x, y] : [y, x]
+  const pair = (low * (2 * data.real.length - low - 1)) / 2 + high - low - 1
+  const v = (data.verdicts[pair * data.axes.length + axis] ?? '=') as Verdict
+  if (x < y || v === '=') return v
+  return v === 'a' ? 'b' : 'a'
+}
+
+/** How many times apart two loads are. */
+export function times(data: ArenaData, a: number, b: number, axis: number): number {
+  const { parts } = data.axes[axis]!
+  return Math.exp((Math.abs(a - b) * parts.reduce((sum, p) => sum + Math.log(p.full), 0)) / parts.length)
+}
+/** A tiny lead gets the digits it needs. It never reads as 1.00 times better. */
+export const ratio = (n: number) => `${n >= 10 ? count(Math.round(n)) : decimal(n, n > 1 && n < 1.0005 ? 4 : n > 1 && n < 1.005 ? 3 : n < 1.1 ? 2 : 1)}×`
+export const margin = (data: ArenaData, a: Fighter, b: Fighter, axis: number) => ratio(times(data, a.loads![axis]!, b.loads![axis]!, axis))
+
+/** Everybody measured in one round, best first. The holder leads. */
+export function field(data: ArenaData, axis: number, fighters = data.fighters) {
+  const holder = find(data, data.holders[axis] ?? '')
+  // The champion may be a skin that is not its language's best overall.
+  const rows = fighters.map((f) => (holder?.lang === f.lang ? holder : f)).filter((f) => typeof f.loads?.[axis] === 'number')
+    .toSorted((a, b) => Number(b === holder) - Number(a === holder) || a.loads![axis]! - b.loads![axis]!)
+  return { holder: rows.includes(holder!) ? holder : null, rows }
+}
+
+/** What everybody but the first one manages in a stat, on average. Loads are logarithms, so this is the geometric mean. */
+export const average = (rows: Fighter[], axis: number) => rows.slice(1).reduce((sum, f) => sum + f.loads![axis]!, 0) / Math.max(1, rows.length - 1)
+
+/** Next to each other on the ladder means a close fight. Then the top against the bottom, and a language against itself. */
+export function shelf(data: ArenaData): [Fighter, Fighter][] {
+  const real = data.ladder.map((r) => find(data, r.skin)!)
+  const bouts: [Fighter, Fighter][] = []
+  for (let i = 0; i + 1 < real.length && bouts.length < SHELF - 2; i += 2) bouts.push([real[i]!, real[i + 1]!])
+  if (real.length > 2) bouts.push([real[0]!, real.at(-1)!])
+  for (const f of real) {
+    const [one, two] = team(data, f).filter((g) => g.loads)
+    if (one && two) bouts.push([one, two])
+  }
+  return bouts.slice(0, SHELF)
+}

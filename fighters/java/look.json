@@ -1,0 +1,85 @@
+{
+  "color": "#f0913a",
+  "tile": "#4a93c4",
+  "paint": "tile",
+  "entrance": "elevator",
+  "moves": {
+    "stream-line": {"name": "Stream Line", "feature": "Streams", "icon": "lines", "script": "flourish push", "fx": ["scroll text=.map()", "stream text=.filter() > splash"]},
+    "hot-swap": {"name": "Hot Swap", "feature": "Swap code in a running program", "icon": "turn", "script": "blink hook blinkback", "fx": ["glitch", "boomerang shape=cup size=1.4 > splash color=fire"]},
+    "shared-archive": {"name": "Shared Archive", "feature": "Class data sharing", "icon": "book", "script": "crouch leap slamdown hopback", "fx": ["clones n=4", "drop shape=book size=1.8 > shockwave"]},
+    "hotspot": {"name": "HotSpot", "feature": "Code that heats up gets compiled", "icon": "flame", "script": "charge leap hammer|slamdown backflip", "fx": ["heartbeat color=fire", "pillar color=fire > $boom + burn"]},
+    "garbage-day": {"name": "Garbage Day", "feature": "Pick your own collector", "icon": "broom", "script": "whistle hurl", "fx": ["dark", "roller shape=trash size=1.8 > sweep + fountain shape=star"]},
+    "trim-fit": {"name": "Trim Fit", "feature": "jlink cuts the runtime down", "icon": "scissors", "script": "crack slide axekick hopback", "fx": ["grid", "slash n=7 color=white > shatter"]}
+  },
+  "lines": {
+    "enter": ["Three billion devices. You're next."],
+    "taunt": ["Wait till I warm up."],
+    "hit": ["Thrown and not caught."],
+    "win": ["AbstractVictoryFactoryBean delivered."],
+    "lose": ["NullPointer in my knees."]
+  },
+  "rivals": {
+    "typescript": {
+      "meet": [
+        "You erase your types before the bell.",
+        "You erase your generics. Glass houses.",
+        "In my house, a type has a name.",
+        "In mine, it only has to fit.",
+        "Interfaces? I had those first.",
+        "And I wear them without the paperwork."
+      ],
+      "me": {
+        "hit": ["Declared. Implemented. Delivered."],
+        "hurt": ["You never even said implements!"],
+        "win": ["Nominally and actually, I win."],
+        "lose": ["Beaten by an optional question mark."]
+      },
+      "them": {
+        "hit": ["Your null slipped through. My fist didn't miss it."],
+        "hurt": ["That was not assignable to my face."],
+        "win": ["Shaped like a champion. That's all it takes."],
+        "lose": ["I should have been stricter."]
+      }
+    },
+    "go": {
+      "meet": [
+        "Where are your exceptions?",
+        "Nothing about you is exceptional.",
+        "I brought a framework.",
+        "I brought a binary."
+      ],
+      "me": {
+        "hit": ["Checked exception. Unchecked punch."],
+        "hurt": ["That wasn't in the interface!"],
+        "win": ["Enterprise grade. Since forever."],
+        "lose": ["Beaten without a single exception. Exceptional."]
+      },
+      "them": {
+        "hit": ["No annotations required."],
+        "hurt": ["I'll wrap that and return it."],
+        "win": ["One file. One winner."],
+        "lose": ["I should have built a factory."]
+      }
+    },
+    "python": {
+      "meet": [
+        "public static void main. Say it with me.",
+        "print. Done. What were you saying?",
+        "I'll be quick. Once I've warmed up.",
+        "Take your time. I'm always like this."
+      ],
+      "me": {
+        "hit": ["Statically yours."],
+        "hurt": ["My stack trace just got longer."],
+        "win": ["Verbose, but victorious."],
+        "lose": ["I was one abstraction short."]
+      },
+      "them": {
+        "hit": ["Duck. Typed."],
+        "hurt": ["You could have used fewer words."],
+        "win": ["Shorter code. Longer victory lap."],
+        "lose": ["I'd explain, but I'm still in the loop."]
+      }
+    }
+  }
+}

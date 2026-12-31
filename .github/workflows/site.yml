@@ -1,0 +1,75 @@
+name: Site
+# Puts the newest season on the public page. Nobody copies a number by hand.
+on:
+  workflow_run:
+    workflows: [Season]
+    types: [completed]
+  push:
+    branches: [main]
+    paths: ['docs/**', 'engine/**', 'fighters/**', 'arena.py', '.github/workflows/site.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: site
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  publish:
+    # Never after a pull request: its numbers come from code nobody has read yet.
+    if: >-
+      github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event != 'pull_request' &&
+      github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      actions: read
+      contents: write
+      pages: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - name: Take the newest season that fits this code
+        id: season
+        run: |
+          mkdir -p "$RUNNER_TEMP/found"; cd "$RUNNER_TEMP/found"
+          # Seasons from this repository only, newest first. After 90 days GitHub deletes them, so the one on the page comes last.
+          gh api "repos/$GH_REPO/actions/artifacts?name=season&per_page=30" --jq \
+            '.artifacts | sort_by(.created_at) | reverse | .[] | select((.expired | not) and .workflow_run.head_repository_id == .workflow_run.repository_id) | .workflow_run.id' > runs
+          for run in $(cat runs); do gh run download "$run" -n season -D "$run" || true; done
+          mkdir -p page/docs/data
+          gh api "repos/$GH_REPO/contents/data/season.json?ref=gh-pages" -H 'Accept: application/vnd.github.raw' > page/docs/data/season.json || rm -f page/docs/data/season.json
+          cd "$GITHUB_WORKSPACE"
+          for run in $(cat "$RUNNER_TEMP/found/runs") page; do
+            file="$RUNNER_TEMP/found/$run/docs/data/season.json"
+            [ -f "$file" ] || continue
+            # A trial has one round. It never goes on the page.
+            [ "$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["rounds"])' "$file")" -ge 15 ] || { echo "$run: a trial, skipped"; continue; }
+            cp "$file" docs/data/season.json
+            if python3 arena.py verify && python3 arena.py render; then echo "Season from $run" | tee -a "$GITHUB_STEP_SUMMARY"; echo "found=yes" >> "$GITHUB_OUTPUT"; exit 0; fi
+            echo "$run: measured with other rules, skipped"
+          done
+          echo "::warning::No season fits the rules on this branch, so the page stays as it is. Push a tag such as season-3 to measure one."
+      - name: Publish it
+        if: steps.season.outputs.found == 'yes'
+        run: |
+          site="$RUNNER_TEMP/site"
+          git clone -q --depth 1 --branch gh-pages "https://x-access-token:$GH_TOKEN@github.com/$GH_REPO.git" "$site" || { git init -q -b gh-pages "$site"; git -C "$site" remote add origin "https://x-access-token:$GH_TOKEN@github.com/$GH_REPO.git"; }
+          git -C "$site" rm -rqf --ignore-unmatch .
+          mkdir -p "$site/data" "$site/results"
+          cp -R docs/assets docs/audio docs/index.html "$site/"
+          cp docs/results/index.html "$site/results/"
+          cp docs/data/season.json "$site/data/"
+          touch "$site/.nojekyll"
+          cd "$site"; git add -A
+          git diff --cached --quiet && { echo "The page is already up to date."; exit 0; }
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -qm "Site of ${GITHUB_SHA:0:8}"
+          git push -q origin gh-pages
+          # GitHub doesn't always build the page after a push from a workflow, so ask for it.
+          gh api -X POST "repos/$GH_REPO/pages/builds" --jq .status || echo "::warning::Published to gh-pages. Set Pages to that branch in the settings to see it."

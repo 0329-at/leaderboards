@@ -1,0 +1,50 @@
+# The rules and the review page. Measuring is in lang-*.yml, one per language, and season.yml.
+name: Arena
+on:
+  pull_request:
+    paths:
+      - 'fighters/**'
+      - 'engine/**'
+      - 'arena.py'
+      - 'tests/test_arena.py'
+      - '.github/workflows/**'
+permissions:
+  contents: read
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: One page about each language that changed
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          for id in $(git diff --name-only "$BASE...HEAD" | sed -n 's|^fighters/\([a-z0-9-]*\)/.*|\1|p' | sort -u); do
+            if [ -f "fighters/$id/fighter.json" ]; then python3 arena.py review "$id" --base "$BASE" >> "$GITHUB_STEP_SUMMARY"; fi
+          done
+      - name: The site with this language in it
+        run: python3 arena.py render
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: site-preview
+          path: |
+            docs/index.html
+            docs/results/index.html
+            docs/assets
+          retention-days: 3
+  rules:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest tests.test_arena -v
+      - run: python3 arena.py verify
+      - run: python3 arena.py ci --check

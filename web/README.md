@@ -1,0 +1,123 @@
+# The game
+
+Vue 3, TypeScript and Vite. It draws everything: the ring, the rankings and a page
+for every fighter.
+
+    pnpm install
+    pnpm dev      # serves ../docs/index.html with live source
+    pnpm check    # types, lint, tests
+    pnpm build    # writes ../docs/assets
+
+After a build, run `python3 arena.py render` from the repository root. It puts a
+content hash on each asset link, so browsers pick up the new files. Commit
+`docs/assets` and `docs/index.html` with your change.
+
+## Who owns what
+
+| Part | Where |
+|---|---|
+| Numbers, verdicts, belts, ladder | Python. `engine/roster.py` writes them into the page as JSON |
+| Logos, colours, gear, special moves, lines | `fighters/<lang>/logo.svg` and `look.json`. What everybody shares is in `engine/assets/` |
+| Every word on the screen | `src/words/<steam code>.json`. English is the one that has them all |
+| Fight logic | `src/lib/` (plain functions, except `words.ts`, which follows the chosen language) |
+| Shared state | `src/composables/` |
+| Screen parts and their styles | `src/components/` |
+| Pages | `src/pages/` |
+| Addresses and how one page turns into the next | `src/composables/useRoute.ts`, `src/styles/moves.css` |
+| Moves, poses, entrances and effects | `src/motion/` |
+| Playing by hand: rules and the computer rival | `src/play/`, wired up in `src/composables/usePlay.ts` |
+| Music: notes, players and the recorder | `music/`, which writes `../docs/audio` |
+| Sound: effects, fighter tunes, the toggle | `src/audio/`, `src/composables/useSound.ts` |
+| Page tests | `tests/`, run against the published page, or against invented numbers (`../tests/pretend.py`) until there is a season |
+
+## Moves
+
+A move is a small script: `@windup leap uppercut|hammer backflip`. `src/motion/moves.ts`
+has the words. Every word can follow every other one, so a new word is one new line.
+A fight draws its moves fresh each time. The result was settled before it started.
+
+What flies and explodes around it is a second script: `runes text=! > blast + shockwave`.
+`src/motion/show.ts` turns it into cues on a clock. The 3D stage draws them in
+`src/ring/bits.ts`, the flat one in `src/motion/particles.ts`, and `src/audio/spells.ts`
+plays them. A new effect is one recipe and one sound. Tests check that every move of every
+language can be performed, that every effect ends, and that no two sound alike.
+[docs/ARENA.md](../docs/ARENA.md#writing-a-special-move) explains the words.
+
+## The 3D parts
+
+`docs/assets/ring.js` holds everything that needs three.js, and loads when a page first
+wants it. It makes two things:
+
+- **The ring** (`src/ring/ring.ts`) is the stage people fight on. `src/lib/stills.ts` opens a
+  second, hidden one for a moment to photograph bout cards, stage buttons and page headers.
+- **The booth** (`src/ring/booth.ts`) shoots single models on a clear background: the podium,
+  the language pages and the belts (`src/ring/belt.ts`).
+
+Building all that must never freeze the page. Slow work goes in small pieces with a break between
+them (`src/ring/slices.ts`), parts that everybody has are built once (`src/ring/keep.ts`), and
+`src/ring/warm.ts` gets shaders and pictures ready before anything new is drawn. A new material that
+is not warmed up first stops the page in the middle of its first frame. `progress` in
+`src/lib/ring.ts` says how far the stage is. The drawn stage stays up until it reaches 1.
+
+Moves say how a body leans and how a leg swings. `src/ring/stance.ts` puts the feet on the
+floor afterwards, and `src/ring/arms.ts` keeps hands and elbows out of the body, so no move
+has to think about either. Without WebGL the flat drawings stay.
+
+## Playing by hand
+
+`src/play/duel.ts` holds the rules and `src/play/rival.ts` the five levels. Both are plain
+functions on a clock, and `tests/play.test.ts` lets them play whole matches. Special moves come from
+the same `look.json`, so a new language is playable the day it arrives. Keys, touch and gamepads all
+end up in `usePlay.ts`. A match never changes a score.
+
+## Page moves
+
+On a phone the pages and the language are in a panel that slides in from the side. It is the same
+markup as the bar on a wide screen: `AppBar.vue` lets the style decide where it goes. `engine/page.py`
+draws the bar before the script is there, so a new height belongs in both.
+
+Pages share one document, so the music keeps playing and the site works from disk.
+The move says where you are going. A fighter's logo grows into its page behind a cut
+in its colour. Leaving shrinks it back into its row. Next and previous slide sideways,
+the rankings come down from above, and the ring opens from the middle.
+
+## Sound
+
+Sound is off until a visitor turns it on. Before that the page creates no audio
+and loads no recording. The code that makes the noise is a file of its own, `docs/assets/sound.js`. Each stage has one song in two files that run in step:
+the song, and the extra players who join during a fight.
+
+    pnpm music                  # record all four songs
+    pnpm music dojo --levels    # one song, with each player's level printed
+
+Recording needs a Mac with GarageBand's sound library, Swift and ffmpeg. Nobody
+else needs it: the recordings are checked in. `music/cast.mjs` says which parts
+GarageBand plays. The rest are modelled in code.
+
+Apple's licence lets you use GarageBand sounds in your own finished music. It
+does not let you hand out the samples or sell them on as sound effects. So never
+commit a sample, and build every sound effect in `src/audio/instruments.ts`.
+
+## Languages
+
+It works the way Steam does it. Each language is a file of tokens. A missing token
+falls back to English. English is part of `app.js`. The build turns every other file into a
+script in `docs/assets/words`, and a visitor downloads only the one they read. `src/early.ts` runs
+inside the page and starts that download before `app.js` is there. If it can't be
+had, the page stays in English. `?l=japanese` picks a language for one link, the menu remembers
+yours, and a first visit follows the browser. Three kinds of tokens are extra, and only
+in translations: `how.<skin>`, `move.<language>.<id>` with `move.<language>.<id>.feature`, and `talk.<mood>` or
+`talk.<fighter>.<mood>`, which hold lists of lines. Old rivals use
+`talk.<pair>.<fighter>.<mood>`, such as `talk.java+typescript.java.meet`. Python reads the names of the six
+stats from `english.json`.
+
+## Rules worth knowing
+
+- A fight is decided from the published verdicts before the first punch.
+  Special moves only pick the animation. `tests/bout.test.ts` checks this.
+- A fighter without numbers can spar. It can't win.
+- Motion runs only when the visitor hasn't asked for reduced motion.
+- Fonts are bundled: Chakra Petch for text, Saira for headlines. Their licences
+  ship in `docs/assets/FONT-LICENSES.txt`. Nothing loads from another host.
+- The build is classic scripts only, so `docs/index.html` also opens from disk. `app.js` starts the page.
+  `ring.js`, `sound.js` and the languages come when somebody needs them.

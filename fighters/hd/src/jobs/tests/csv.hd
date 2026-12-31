@@ -1,0 +1,9 @@
+use pkg.jobs.csv.{run}
+
+tests:
+    use std.testing.assert_equal
+
+    it("csv gives the known answers"):
+        assert_equal(run(1, 20), 0x1ab336bb)
+        assert_equal(run(9, 20), 0x0bbafe57)
+        assert_equal(run(2026, 20), 0x17b9509d)

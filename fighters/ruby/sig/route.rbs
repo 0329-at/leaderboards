@@ -1,0 +1,14 @@
+class Heap
+  type item = [Integer, Integer]
+
+  @items: Array[item]
+
+  def initialize: () -> void
+  def empty?: () -> bool
+  def push: (item item) -> void
+  def pop: () -> item
+end
+
+class Object
+  private def route: (Integer seed, Integer n) -> Integer
+end

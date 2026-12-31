@@ -1,0 +1,9 @@
+use pkg.jobs.words.{run}
+
+tests:
+    use std.testing.assert_equal
+
+    it("words gives the known answers"):
+        assert_equal(run(1, 100), 0x2cf3dbba)
+        assert_equal(run(9, 100), 0xb3284208)
+        assert_equal(run(2026, 100), 0xd96834a6)

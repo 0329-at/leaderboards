@@ -1,0 +1,101 @@
+/**
+ * Movement you can add together.
+ * A clip moves some channels over time. Put clips one after another with seq, on top of each other with both.
+ * Every channel rests at 0, so a clip only has to mention what it moves.
+ */
+export type Channel =
+  | 'x' /** 0 is home, 1 is within reach of the opponent, below 0 is backwards */
+  | 'y' /** height in rem */
+  | 'rot' /** turn around the middle, forwards is positive, in degrees */
+  | 'turn' /** around itself, like on ice, in degrees */
+  | 'lean' /** tilt around the feet, forwards is positive, in degrees */
+  | 'sx' | 'sy' /** extra width and height: 0.2 is 20% bigger */
+  | 'uf' | 'lf' | 'ub' | 'lb' /** front arm, front forearm, back arm, back forearm */
+  | 'tf' | 'sf' | 'tb' | 'sb' /** front thigh, front shin, back thigh, back shin */
+  | 'glove' /** extra size of the front fist */
+  | 'fade' /** 1 is invisible */
+  | 'hue'
+export type Pose = Partial<Record<Channel, number>>
+export type Ease = 'in' | 'out' | 'both' | 'flat' | 'back'
+interface Key { at: number; v: number; ease: Ease }
+export interface Clip {
+  ms: number
+  /** Moments when a blow connects. */
+  lands: number[]
+  keys: Partial<Record<Channel, Key[]>>
+}
+export type Dice = () => number
+
+const EASE: Record<Ease, (t: number) => number> = {
+  flat: (t) => t,
+  in: (t) => t * t * t,
+  out: (t) => 1 - (1 - t) ** 3,
+  both: (t) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2),
+  back: (t) => 1 + 2.7 * (t - 1) ** 3 + 1.7 * (t - 1) ** 2,
+}
+const channels = (c: Clip) => Object.keys(c.keys) as Channel[]
+const at = (c: Clip, ch: Channel, ms: number) => {
+  let v = 0
+  let from = 0
+  for (const k of c.keys[ch] ?? []) {
+    if (ms < k.at) return v + (k.v - v) * EASE[k.ease]((ms - from) / (k.at - from))
+    v = k.v
+    from = k.at
+  }
+  return v
+}
+
+export function to(pose: Pose, ms: number, ease: Ease = 'out'): Clip {
+  return { ms, lands: [], keys: Object.fromEntries(Object.entries(pose).map(([ch, v]) => [ch, [{ at: ms, v, ease }]])) }
+}
+export const wait = (ms: number): Clip => ({ ms, lands: [], keys: {} })
+/** Jumps to a pose without passing through anything on the way. */
+export const snap = (pose: Pose) => to(pose, 0)
+/** The end of this clip is where it connects. */
+export const land = (c: Clip): Clip => ({ ...c, lands: [...c.lands, c.ms] })
+
+export function seq(...clips: Clip[]): Clip {
+  const out: Clip = { ms: 0, lands: [], keys: {} }
+  for (const c of clips) {
+    for (const ch of channels(c)) {
+      const mine = (out.keys[ch] ??= [])
+      // Stay put until this clip starts.
+      if (out.ms) mine.push({ at: out.ms, v: mine.at(-1)?.v ?? 0, ease: 'flat' })
+      mine.push(...c.keys[ch]!.map((k) => ({ ...k, at: k.at + out.ms })))
+    }
+    out.lands.push(...c.lands.map((ms) => ms + out.ms))
+    out.ms += c.ms
+  }
+  return out
+}
+
+/** Plays clips at the same time. If two move the same channel, the later one wins. */
+export function both(...clips: Clip[]): Clip {
+  return {
+    ms: Math.max(...clips.map((c) => c.ms)),
+    lands: [...new Set(clips.flatMap((c) => c.lands))].toSorted((a, b) => a - b),
+    keys: Object.assign({}, ...clips.map((c) => c.keys)) as Clip['keys'],
+  }
+}
+export const times = (n: number, c: Clip) => seq(...Array.from({ length: n }, () => c))
+/** Plays a clip faster or slower. */
+export function pace(c: Clip, by: number): Clip {
+  return {
+    ms: c.ms * by,
+    lands: c.lands.map((ms) => ms * by),
+    keys: Object.fromEntries(channels(c).map((ch) => [ch, c.keys[ch]!.map((k) => ({ ...k, at: k.at * by }))])),
+  }
+}
+/** Nobody throws the same punch twice. */
+export function loosen(c: Clip, roll: Dice, by = 0.12): Clip {
+  const loose = (v: number) => v * (1 + (roll() - 0.5) * by)
+  const limbs: Channel[] = ['uf', 'lf', 'ub', 'lb', 'tf', 'sf', 'tb', 'sb', 'lean', 'y']
+  return pace({ ...c, keys: { ...c.keys, ...Object.fromEntries(limbs.filter((ch) => c.keys[ch]).map((ch) => [ch, c.keys[ch]!.map((k) => ({ ...k, v: loose(k.v) }))])) } }, 1 + (roll() - 0.5) * by)
+}
+/** Everything back to rest. Whole turns are dropped, not unwound. */
+export function settle(c: Clip, ms = 180): Clip {
+  const end = sample(c, c.ms)
+  const turned = end.rot || end.turn ? snap({ rot: (end.rot ?? 0) % 360, turn: (end.turn ?? 0) % 360 }) : wait(0)
+  return seq(c, turned, to(Object.fromEntries(channels(c).map((ch) => [ch, 0])), ms, 'both'))
+}
+export const sample = (c: Clip, ms: number): Pose => Object.fromEntries(channels(c).map((ch) => [ch, at(c, ch, ms)]))

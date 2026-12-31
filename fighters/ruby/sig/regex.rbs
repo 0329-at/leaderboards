@@ -1,0 +1,8 @@
+PATTERN: Regexp
+
+class Object
+  private
+
+  def letter: (Dice dice, Integer n) -> String
+  def regex: (Integer seed, Integer n) -> Integer
+end

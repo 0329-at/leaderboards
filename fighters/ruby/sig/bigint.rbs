@@ -1,0 +1,3 @@
+class Object
+  private def bigint: (Integer seed, Integer n, Integer rounds) -> Integer
+end

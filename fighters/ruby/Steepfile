@@ -1,0 +1,13 @@
+D = Steep::Diagnostic
+
+target :arena do
+  check "main.rb", "jobs"
+  signature "sig"
+  library "csv", "date", "digest", "json"
+
+  configure_code_diagnostics(D::Ruby.strict) do |levels|
+    # Both would only be a remark, and a file Steep can't read must not pass as checked.
+    levels[D::Ruby::UnexpectedError] = :error
+    levels[D::Ruby::UnsupportedSyntax] = :error
+  end
+end

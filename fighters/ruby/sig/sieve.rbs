@@ -1,0 +1,3 @@
+class Object
+  private def sieve: (Integer seed, Integer n) -> Integer
+end

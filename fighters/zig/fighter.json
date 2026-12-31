@@ -1,0 +1,34 @@
+{
+  "name": "Zig",
+  "url": "https://ziglang.org/",
+  "safety": {
+    "types": "The compiler",
+    "memory": "Bounds checks and a leak check in debug builds and tests, none in the release build"
+  },
+  "skins": {
+    "zig": {
+      "name": "zig",
+      "how": "Compiled to machine code by LLVM",
+      "tools": [
+        "zig"
+      ],
+      "version": "zig version",
+      "says": "0.",
+      "fetch": null,
+      "packages": "dpkg-query -W libpcre2-dev",
+      "dev": {
+        "check": null,
+        "build": "zig build",
+        "run": "zig-out/bin/arena",
+        "test": "zig build test"
+      },
+      "release": {
+        "build": "zig build --release=fast",
+        "run": "zig-out/bin/arena"
+      },
+      "ships": [
+        "zig-out/bin/arena"
+      ]
+    }
+  }
+}
