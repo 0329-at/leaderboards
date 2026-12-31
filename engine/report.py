@@ -3,6 +3,7 @@
 One file, no other host, readable without JavaScript and on paper. Every sentence is worked out from the season."""
 from __future__ import annotations
 from html import escape
+import json
 import math
 import random
 import statistics
@@ -13,13 +14,13 @@ ASSETS = bench.ROOT / "engine/assets"
 RESAMPLES = 200
 NAMES = {
     "expressiveness": ("Source size", "Size, repetition and size of changes, combined"),
-    "dev-loop": ("Development loop", "From an edit to all jobs right, and to all unit tests passing. Each warm and from a clean copy"),
+    "dev-loop": ("Development loop", "One clean and ten warm runs of the whole CI, each after an edit, added up"),
     "startup": ("Startup", "Time to the first tiny answer, and memory held then"),
     "peak": ("Peak speed", "Twenty jobs after warm-up"),
     "memory": ("Memory", "Extra memory the same jobs need"),
     "disk": ("Disk", "To ship the program, and to develop it"),
 }
-PARTS = {"size": "Tokens", "boilerplate": "Gzip ratio", "change": "Tokens changed", "warm": "Run, warm", "cold": "Run, clean", "test-warm": "Unit tests, warm", "test-cold": "Unit tests, clean", "time": "Time", "memory": "Memory",
+PARTS = {"size": "Tokens", "boilerplate": "Gzip ratio", "change": "Tokens changed", "session": "1 clean and 10 warm loops", "time": "Time", "memory": "Memory",
          "deploy": "To ship", "development": "To develop", "numbers": "Numbers", "data": "Data", "objects": "Objects", "text-and-tools": "Text and tools", "library": "Library"}
 STEPS = (1.05, 1.5, 2, 4, 8, 16, 32)
 median = statistics.median
@@ -260,14 +261,18 @@ def findings(f):
     out = []
     one, two = f.ids[:2]
     tie = f.range[two][1] >= f.range[one][0]
-    out.append(f"<b>{escape(f.name[one])} has the highest score</b>, {f.score[one]:.1f} (95% interval {f.range[one][0]:.1f} to {f.range[one][1]:.1f}). {escape(f.name[two])} follows with {f.score[two]:.1f}. "
-               + ("Their intervals overlap, so this season doesn't settle which of them is ahead." if tie else "Their intervals don't overlap."))
+    enough = f.season["rounds"] >= score.MIN_ROUNDS
+    if not enough:
+        out.append(f"<b>{escape(f.name[one])} has the highest score so far</b>, {f.score[one]:.1f}. {escape(f.name[two])} follows with {f.score[two]:.1f}. More rounds can still change that.")
+    else:
+        out.append(f"<b>{escape(f.name[one])} has the highest score</b>, {f.score[one]:.1f} (95% interval {f.range[one][0]:.1f} to {f.range[one][1]:.1f}). {escape(f.name[two])} follows with {f.score[two]:.1f}. "
+                   + ("Their intervals overlap, so this season doesn't settle which of them is ahead." if tie else "Their intervals don't overlap."))
     held = [(a, f.found["holders"][f.index(a)]) for a in f.axes]
     clear = [f"{escape(f.name[k])} in {NAMES[a][0].lower()}" for a, k in held if k and f.sure(k, a)]
     open_ = [NAMES[a][0].lower() for a, k in held if not k or not f.sure(k, a)]
-    if clear:
+    if clear and enough:
         out.append(f"<b>{len(clear)} of {len(held)} metrics have a clear leader</b>: {listed(clear)}." + (f" In {listed(open_)} the first place is within the noise, so another run could change it." if open_ else ""))
-    else:
+    elif enough:
         out.append("<b>No metric has a clear leader.</b> In each of them the first place is within the noise, so another run could change it.")
     wide = max(f.axes, key=lambda a: f.spread(a)[-1][1])
     first, last = f.spread(wide)[0], f.spread(wide)[-1]
@@ -285,7 +290,7 @@ def method(season):
     link = f"{roster.REPO}/blob/main/docs/ARENA.md"
     rows = (("Programs", f"{len(bench.JOBS)} timed jobs and {len(bench.CHORES)} everyday chores, written once per language with its standard library first and its most used package second. Every answer is checked against an independent implementation."),
             ("Source size", "Tokens of the source without comments (o200k tokenizer), how far gzip shrinks it, and the tokens touched by eight change requests."),
-            ("Development loop", "Two lanes. In one, change one number, build, run all jobs and check them. In the other, change the same number, then run 20 unit tests with the language's own test tool. Each once warm, once from a clean copy with no caches. The four times count the same. Interpreters and compilers do the same thing here."),
+            ("Development loop", "Change one number, then run everything a developer waits for: type and safety checks, the build, 24 unit tests with the language's own test tool, and the program until it has given 24 right answers. Once from a clean copy, ten more times after new edits, all added up. Languages without a compiler run the type checker their users run."),
             ("Startup", "From starting the process to its first tiny answer, and the memory it holds then."),
             ("Peak speed", "Each job is asked again for at least one second. The reading is the median of the second half, timed from outside the process, so a JIT gets its warm-up."),
             ("Memory", "The most each job needed beyond a program that just started."),
@@ -297,6 +302,15 @@ def method(season):
                       "A score is 50 plus 50 times the average lead over six metrics, averaged over every other language."),
             ("Interval of a score", f"Bootstrap over rounds, {RESAMPLES} resamples, with the decisions of the season kept."))
     return f'<dl class="words">{"".join(f"<dt>{a}</dt><dd>{b}</dd>" for a, b in rows)}</dl><p>The <a href="{link}" target="_blank" rel="noopener">full rules</a> are part of the repository, and so is the code that applies them.</p>'
+
+
+def checks():
+    """What stands between a mistake and the program, per language. No checker, no entry."""
+    cards = sorted((json.loads(p.read_text()) for p in bench.HOME.glob("*/fighter.json")), key=lambda card: card["name"].lower())
+    rows = "".join(f'<tr><th scope="row">{escape(card["name"])}</th><td>{escape(card["safety"]["types"])}</td><td>{escape(card["safety"]["memory"])}</td></tr>' for card in cards)
+    return ('<p>To take part, a language must have its types checked before anything runs, by its compiler or by the checker its people really use. '
+            'Before the first round, a type mistake and a read past the end of an array are put into every program. Both must be caught, or the language is out.</p>'
+            f'<div class="card scroll"><table class="text"><thead><tr><th scope="col">Language</th><th scope="col">What checks types</th><th scope="col">What guards memory</th></tr></thead><tbody>{rows}</tbody></table></div>')
 
 
 LIMITS = """<ul class="found">
@@ -359,6 +373,7 @@ def build(season):
 <h2>Implementations</h2><p>These will be measured.</p>
 <div class="card scroll"><table><tbody>{entries}</tbody></table></div>
 <h2>Method</h2>{method(season)}
+<h2 id="checks">Checks</h2>{checks()}
 <h2>Limits</h2>{LIMITS}""", season)
     host, langs = season["machine"], len({f.lang[k] for k in f.ids})
     date = season["finished"][:10]
@@ -374,10 +389,12 @@ def build(season):
     charts = "".join(f'<section class="card"><h3>{NAMES[a][0]}</h3><p>{NAMES[a][1]}. Times the best, logarithmic.</p>{dots(f, a)}</section>' for a in f.axes)
     start = lambda k: f.found["parts"][k][f.index("startup")][0]
     ship = lambda k: f.found["parts"][k][f.index("disk")][0]
-    pairs = ((("Peak speed", "ms", peak), ("Memory", "MiB", hold)), (("Warm development loop", "ms", warm), ("Peak speed", "ms", peak)), (("Source", "tokens", size), ("Peak speed", "ms", peak)),
+    pairs = ((("Peak speed", "ms", peak), ("Memory", "MiB", hold)), (("Development loop", "ms", warm), ("Peak speed", "ms", peak)), (("Source", "tokens", size), ("Peak speed", "ms", peak)),
              (("Startup", "ms", start), ("Size to ship", "MiB", ship)) if "disk" in f.axes else (("Startup", "ms", start), ("Peak speed", "ms", peak)))
     trades = "".join(f'<section class="card"><h3>{a[0]} and {b[0][0].lower() + b[0][1:]}</h3><p>Lower left is better.</p>{scatter(f, a, b)}</section>' for a, b in pairs)
     away = "" if host["ci_run"] else '<p class="warn"><b>Not a CI season.</b> These numbers come from a contributor\'s own computer. Treat them as a preview.</p>'
+    if season["rounds"] < score.MIN_ROUNDS:
+        away += f'<p class="warn"><b>Trial numbers.</b> Only {season["rounds"]} round{"" if season["rounds"] == 1 else "s"} so far, too few for a 95% interval. Treat small gaps and close places as open.</p>'
     return frame(title, about, f"""<h1>How {langs} programming languages compare</h1>
 <p class="lead">{len(f.ids)} implementations ran the same {len(bench.JOBS)} jobs on {"machines of the same kind" if season.get("parts") else "the same machine"}. This page shows how fast they are, what they cost to run, and what they cost to develop with.</p>
 <dl class="facts">{"".join(f"<div><dt>{a}</dt><dd>{b}</dd></div>" for a, b in facts)}</dl>{away}
@@ -401,6 +418,7 @@ def build(season):
 <h2 id="extras">Also measured, not scored</h2>
 {extras(f)}
 <h2 id="method">Method</h2>{method(season)}
+<h2 id="checks">Checks</h2>{checks()}
 <h2 id="limits">Limits</h2>{LIMITS}
 <h2 id="setup">Versions</h2>{setup(f)}
 <h2 id="again">Run it yourself</h2>

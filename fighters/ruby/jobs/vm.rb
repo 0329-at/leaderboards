@@ -8,18 +8,20 @@ PROGRAM = <<~CODE.freeze
 CODE
 
 def assemble(text)
-  text.split.each_with_object([]) do |token, code|
+  code = [] #: Array[[Symbol, Integer]]
+  text.split.each do |token|
     if token.match?(/\d/)
       code.last[1] = token.to_i
     else
       code << [token.to_sym, 0]
     end
   end
+  code
 end
 
 def execute(code, slots)
   memory = Array.new(256, 0)
-  stack = []
+  stack = [] #: Array[Integer]
   at = 0
   loop do
     op, arg = code[at]
@@ -27,18 +29,21 @@ def execute(code, slots)
     case op
     when :push then stack.push(arg)
     when :get then stack.push(slots[arg])
-    when :set then slots[arg] = stack.pop
-    when :load then stack.push(memory[stack.pop])
-    when :store then memory[stack.pop] = stack.pop
-    when :add then stack.push((stack.pop + stack.pop) & MASK)
-    when :mul then stack.push((stack.pop * stack.pop) & MASK)
-    when :xor then stack.push(stack.pop ^ stack.pop)
-    when :and then stack.push(stack.pop & stack.pop)
-    when :shr
-      by = stack.pop
-      stack.push(stack.pop >> by)
-    when :jump then at = arg unless stack.pop.zero?
+    when :set then slots[arg] = stack.pop || raise
+    when :load then stack.push(memory[stack.pop || raise])
+    when :jump then at = arg unless (stack.pop || raise).zero?
     when :halt then return slots[1]
+    else
+      right = stack.pop || raise
+      left = stack.pop || raise
+      case op
+      when :store then memory[right] = left
+      when :add then stack.push((left + right) & MASK)
+      when :mul then stack.push((left * right) & MASK)
+      when :xor then stack.push(left ^ right)
+      when :and then stack.push(left & right)
+      when :shr then stack.push(left >> right)
+      end
     end
   end
 end

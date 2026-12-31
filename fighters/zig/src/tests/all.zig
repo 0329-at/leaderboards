@@ -1,6 +1,10 @@
 test {
+    _ = @import("base64.zig");
     _ = @import("bigint.zig");
+    _ = @import("csv.zig");
+    _ = @import("dates.zig");
     _ = @import("digest.zig");
+    _ = @import("files.zig");
     _ = @import("json.zig");
     _ = @import("life.zig");
     _ = @import("lru.zig");

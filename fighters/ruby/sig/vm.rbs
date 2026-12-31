@@ -1,0 +1,11 @@
+PROGRAM: String
+
+type code = Array[[Symbol, Integer]]
+
+class Object
+  private
+
+  def assemble: (String text) -> code
+  def execute: (code code, Array[Integer] slots) -> Integer
+  def vm: (Integer seed, Integer loops) -> Integer
+end

@@ -1,13 +1,13 @@
 from heapq import heappop, heappush
-from math import inf
+from sys import maxsize
 
 from .kit import MASK, Dice
 
 
-def run(seed, n):
+def run(seed: int, n: int) -> int:
     dice = Dice(seed)
     roads = [[(dice.roll() % n, 1 + (dice.roll() >> 24)) for _ in range(4)] + [((i + 1) % n, 200)] for i in range(n)]
-    best, queue = [inf] * n, [(0, 0)]
+    best, queue = [maxsize] * n, [(0, 0)]
     best[0] = 0
     while queue:
         far, at = heappop(queue)

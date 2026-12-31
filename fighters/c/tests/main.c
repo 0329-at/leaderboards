@@ -1,8 +1,12 @@
 /* One test per job. A wrong answer stops the program. */
 #include <stdio.h>
 
+void test_base64(void);
 void test_bigint(void);
+void test_csv(void);
+void test_dates(void);
 void test_digest(void);
+void test_files(void);
 void test_json(void);
 void test_life(void);
 void test_lru(void);
@@ -23,8 +27,12 @@ void test_vm(void);
 void test_words(void);
 
 int main(void) {
+    test_base64();
     test_bigint();
+    test_csv();
+    test_dates();
     test_digest();
+    test_files();
     test_json();
     test_life();
     test_lru();
@@ -43,6 +51,6 @@ int main(void) {
     test_trees();
     test_vm();
     test_words();
-    puts("20 tests passed");
+    puts("24 tests passed");
     return 0;
 }

@@ -7,5 +7,5 @@ from jobs import (
 
 for line in sys.stdin:
     job, *numbers = line.split()
-    answer = globals()[job].run(*map(int, numbers))
+    answer: int = globals()[job].run(*map(int, numbers))
     print(f"{answer & 0xFFFFFFFF:08x}", flush=True)

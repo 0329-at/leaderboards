@@ -51,7 +51,8 @@ TINY = {"mix": "50", "nbody": "10", "matrix": "8", "sieve": "1000", "sort": "100
         "bigint": "5 2", "json": "20", "digest": "100 3", "csv": "20", "base64": "100", "dates": "20", "files": "20"}
 SEEDS = [(2774813107 + n * 7919) % 2**32 for n in range(24)]
 ASK_S, LEAST, LIMIT_S, STARTS, EXTRAS = 1, 5, 300, 5, 3
-FIELDS = {"name", "url", "skins"}
+LOOPS = 1 + 10  # the dev loop from a clean copy, then with everything warm. Their sum is the reading
+FIELDS = {"safety", "name", "url", "skins"}
 SKIN = {"name", "how", "tools", "version", "says", "fetch", "packages", "dev", "release", "ships"}
 
 
@@ -81,6 +82,12 @@ def check(lang, card, folder):
     wanted = sorted(oracle.CHANGES)
     need(sorted(p.stem.lower() for p in code.changes(folder)) == wanted, f"{lang}: changes/ needs one file each for {', '.join(wanted)}")
     check_tests(lang, folder)
+    need(isinstance(card["safety"], dict) and set(card["safety"]) == {"types", "memory"} and all(isinstance(v, str) and 0 < len(v) <= 90 for v in card["safety"].values()),
+         f"{lang}: safety must say, in a few words each, what checks types and what guards memory")
+    for kind, what in (("types", "a type mistake"), ("memory", "a read past the end of an array")):
+        need(code.broken(folder, kind), f"{lang}: broken/{kind}/ needs a copy of one source file with {what} in it")
+        for path in code.broken(folder, kind):
+            code.original(folder, path)
     dockerfile = Path(folder) / "Dockerfile"
     stages = re.findall(r"(?mi)^FROM .+ AS (\S+)$", dockerfile.read_text()) if dockerfile.is_file() else []
     for name, skin in card["skins"].items():
@@ -94,13 +101,13 @@ def check(lang, card, folder):
 def check_tests(lang, folder):
     """One file per job, and in it the right answers to that job's three cases. Returns {job: (file, answers)}."""
     texts, found = {p.relative_to(folder).as_posix(): p.read_text(errors="replace") for p in code.tests(folder)}, {}
-    for job in JOBS:
+    for job in (*JOBS, *CHORES):
         wants = [f"0x{oracle.answer(question)}" for question in cases(job)]
         homes = {next((name for name, text in texts.items() if want in text), None) for want in wants}
         need(None not in homes and len(homes) == 1 and all(sum(text.count(want) for text in texts.values()) == 1 for want in wants),
              f"{lang}: the unit test of {job} must expect each of these once, in one file: " + ", ".join(f"{q} is {w}" for q, w in zip(cases(job), wants)))
         found[job] = (homes.pop(), wants)
-    need(len({name for name, _ in found.values()}) == len(JOBS), f"{lang}: every job needs a test file of its own")
+    need(len({name for name, _ in found.values()}) == len(found), f"{lang}: every job needs a test file of its own")
     return found
 
 
@@ -114,10 +121,12 @@ def check_skin(ident, card):
         need(card[key] is None or short(card[key]), f"{ident}: {key} must be a command or null")
     need(card["tools"] and all(re.fullmatch(r"[A-Za-z0-9._+-]+", t) for t in card["tools"]), f"{ident}: tools are bare command names")
     for key in ("dev", "release"):
-        steps = {"build", "run", "test"} if key == "dev" else {"build", "run"}
+        steps = {"check", "build", "run", "test"} if key == "dev" else {"build", "run"}
         need(isinstance(card[key], dict) and set(card[key]) == steps, f"{ident}: {key} needs exactly {', '.join(sorted(steps))}")
-        need(card[key]["build"] is None or short(card[key]["build"]), f"{ident}: {key} build must be a command or null")
-        need(all(short(card[key][step]) for step in steps - {"build"}), f"{ident}: {key} run and test must be commands")
+        for step in steps & {"check", "build"}:
+            need(card[key][step] is None or short(card[key][step]), f"{ident}: {key} {step} must be a command or null")
+        need(all(short(card[key][step]) for step in steps - {"check", "build"}), f"{ident}: {key} run and test must be commands")
+    need(card["dev"]["check"] or card["dev"]["build"], f"{ident}: types have to be checked before anything runs, by the build or by a check command. That is the bar to get in")
     need(card["ships"] and all(short(p) and not p.startswith("/") and ".." not in p for p in card["ships"]), f"{ident}: ships must stay inside the folder")
 
 
@@ -126,7 +135,7 @@ def pins(card):
     said = json.dumps({key: card[key] for key in ("tools", "fetch", "dev", "release", "ships")}, sort_keys=True)
     home = HOME / card["lang"]
     return {"commands": hashlib.sha256(said.encode()).hexdigest(),
-            **{p.relative_to(home).as_posix(): digest(p) for p in [*code.files(home), *code.changes(home), home / "Dockerfile"]}}
+            **{p.relative_to(home).as_posix(): digest(p) for p in [*code.files(home), *code.changes(home), *code.broken(home, "types"), *code.broken(home, "memory"), home / "Dockerfile"]}}
 
 
 def load():
@@ -161,7 +170,7 @@ def find(tool, override=None):
 
 def salt(rnd, step):
     """A number nobody has seen, for the edit."""
-    return oracle.SALT + 8 * (4 * rnd + step + 1)
+    return oracle.SALT + 8 * (LOOPS * rnd + step + 1)
 
 
 def tiny(jobs=(*JOBS, *CHORES)):
@@ -238,48 +247,69 @@ class Fighter:
             question = questions[n % len(questions)]
             need(answer(question, word), f"{question}: wrong answer {word[:40]!r}")
         if status or signal or len(words) < len(questions) and not seconds or seconds and len(words) < LEAST:
-            errors = (mail / "errors").read_text(errors="replace").strip()[-400:]
+            errors = (mail / "errors").read_text(errors="replace").strip()[-4000:]
             raise ValueError(f"exit {status}, signal {signal} after {len(words)} answers: {errors}")
         return {"since": since, "took": took, "wall": wall, "cpu": cpu, "peak": peak, "family": family}
 
     def loop(self, number, tree=False):
-        """Edit, build, test, as one step. Returns the time of the last right answer."""
+        """One edit, then all a developer waits for: checks, build, 24 unit tests, and 24 right answers.
+
+        Returns the time of the last answer, or the memory of everything together."""
         if number:
-            name, text = self.salted
-            self.dev.write({name: text.replace(str(oracle.SALT), str(number))})
+            self.edit(number)
             self.number = number
-        dev = self.card["dev"]
-        command = f"{dev['build']} </dev/null >&2 && exec {dev['run']}" if dev["build"] else f"exec {dev['run']}"
-        done = self.ask(self.dev, ["sh", "-c", command], tiny(JOBS), tree=tree, answer=lambda q, said: oracle.right(q, said, self.number))
+        command = f"{{ {self.steps('check', 'build', 'test')}; }} </dev/null >&2 && exec {self.card['dev']['run']}"
+        done = self.ask(self.dev, ["sh", "-c", command], tiny(), tree=tree, answer=lambda q, said: oracle.right(q, said, self.number))
         return done["family"] if tree else done["since"][-1]
 
-    def test(self, number=None, broken=None):
-        """The other lane: change the code and its unit test, then run all 20 the way this language's people do."""
+    def edit(self, number, broken=None):
+        """Changes one number in the code, and what the unit test that goes with it expects."""
         name, text = self.salted
-        files = {name: text.replace(str(oracle.SALT), str(number or oracle.SALT))}
+        files = {name: text.replace(str(oracle.SALT), str(number))}
         for job in {"mix", broken or "mix"}:
             at, words, wants = self.tests[job]
             for question, want in zip(cases(job), wants):
-                words = words.replace(want, f"0x{oracle.answer(question, number or oracle.SALT)}")
+                words = words.replace(want, f"0x{oracle.answer(question, number)}")
             files[at] = words
         if broken:  # one digit off, in one of the three
             at, words, wants = self.tests[broken]
-            wrong = wants[JOBS.index(broken) % 3]
+            wrong = wants[len(broken) % 3]
             files[at] = words.replace(wrong, wrong[:2] + format(int(wrong[2], 16) ^ 4, "x") + wrong[3:])
         self.dev.write(files)
-        return self.ask(self.dev, ["sh", "-c", f"{{ {self.card['dev']['test']}; }} </dev/null >&2"], [])["wall"]
+
+    def steps(self, *names):
+        """These commands of the manifest in a row, stopping at the first that fails."""
+        return " && ".join(f"{{ {self.card['dev'][name]}; }}" for name in names if self.card["dev"][name])
+
+    def passes(self, *names):
+        """Whether these steps are happy with the code as it is now."""
+        try:
+            self.ask(self.dev, ["sh", "-c", f"{{ {self.steps(*names)}; }} </dev/null >&2"], [])
+        except ValueError as problem:
+            self.said = problem
+            return False
+        return True
 
     def try_tests(self):
         """A test that can't fail is no test. Each one gets a wrong answer to expect, once, and has to notice."""
         self.dev.fresh()
-        self.test()
-        for job in JOBS:
-            try:
-                self.test(broken=job)
-            except ValueError:
-                self.dev.write({self.tests[job][0]: self.tests[job][1]})
-            else:
-                raise ValueError(f"the unit test of {job} passes with a wrong answer in it")
+        if not self.passes("check", "build", "test"):
+            raise ValueError(f"the checks or the unit tests fail: {self.said}")
+        for job in (*JOBS, *CHORES):
+            self.edit(oracle.SALT, broken=job)
+            need(not self.passes("test"), f"the unit test of {job} passes with a wrong answer in it")
+            self.dev.write({self.tests[job][0]: self.tests[job][1]})
+
+    def try_checks(self):
+        """The bar to get in: a type mistake is caught before anything runs, and a read past the end never goes unnoticed."""
+        home = HOME / self.card["lang"]
+        gate = "check" if self.card["dev"]["check"] else "build"
+        for kind, names in (("types", (gate,)), ("memory", ("check", "build", "test"))):
+            for path in code.broken(home, kind):
+                self.dev.fresh()
+                twin = code.original(home, path)
+                self.dev.write({twin.relative_to(home).as_posix(): path.read_text()})
+                need(not self.passes(*names), f"nothing noticed the mistake in broken/{kind}/{path.name}")
 
     def prepare(self):
         """The things measured once: the release build, the disk and the memory of a cold loop."""
@@ -300,6 +330,8 @@ class Fighter:
         self.done("change requests")
         self.try_tests()
         self.done("unit tests, each with a wrong answer once")
+        self.try_checks()
+        self.done("a type mistake and a read past the end")
         cold = []
         for n in range(EXTRAS):
             self.dev.fresh()
@@ -341,9 +373,7 @@ class Fighter:
 
     def fight(self, rnd):
         self.dev.fresh()
-        out = {"cold": self.loop(salt(rnd, 0)), "warm": self.loop(salt(rnd, 1)), "still": self.loop(None)}
-        self.dev.fresh()
-        out["test"] = [self.test(salt(rnd, 2)), self.test(salt(rnd, 3))]
+        out = {"loop": [self.loop(salt(rnd, step)) for step in range(LOOPS)], "still": self.loop(None)}
         starts = [self.ask(self.ring, self.argv, tiny(["mix"])) for _ in range(STARTS)]
         out["startup"] = [[s["since"][0], s["peak"]] for s in starts]
         out["jobs"] = {}
@@ -510,7 +540,8 @@ def verify(data):
         if "error" in run:
             continue
         need(set(run["jobs"]) == set(JOBS), f"{run['fighter']}: jobs are missing in round {run['round']}")
-        numbers = [run["cold"], run["warm"], run["still"], *run["test"], *(n for s in run["startup"] for n in s), *(n for j in run["jobs"].values() for n in j[:5])]
+        need(len(run["loop"]) == LOOPS, f"{run['fighter']}: dev loops are missing in round {run['round']}")
+        numbers = [*run["loop"], run["still"], *(n for s in run["startup"] for n in s), *(n for j in run["jobs"].values() for n in j[:5])]
         need(all(isinstance(n, int) and n > 0 for n in numbers), f"{run['fighter']}: empty reading in round {run['round']}")
     known = answers()
     need(data["answers"] == {job: [known[q] for q in full(job)] for job in JOBS}, "the published answers are wrong")

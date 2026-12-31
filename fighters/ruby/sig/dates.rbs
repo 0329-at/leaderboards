@@ -1,0 +1,5 @@
+START: Date
+
+class Object
+  private def dates: (Integer seed, Integer n) -> Integer
+end

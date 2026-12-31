@@ -43,25 +43,26 @@ def inline(text)
   out
 end
 
-AROUND = { '- ' => 'ul', '| ' => 'table' }.freeze
-
 def render(text)
   out = +''
-  inside = nil
+  inside = nil #: String?
   text.split("\n", -1).each do |line|
-    around = AROUND[line[0, 2]]
+    around = case line
+             when /\A- / then 'ul'
+             when /\A\| / then 'table'
+             end
     if around != inside
       out << "</#{inside}>\n" if inside
       out << "<#{around}>\n" if around
       inside = around
     end
     if around == 'ul'
-      out << "<li>#{inline(line[2..])}</li>\n"
+      out << "<li>#{inline(line.delete_prefix('- '))}</li>\n"
     elsif around == 'table'
-      out << "<tr>#{line[2...-2].split(' | ').map { |cell| "<td>#{inline(cell)}</td>" }.join}</tr>\n"
+      out << "<tr>#{line.delete_prefix('| ').delete_suffix(' |').split(' | ').map { |cell| "<td>#{inline(cell)}</td>" }.join}</tr>\n"
     elsif line.start_with?('#')
-      level = line.index(' ')
-      out << "<h#{level}>#{inline(line[level + 1..])}</h#{level}>\n"
+      marks, _, title = line.partition(' ')
+      out << "<h#{marks.size}>#{inline(title)}</h#{marks.size}>\n"
     elsif !line.empty?
       out << "<p>#{inline(line)}</p>\n"
     end

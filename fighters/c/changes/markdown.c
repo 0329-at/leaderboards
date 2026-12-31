@@ -19,7 +19,7 @@ static void phrase(Text *out, uint32_t *dice) {
 }
 
 static Text document(uint32_t dice, uint32_t blocks) {
-    Text out = {0};
+    Text out = blank();
     for (uint32_t i = 0; i < blocks; i++) {
         uint32_t kind = roll(&dice) >> 29;
         if (kind == 0) say(&out, "%.*s ", (int)(1 + (roll(&dice) >> 30) % 3), "###");
@@ -70,7 +70,7 @@ static void row(Text *out, const char *at, const char *end) {
 }
 
 static Text render(const char *text) {
-    Text out = {0};
+    Text out = blank();
     const char *open = NULL;
     for (const char *line = text, *end; (end = strchr(line, '\n')); line = end + 1) {
         bool item = !strncmp(line, "- ", 2), cells = !strncmp(line, "| ", 2);

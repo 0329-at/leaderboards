@@ -5,7 +5,7 @@
 
 static Text letter(uint32_t dice, uint32_t n) {
     static const char *const ends[] = {"com", "org", "net"};
-    Text out = {0};
+    Text out = blank();
     for (uint32_t i = 0; i < n; i++) {
         char text[8];
         uint32_t kind = roll(&dice) >> 30;

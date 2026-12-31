@@ -6,7 +6,7 @@ from .kit import MASK, Dice
 CITIES = ("cairo", "lima", "oslo", "tokyo")
 
 
-def table(dice, n):
+def table(dice: Dice, n: int) -> str:
     out = io.StringIO()
     writer = csv.writer(out)
     writer.writerow(["city", "note", "amount"])
@@ -18,8 +18,8 @@ def table(dice, n):
     return out.getvalue()
 
 
-def run(seed, n):
-    sums = {}
+def run(seed: int, n: int) -> int:
+    sums: dict[str, int] = {}
     for row in csv.DictReader(io.StringIO(table(Dice(seed), n))):
         sums[row["city"]] = sums.get(row["city"], 0) + int(row["amount"]) + len(row["note"])
     total = 0

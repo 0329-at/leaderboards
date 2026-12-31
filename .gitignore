@@ -9,9 +9,10 @@ __pycache__/
 /fighters/*/build/
 /fighters/java/lib/
 /fighters/java/testlib/
-/fighters/javascript/node_modules/
-/fighters/javascript/package-lock.json
 /fighters/rust/Cargo.lock
 /fighters/rust/target/
+/fighters/typescript/node_modules/
+/fighters/typescript/package-lock.json
 /fighters/zig/.zig-cache/
 /fighters/zig/zig-out/
+/fighters/python/.mypy_cache/

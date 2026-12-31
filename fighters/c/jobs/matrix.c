@@ -4,7 +4,8 @@
 
 static double *square(uint32_t *dice, uint32_t n) {
     double *cells = need(sizeof(double) * n * n);
-    for (uint32_t i = 0; i < n * n; i++) cells[i] = (roll(dice) >> 8) % 1000;
+    for (uint32_t i = 0; i < n; i++)
+        for (uint32_t j = 0; j < n; j++) cells[i * n + j] = (roll(dice) >> 8) % 1000;
     return cells;
 }
 

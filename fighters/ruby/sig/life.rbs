@@ -1,0 +1,8 @@
+type grid = Array[Array[Integer]]
+
+class Object
+  private
+
+  def life_step: (grid grid) -> grid
+  def life: (Integer seed, Integer size, Integer rounds) -> Integer
+end

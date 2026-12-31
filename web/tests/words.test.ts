@@ -104,17 +104,17 @@ test('a token nobody translated falls back to English', () => {
 test('old rivals talk to each other, and only to each other', () => {
   const data = load(raw)
   const by = (lang: string) => data.fighters.find((f) => f.lang === lang)!
-  const [java, js, go] = [by('java'), by('javascript'), by('go')]
-  const { java: ours, javascript: theirs } = data.show.rivals['java+javascript']!
+  const [java, ts, go] = [by('java'), by('typescript'), by('go')]
+  const { java: ours, typescript: theirs } = data.show.rivals['java+typescript']!
   for (let i = 0; i < 20; i++) {
-    const { first, lines } = meeting(data, [js, java])!
+    const { first, lines } = meeting(data, [ts, java])!
     expect(first).toBe(1)
     const at = ours!.meet!.indexOf(lines[0])
     expect(at).toBeGreaterThanOrEqual(0)
     expect(lines[1]).toBe(theirs!.meet![at])
   }
   const heard = (them: typeof go) => new Set(Array.from({ length: 80 }, () => quip(data, java, them, 'win')))
-  expect(heard(js)).toContain(ours!.win![0])
+  expect(heard(ts)).toContain(ours!.win![0])
   expect(heard(go)).not.toContain(ours!.win![0])
   expect(meeting(data, [java, java])).toBeNull()
   // Nobody hears about a language that hasn't joined.

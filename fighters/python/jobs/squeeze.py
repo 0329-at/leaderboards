@@ -1,14 +1,17 @@
 from .kit import Dice, fnv
 
 
+type Codes = dict[int, tuple[int, int]]
+
+
 class Node:
     __slots__ = ("count", "id", "left", "right")
 
-    def __init__(self, count, id, left=None, right=None):
+    def __init__(self, count: int, id: int, left: "Node | None" = None, right: "Node | None" = None) -> None:
         self.count, self.id, self.left, self.right = count, id, left, right
 
 
-def plant(data):
+def plant(data: bytes) -> Node:
     counts = [0] * 256
     for byte in data:
         counts[byte] += 1
@@ -21,16 +24,16 @@ def plant(data):
     return nodes[0]
 
 
-def codes(node, bits, size, table):
-    if node.left is None:
-        table[node.id] = (bits, size)
-    else:
+def codes(node: Node, bits: int, size: int, table: Codes) -> Codes:
+    if node.left and node.right:
         codes(node.left, bits << 1, size + 1, table)
         codes(node.right, bits << 1 | 1, size + 1, table)
+    else:
+        table[node.id] = (bits, size)
     return table
 
 
-def pack(data, table):
+def pack(data: bytes, table: Codes) -> tuple[bytes, int]:
     out, hold, held, total = bytearray(), 0, 0, 0
     for byte in data:
         bits, size = table[byte]
@@ -41,20 +44,23 @@ def pack(data, table):
             hold &= (1 << held) - 1
     if held:
         out.append(hold << 8 - held)
-    return out, total
+    return bytes(out), total
 
 
-def unpack(packed, total, tree):
+def unpack(packed: bytes, total: int, tree: Node) -> bytes:
     out, node = bytearray(), tree
     for i in range(total):
-        node = node.right if packed[i >> 3] >> (7 - (i & 7)) & 1 else node.left
-        if node.left is None:
-            out.append(node.id)
+        child = node.right if packed[i >> 3] >> (7 - (i & 7)) & 1 else node.left
+        assert child is not None
+        if child.left is None:
+            out.append(child.id)
             node = tree
-    return out
+        else:
+            node = child
+    return bytes(out)
 
 
-def run(seed, n):
+def run(seed: int, n: int) -> int:
     dice = Dice(seed)
     data = bytes((dice.roll() & dice.roll()) >> 28 for _ in range(n))
     tree = plant(data)

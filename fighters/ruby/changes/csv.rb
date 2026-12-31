@@ -17,10 +17,11 @@ def table(dice, n)
   end
 end
 
+# A row's fields are untyped in the csv library's own signatures.
 def csv(seed, n)
-  sums = Hash.new(0)
-  bad = []
-  CSV.parse(table(Dice.new(seed), n), headers: true).each.with_index(1) do |row, number|
+  sums = Hash.new(0) #: Hash[String, Integer]
+  bad = [] #: Array[Integer]
+  CSV.new(table(Dice.new(seed), n), headers: true).each.with_index(1) do |row, number|
     amount = Integer(row['amount'], exception: false)
     if amount
       sums[row['city']] += amount + row['note'].size
@@ -28,5 +29,5 @@ def csv(seed, n)
       bad << number
     end
   end
-  [*sums.values_at(*CITIES), *bad].reduce(0) { |total, number| (total * 31 + number) & MASK }
+  [*CITIES.map { |city| sums[city] }, *bad].reduce(0) { |total, number| (total * 31 + number) & MASK }
 end

@@ -1,3 +1,4 @@
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -17,16 +18,16 @@ static void cell(Text *out, const char *text, char end) {
 }
 
 static Text table(uint32_t dice, uint32_t n) {
-    Text out = {0};
+    Text out = blank();
     put(&out, "city,note,amount\n", 17);
     while (n--) {
         char text[8], note[24];
         const char *city = cities[roll(&dice) >> 30];
         uint32_t quoted = roll(&dice) >> 31;
-        word(&dice, note);
+        size_t len = word(&dice, note);
         if (quoted) {
             word(&dice, text);
-            strcat(strcat(strcat(note, ", \""), text), "\"");
+            snprintf(note + len, sizeof note - len, ", \"%s\"", text);
         }
         cell(&out, city, ',');
         cell(&out, note, ',');
@@ -57,7 +58,7 @@ static void read(const char **at, Text *out) {
 
 uint32_t csv(uint32_t seed, uint32_t n, uint32_t unused) {
     (void)unused;
-    Text text = table(seed, n), city = {0}, note = {0}, amount = {0};
+    Text text = table(seed, n), city = blank(), note = blank(), amount = blank();
     uint32_t sums[4] = {0}, total = 0, number = 0, faults = 0, *bad = need((n + 1) * sizeof *bad);
     for (const char *at = strchr(text.at, '\n') + 1; *at;) {
         read(&at, &city);
@@ -71,7 +72,7 @@ uint32_t csv(uint32_t seed, uint32_t n, uint32_t unused) {
             continue;
         }
         for (int i = 0; i < 4; i++)
-            if (!strcmp(city.at, cities[i])) sums[i] += (uint32_t)(value + note.len);
+            if (strcmp(city.at, cities[i]) == 0) sums[i] += (uint32_t)(value + note.len);
     }
     for (int i = 0; i < 4; i++) total = total * 31 + sums[i];
     for (uint32_t i = 0; i < faults; i++) total = total * 31 + bad[i];

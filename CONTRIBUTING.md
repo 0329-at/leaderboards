@@ -16,7 +16,8 @@ Your folder is the whole entry.
 Start from the fighter closest to you: [Go](fighters/go) for a compiler,
 [Python](fighters/python) for an interpreter, [Java](fighters/java) for a VM.
 
-`fighter.json` has your `name`, your `url` and your `skins`. A skin is one way to run
+`fighter.json` has your `name`, your `url`, your `skins`, and `safety`: a few words on what
+checks types and what guards memory. A skin is one way to run
 you. One is enough. Two compilers are two skins, and the best one fights for the ladder.
 
 | Field of a skin | What goes in it |
@@ -26,14 +27,16 @@ you. One is enough. Two compilers are two skins, and the best one fights for the
 | `version`, `says` | How to ask for your version, and a text the answer must contain |
 | `fetch` | Gets your packages, once, with a network. Or `null` |
 | `packages` | Lists the exact package versions you ended up with. Or `null` |
-| `dev` | `build`, `run` and `test` for the edit loop. Your debug build, and all your unit tests |
+| `dev` | `check`, `build`, `run` and `test` for the edit loop. Your type checker, or `null` if the build does it. Your debug build. All your unit tests |
 | `release` | `build` and `run` for everything else. Your optimized build |
 | `ships` | The files somebody needs to run you |
 
 `build` is `null` if there is nothing to build. Commands run in your folder.
 
 The `Dockerfile` needs two stages per skin: `<skin>-dev` with everything to build you,
-and `<skin>-app` with only what it takes to run what you ship.
+and `<skin>-app` with only what it takes to run what you ship. The first may compile
+what comes with your toolchain, such as its standard library, because people wait for that
+once per machine. Never your project or its packages.
 
 ## 2. Do the jobs
 
@@ -52,15 +55,22 @@ answers worked out ahead of time.
 
 Name version ranges, not lock files. CI picks the newest and the season writes it down.
 
-## 3. Write the unit tests
+## 3. Write the unit tests and the checks
 
-One test file per job, 20 in all, in a `tests` folder or named like `mix_test.go`. Use
-the test tool people use in your language. Each file asks its job for three answers and
+**The bar to get in: types are checked before anything runs**, by your compiler or by the
+checker your people really use. See [docs/ARENA.md](docs/ARENA.md#the-bar-to-get-in).
+
+One test file per program, 24 in all, in a `tests` folder or named like `mix_test.go`. Use
+the test tool people use in your language. Each file asks its program for three answers and
 expects them as `0x` and eight hex digits. `python3 arena.py review your-lang` names
 every answer that is missing. [Go's](fighters/go/jobs) are a good example.
 
-`dev.test` runs all 20 and exits with something other than 0 when one fails. The arena
+`dev.test` runs all 24 and exits with something other than 0 when one fails. The arena
 tries that with a wrong answer in each of them.
+
+`broken/types/` holds a copy of one source file with a type mistake in it, and
+`broken/memory/` a copy of one that reads past the end of an array. Your checks have to
+catch both. [Go's](fighters/go/broken) differ from the real file in one word.
 
 ## 4. Do the change requests
 

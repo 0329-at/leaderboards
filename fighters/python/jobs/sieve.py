@@ -1,7 +1,7 @@
 from .kit import MASK
 
 
-def run(seed, n):
+def run(seed: int, n: int) -> int:
     top, total = n + seed % 1000, 0
     crossed = bytearray(top + 1)
     for i in range(2, top + 1):

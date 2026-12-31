@@ -1,0 +1,12 @@
+class Node
+  @value: Integer
+  @left: Node?
+  @right: Node?
+
+  def initialize: (Integer depth, Integer x) -> void
+  def sum: () -> Integer
+end
+
+class Object
+  private def trees: (Integer seed, Integer depth, Integer rounds) -> Integer
+end

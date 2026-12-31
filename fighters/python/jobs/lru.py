@@ -4,22 +4,23 @@ from .kit import MASK, Dice
 
 
 class Cache:
-    def __init__(self, room):
-        self.room, self.entries = room, OrderedDict()
+    def __init__(self, room: int) -> None:
+        self.room = room
+        self.entries: OrderedDict[int, int] = OrderedDict()
 
-    def get(self, key):
+    def get(self, key: int) -> int | None:
         if key not in self.entries:
             return None
         self.entries.move_to_end(key)
         return self.entries[key]
 
-    def put(self, key, value):
+    def put(self, key: int, value: int) -> None:
         if len(self.entries) == self.room:
             self.entries.popitem(last=False)
         self.entries[key] = value
 
 
-def run(seed, room, steps):
+def run(seed: int, room: int, steps: int) -> int:
     dice, cache, total = Dice(seed), Cache(room), 0
     for _ in range(steps):
         x = dice.roll()
