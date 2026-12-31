@@ -8,7 +8,7 @@ import math
 import random
 import statistics
 
-from engine import bench, roster, score
+from engine import bench, roster, score, season as seasons
 
 ASSETS = bench.ROOT / "engine/assets"
 RESAMPLES = 200
@@ -286,6 +286,14 @@ def findings(f):
     return f'<ul class="found">{"".join(f"<li>{line}</li>" for line in out)}</ul>'
 
 
+def yardstick(season):
+    """How alike the machines were, from the same small piece of work on each of them."""
+    if len(season["parts"]) < 2:
+        return ""
+    far = [max(abs(both[n]) for both in seasons.strides(season["parts"]).values()) for n in range(len(seasons.YARDSTICK))]
+    return f"Every machine also does the same fixed work in every round. None of them was more than {far[0]:.1%} away from the middle one in arithmetic, or {far[1]:.1%} in memory access. "
+
+
 def method(season):
     link = f"{roster.REPO}/blob/main/docs/ARENA.md"
     rows = (("Programs", f"{len(bench.JOBS)} timed jobs and {len(bench.CHORES)} everyday chores, written once per language with its standard library first and its most used package second. Every answer is checked against an independent implementation."),
@@ -295,7 +303,8 @@ def method(season):
             ("Peak speed", "Each job is asked again for at least one second. The reading is the median of the second half, timed from outside the process, so a JIT gets its warm-up."),
             ("Memory", "The most each job needed beyond a program that just started."),
             ("Disk", "What the program and its toolchain add to the same empty Debian image."),
-            ("Order", ("Every language had a machine of its own, all with the same processor and system. There, one run at a time: every round runs all of its implementations in a new shuffled order, and every second round runs it backwards. How busy a shared machine was can still differ, so gaps of a few percent between languages mean little."
+            ("Order", ("Every language had a machine of its own, all with the same processor and system. There, one run at a time: every round runs all of its implementations in a new shuffled order, and every second round runs it backwards. "
+                       "A language is measured again when its programs change, so the dates differ: see <a href=\"#setup\">Versions</a>. " + yardstick(season) + "How busy a shared machine was can still differ, so gaps of a few percent between languages mean little."
                        if season.get("parts") else "One run at a time. Every round runs everybody in a new shuffled order, and every second round runs it backwards.")),
             ("Differences", f"The better median wins a metric, however small the gap. A leader is called clear only when it is ahead of every other language round by round, with the 95% interval of the median gap on one side and more than {score.BAND:.0%} of a full win."),
             ("Score", "In each metric the lead is log(ratio) / log(full win), at most 1. A full win is 8 times for time and memory, 16 times for disk, and less for source size. "
@@ -323,9 +332,14 @@ LIMITS = """<ul class="found">
 
 
 def setup(f):
-    host, season = f.season["machine"], f.season
-    rows = "".join(f'<tr><th scope="row">{escape(f.name[k])}</th><td class="left">{escape(season["fighters"][k]["version"])}</td><td class="left">{escape(", ".join(season["fighters"][k]["packages"]) or "none")}</td></tr>' for k in f.ids)
-    out = f'<div class="card scroll"><table><thead><tr><td></td><th class="left" scope="col">Version</th><th class="left" scope="col">Packages</th></tr></thead><tbody>{rows}</tbody></table></div>'
+    season = f.season
+    part = {k: p for p in season.get("parts", {}).values() for k in p["fighters"]}
+    def day(k):
+        mine = part.get(k, {"finished": season["finished"], "ci_run": season["machine"]["ci_run"]})
+        date = escape(mine["finished"][:10])
+        return f'<td class="left"><a href="{escape(mine["ci_run"])}" target="_blank" rel="noopener">{date}</a></td>' if mine["ci_run"] else f'<td class="left">{date}</td>'
+    rows = "".join(f'<tr><th scope="row">{escape(f.name[k])}</th><td class="left">{escape(season["fighters"][k]["version"])}</td><td class="left">{escape(", ".join(season["fighters"][k]["packages"]) or "none")}</td>{day(k)}</tr>' for k in f.ids)
+    out = f'<div class="card scroll"><table><thead><tr><td></td><th class="left" scope="col">Version</th><th class="left" scope="col">Packages</th><th class="left" scope="col">Measured</th></tr></thead><tbody>{rows}</tbody></table></div>'
     failed = {r["fighter"]: f"round {r['round'] + 1}: {r['error']}" for r in reversed(season["runs"]) if "error" in r} | season["absent"]
     if failed:
         lines = "".join(f"<li><b>{escape(f.name.get(k, k))}</b>: {escape(why)}</li>" for k, why in sorted(failed.items()))
@@ -380,7 +394,7 @@ def build(season):
     title = f"CompilerBench: {len(f.ids)} implementations of {langs} languages, {date}"
     about = f"{f.name[f.ids[0]]} leads with {f.score[f.ids[0]]:.1f}. Speed, memory, startup, development loop, source size and disk, with 95% intervals from {season['rounds']} rounds."
     where = f'<a href="{escape(host["ci_run"])}" target="_blank" rel="noopener">Public CI run</a>' if host["ci_run"] else "A contributor's computer"
-    facts = (("Measured", date), ("Rounds", str(season["rounds"])), ("Processor", f"{escape(host['cpu'])}, {host['cpus']} thread{'' if host['cpus'] == 1 else 's'}"), ("System", escape(host["system"] + (" in Docker" if host["image"] else ""))), ("Where", where),
+    facts = (("Updated", date), ("Rounds", str(season["rounds"])), ("Processor", f"{escape(host['cpu'])}, {host['cpus']} thread{'' if host['cpus'] == 1 else 's'}"), ("System", escape(host["system"] + (" in Docker" if host["image"] else ""))), ("Where", where),
              ("Raw data", '<a href="../data/season.json">season.json</a>'))
     peak = lambda k: roster.mean(f.found["parts"][k][f.index("peak")])
     hold = lambda k: roster.mean(f.found["parts"][k][f.index("memory")])

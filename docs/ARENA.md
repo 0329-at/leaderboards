@@ -112,11 +112,13 @@ at the same time. In each round every skin of that language does everything once
 a time, in shuffled order. Every second round runs the order backwards.
 
 CI hands out more than one kind of processor, so every language looks at its machine first
-and gives the wrong ones back. The machines have to be alike: the same processor, number of threads, system and base
-image. `python3 arena.py merge` refuses the whole season when one is different, and says
-which language to run again. It can't see how busy the neighbours on a shared machine
-were. The medians over 15 rounds take out most of that, not all of it, so read a gap of
-a few percent between two languages with care.
+and gives the wrong ones back. The machines have to be alike: the same processor, number of
+threads, system and base image. In every round each machine also does a yardstick, a small
+piece of work that is the same for everybody: arithmetic, then jumps through 32 MiB of memory.
+A language whose machine is more than 10% away from the middle one is refused. The readings
+are never corrected with it. Neighbours on a shared machine still make a difference. The
+medians over 15 rounds take out most of that, not all of it, so read a gap of a few percent
+between two languages with care.
 
 `fight` without `merge` puts everybody on one machine and shuffles them all together.
 
@@ -227,11 +229,23 @@ hashes of the engine, the sources and the commands. The files in `fighters/` nam
 version ranges. CI resolves them when it builds the images, and the season records
 what it got.
 
-The public page always shows the newest season. When a season of 15 rounds ends, or when
-`main` changes, the `Site` workflow takes the newest season that fits the code on `main`,
-checks it, builds the page and puts it on the `gh-pages` branch. Trials and pull requests
-never get there. If no season fits, the page stays as it was. The results page links to the
-CI run its numbers come from.
+Languages never share a machine, so they don't have to be measured on the same day either.
+A season holds the newest numbers of every language that still fit the checkout. They fit
+when they were measured with the same rules, and when the language's source, commands and
+list of skins are the same as now. So a new language is measured alone and joins the others,
+and a changed one is measured alone and replaces its old numbers. Only a change of the rules
+(`RULES` in `engine/bench.py`) starts everybody from zero. The results page says on which day
+each skin was measured and links to that CI run.
 
-`python3 arena.py verify` works out every answer again and refuses a season that
-doesn't match the checkout. Changing the engine or a fighter's code means a new season.
+- `python3 arena.py due OLD.json` lists the languages without numbers that fit.
+- `python3 arena.py merge NEW.json --old OLD.json --out FILE` puts them together. Every new
+  file has to fit. Old numbers that don't are left out, and it says why.
+- `python3 arena.py verify` works out every answer again and refuses a season that doesn't
+  match the checkout.
+
+The versions of the others get older meanwhile. Start the `Season` workflow with the name of
+a language to measure it with its newest version, or with `all` for everybody.
+
+When `main` changes or a season ends, the `Site` workflow does the same merge, builds the page
+and puts it on the `gh-pages` branch. Trials and pull requests never get there. If no numbers
+fit, the page stays as it was.

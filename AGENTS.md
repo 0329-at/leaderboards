@@ -8,7 +8,8 @@ older C pilot: leave them alone unless asked, and never let them write docs/inde
 Run python3 -m unittest discover -s tests -v and python3 arena.py verify.
 Run python3 arena.py render after changing the engine, the assets or the season.
 Never edit scores or docs/data/season.json by hand. Changing engine/bench.py, place.py,
-clock.c, oracle.py or code.py, or a fighter's source or commands means a new season.
+clock.c, oracle.py or code.py means everybody is measured again, so avoid it. A fighter's source or commands
+only mean that fighter is. CI does both after a merge: see engine/season.py.
 Fighters use the standard library first, then the package people really use, and
 handwritten code last. Manifests name version ranges and lock files stay out of git:
 CI resolves the versions and the season records them. Never run unreviewed fighters on a machine that matters, and never add

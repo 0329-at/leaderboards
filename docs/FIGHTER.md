@@ -73,7 +73,7 @@ Debian that everybody is compared with is `debian:trixie-slim`. After `fetch`, t
   `_test`, such as `mix_test.go`. They don't count as size.
 - **Build into `build/`.** Git ignores that folder for every language, and it never counts as source.
   So do `target`, `node_modules`, `lib` and a few more: see `OUTPUTS` in
-  [engine/code.py](../engine/code.py) for what doesn't count, and [.gitignore](../.gitignore) for
+  [engine/filetypes.py](../engine/filetypes.py) for what doesn't count, and [.gitignore](../.gitignore) for
   what git ignores.
 - **Everything else counts as your source**, build files too. A stray file, even a hidden one, makes
   you bigger or stops the count. Together they stay under 1 MiB, with no symlinks.
@@ -82,10 +82,10 @@ Debian that everybody is compared with is `debian:trixie-slim`. After `fetch`, t
 ### A file type the arena doesn't know
 
 Comments don't count as source, so the arena has to know what a comment looks like in your files.
-`SYNTAX` in [engine/code.py](../engine/code.py) lists what it knows. If your file's ending is missing,
+`SYNTAX` in [engine/filetypes.py](../engine/filetypes.py) lists what it knows. If your file's ending is missing,
 you see this:
 
-    arena: Package.swift: teach engine/code.py its comments first
+    arena: Package.swift: teach engine/filetypes.py its comments first
 
 Then add your ending there. If comments and texts look like those of a language in the list, add it
 to that line. In a trial with Swift, this was enough:
@@ -94,9 +94,7 @@ to that line. In a trial with Swift, this was enough:
 
 Otherwise add a line of your own: first what a comment looks like, then the texts that may have a
 comment sign in them. This is the only change outside your folder and your workflow file. Say so in
-the pull request. That file is part of the rules, and a season is only valid for the rules it was
-measured with. Once there is a published season, `verify` and the check called `rules` stop with
-`this season used other rules. Run a new one`. You can't fix that. A maintainer runs the new season.
+the pull request. It changes nothing for the languages that are there: their numbers stay valid.
 
 ## logo.svg
 

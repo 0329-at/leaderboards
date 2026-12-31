@@ -424,7 +424,7 @@ def season(ids=None, rounds=15, overrides=None, container=False, log=print):
     ids = pick(roster, ids)
     known = answers()
     data = {"schema": 2, "machine": machine(container), "rules": {name: digest(ROOT / name) for name in RULES}, "rounds": rounds,
-            "answers": {job: [known[q] for q in full(job)] for job in JOBS}, "absent": {}, "order": [], "code": {}, "fighters": {}, "runs": []}
+            "answers": {job: [known[q] for q in full(job)] for job in JOBS}, "yardstick": [], "absent": {}, "order": [], "code": {}, "fighters": {}, "runs": []}
     with tempfile.TemporaryDirectory(prefix="arena-", ignore_cleanup_errors=True) as tmp:
         tmp = Path(tmp).resolve()
         share = tmp / "share"
@@ -458,6 +458,7 @@ def season(ids=None, rounds=15, overrides=None, container=False, log=print):
             data["order"] = order(fighters, rounds)
             data["started"] = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
             for rnd, card in enumerate(data["order"]):
+                data["yardstick"].append([int(n) for n in fighters[card[0]].ring.clock([], "-y").split()])
                 for ident in card:
                     row = {"round": rnd, "fighter": ident}
                     try:
@@ -470,39 +471,6 @@ def season(ids=None, rounds=15, overrides=None, container=False, log=print):
         finally:
             for fighter in fighters.values():
                 fighter.close()
-    return data
-
-
-def together(parts, rounds):
-    """The card of a merged season. Inside a language the order was shuffled as always."""
-    halves = [order(part["fighters"], rounds) for _, part in sorted(parts.items())]
-    return [[ident for half in halves for ident in half[n]] for n in range(rounds)]
-
-
-def merge(seasons):
-    """One season from runs of one language each. Those ran on machines of their own, so the machines must be alike."""
-    need(seasons, "nothing to merge")
-    first, parts, roster = seasons[0], {}, load()
-    for one in seasons:
-        need(all(ident in roster for ident in one["absent"]), "a fighter in there is not in this checkout")
-        langs = sorted({*one["code"], *(roster[ident]["lang"] for ident in one["absent"])})
-        need(len(langs) == 1 and "parts" not in one, "merge takes files with one language each")
-        need(langs[0] not in parts, f"{langs[0]} is in there twice")
-        for key, what in (("rules", "rules"), ("rounds", "number of rounds"), ("answers", "answers")):
-            need(one[key] == first[key], f"{langs[0]} has another {what} than the rest")
-        for key in ("cpu", "cpus", "arch", "system", "image"):
-            need(one["machine"][key] == first["machine"][key], f"{langs[0]} ran on another machine: {key} is {one['machine'][key]}, not {first['machine'][key]}. Run it again")
-        parts[langs[0]] = {"fighters": sorted(one["fighters"]), "started": one.get("started"), "finished": one.get("finished"), "ci_run": one["machine"]["ci_run"]}
-    parts = {lang: part for lang, part in sorted(parts.items()) if part["fighters"]}
-    need(parts, "nobody could fight")
-    runs = [part["ci_run"] for part in parts.values()]
-    data = {**first, "machine": {**first["machine"], "ci_run": runs[0] if all(runs) else None}, "parts": parts, "order": together(parts, first["rounds"]), "started": min(p["started"] for p in parts.values()), "finished": max(p["finished"] for p in parts.values())}
-    for key in ("absent", "code", "fighters"):
-        data[key] = {k: v for one in seasons for k, v in one[key].items()}
-        data[key] = dict(sorted(data[key].items()))
-    runs = {(r["round"], r["fighter"]): r for one in seasons for r in one["runs"]}
-    need(len(runs) == sum(len(one["runs"]) for one in seasons), "some rounds are in there twice")
-    data["runs"] = [runs[n, ident] for n, card in enumerate(data["order"]) for ident in card]
     return data
 
 
@@ -521,28 +489,3 @@ def scrub(text, root, tools):
     for old, new in [(str(root), "<box>"), *((path, f"<{t}>") for t, path in tools.items() if path), (str(ROOT), "<repo>"), (str(Path.home()), "<home>")]:
         text = text.replace(old, new)
     return text
-
-
-def verify(data):
-    """Work out every answer again and refuse a season that doesn't match this checkout."""
-    need(data.get("schema") == 2, "this season is from older rules. Run a new one")
-    need(data["rules"] == {name: digest(ROOT / name) for name in RULES}, "this season used other rules. Run a new one")
-    roster = load()
-    parts = data.get("parts")
-    if parts:
-        need(sorted(i for p in parts.values() for i in p["fighters"]) == sorted(data["fighters"]), "the parts don't add up")
-    need(data["order"] == (together(parts, data["rounds"]) if parts else order(data["fighters"], data["rounds"])), "the order of play was changed")
-    for ident, info in data["fighters"].items():
-        need(ident in roster, f"{ident}: no such fighter")
-        need(info["pins"] == pins(roster[ident]), f"{ident}: its source or commands changed since the season. Run a new one")
-    need([(r["round"], r["fighter"]) for r in data["runs"]] == [(n, i) for n, card in enumerate(data["order"]) for i in card], "runs are missing or out of order")
-    for run in data["runs"]:
-        if "error" in run:
-            continue
-        need(set(run["jobs"]) == set(JOBS), f"{run['fighter']}: jobs are missing in round {run['round']}")
-        need(len(run["loop"]) == LOOPS, f"{run['fighter']}: dev loops are missing in round {run['round']}")
-        numbers = [*run["loop"], run["still"], *(n for s in run["startup"] for n in s), *(n for j in run["jobs"].values() for n in j[:5])]
-        need(all(isinstance(n, int) and n > 0 for n in numbers), f"{run['fighter']}: empty reading in round {run['round']}")
-    known = answers()
-    need(data["answers"] == {job: [known[q] for q in full(job)] for job in JOBS}, "the published answers are wrong")
-    return len(known)

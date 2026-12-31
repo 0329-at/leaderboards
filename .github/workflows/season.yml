@@ -1,11 +1,18 @@
-# The whole season: every language at the same time, each on its own machine, then one file with all the numbers.
+# Measures languages, each on its own machine, and puts them into one file with the numbers that were there.
+# On main it measures only what has no numbers yet: a new language, or one whose code changed.
 name: Season
 on:
-  # From any branch: a tag like season-1 fights 15 rounds, and trial-1 fights one.
+  # From any branch: a tag like season-1 measures everybody in 15 rounds, and trial-1 in one.
   push:
+    branches: [main]
+    paths: ['fighters/**', 'engine/**', '.github/workflows/season.yml']
     tags: ['season-*', 'trial-*']
   workflow_dispatch:
     inputs:
+      who:
+        description: 'due (new or changed), all, or the folder of one language'
+        type: string
+        default: 'due'
       rounds:
         description: 'Rounds. A season needs 15'
         type: string
@@ -21,23 +28,50 @@ env:
 jobs:
   card:
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: read
     outputs:
       langs: ${{ steps.list.outputs.langs }}
-      whole: ${{ steps.list.outputs.whole }}
+      add: ${{ steps.list.outputs.add }}
+      merge: ${{ steps.list.outputs.merge }}
+      rounds: ${{ steps.list.outputs.rounds }}
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
           persist-credentials: false
       - id: list
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          WHO: ${{ inputs.who || 'due' }}
+          ROUNDS: ${{ inputs.rounds || '15' }}
         run: |
-          # trial-python-3 tries only Python
-          only=${GITHUB_REF_NAME#trial-}; only=${only%-*}
-          if [ -f "fighters/$only/fighter.json" ]; then echo "langs=[\"$only\"]" >> "$GITHUB_OUTPUT"; exit 0; fi
-          echo "whole=yes" >> "$GITHUB_OUTPUT"
-          echo "langs=$(ls fighters/*/fighter.json | cut -d/ -f2 | python3 -c 'import json, sys; print(json.dumps(sys.stdin.read().split()))')" >> "$GITHUB_OUTPUT"
+          shopt -s nullglob
+          merge=yes add=
+          case "$GITHUB_REF" in
+            refs/tags/season-*) WHO=all ;;
+            # trial-python-3 tries only Python, and trial-3 everybody
+            refs/tags/trial-*) WHO=${GITHUB_REF_NAME#trial-}; WHO=${WHO%-*}; ROUNDS=1; [ -f "fighters/$WHO/fighter.json" ] && merge= || WHO=all ;;
+          esac
+          if [ "$WHO" = due ]; then
+            .github/seasons.sh "$RUNNER_TEMP/old"
+            langs=$(python3 arena.py due "$RUNNER_TEMP"/old/*.json)
+          elif [ "$WHO" = all ]; then
+            langs=$(ls fighters/*/fighter.json | cut -d/ -f2 | python3 -c 'import json, sys; print(json.dumps(sys.stdin.read().split()))')
+          else
+            [[ "$WHO" =~ ^[a-z0-9][a-z0-9-]*$ && -f "fighters/$WHO/fighter.json" ]] || { echo "::error::There is no fighters/$WHO"; exit 1; }
+            langs="[\"$WHO\"]"
+          fi
+          # Numbers from fewer rounds never join a season.
+          if [ "$WHO" != all ]; then add=yes; [ "$ROUNDS" -ge 15 ] || merge=; fi
+          [ "$langs" != '[]' ] || merge=
+          printf '%s\n' "langs=$langs" "add=$add" "merge=$merge" "rounds=$ROUNDS" | tee -a "$GITHUB_OUTPUT"
+          echo "To measure: $langs, $ROUNDS rounds" >> "$GITHUB_STEP_SUMMARY"
   measure:
     needs: card
+    if: needs.card.outputs.langs != '[]'
     strategy:
       fail-fast: false
       matrix:
@@ -45,12 +79,15 @@ jobs:
     uses: ./.github/workflows/measure.yml
     with:
       lang: ${{ matrix.lang }}
-      rounds: ${{ inputs.rounds || (startsWith(github.ref, 'refs/tags/season-') && '15') || '1' }}
+      rounds: ${{ needs.card.outputs.rounds }}
   merge:
     needs: [card, measure]
-    if: needs.card.outputs.whole == 'yes'
+    if: needs.card.outputs.merge == 'yes'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    permissions:
+      actions: read
+      contents: read
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
@@ -61,9 +98,14 @@ jobs:
           path: numbers
           merge-multiple: true
       - name: Put the numbers together
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ADD: ${{ needs.card.outputs.add }}
         run: |
-          set -o pipefail
-          python3 arena.py merge numbers/*.json --out docs/data/season.json | tee -a "$GITHUB_STEP_SUMMARY"
+          set -o pipefail; shopt -s nullglob
+          if [ "$ADD" = yes ]; then .github/seasons.sh "$RUNNER_TEMP/old"; fi
+          python3 arena.py merge numbers/*.json --old "$RUNNER_TEMP"/old/*.json --out docs/data/season.json | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Build the site with them
         run: python3 arena.py render && python3 arena.py verify
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -75,5 +117,5 @@ jobs:
             docs/results/index.html
             README.md
           # Only what a season changes, so a file stays far under 1 MB. GitHub deletes a trial after 3 days and a season after 90.
-          retention-days: ${{ (inputs.rounds == '15' || startsWith(github.ref, 'refs/tags/season-')) && 90 || 3 }}
+          retention-days: ${{ needs.card.outputs.rounds == '15' && 90 || 3 }}
           compression-level: 9

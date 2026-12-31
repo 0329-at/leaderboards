@@ -15,32 +15,10 @@ import sys
 import unicodedata
 import urllib.request
 
+from engine.filetypes import NOT_SOURCE, OUTPUTS, SYNTAX
+
 TABLE_URL = "https://openaipublic.blob.core.windows.net/encodings/o200k_base.tiktoken"
 TABLE_SHA256 = "446a9538cb6c348e3516120d7c08b09f57c36495e2acfffe59a5bf8b0cfb1a2d"
-NOT_SOURCE = {"fighter.json", "look.json", "Dockerfile", ".DS_Store", "Cargo.lock", "package-lock.json"}
-OUTPUTS = {"build", "target", "zig-out", ".zig-cache", "node_modules", "lib", "testlib", "__pycache__", ".mypy_cache", "changes", "broken"}
-
-SLASHES = r"//[^\n]*|/\*.*?\*/"
-QUOTED = r'"(?:\\.|[^"\\\n])*"'
-LETTER = r"'(?:\\[^\n]|\\u\{?[0-9A-Fa-f]+\}?|[^'\\\n])'"        # one character only, so 'a in Rust is left alone
-TEXTS = r"'(?:\\.|[^'\\\n])*'"
-PATTERN = r"(?<=[(,=:\[!&|?{};])\s*/(?![/*])(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/\\\n\[])+/"
-HASH = r"\#[^\n]*"
-UNTYPED = r"\#(?!:|\s*@)[^\n]*"  # a comment that holds types for the checker is source, not a comment
-# suffix or file name: (comments, things that may hold a comment sign)
-SYNTAX = {
-    **{end: (SLASHES, rf"{QUOTED}|{LETTER}|`[^`]*`") for end in (".c", ".h", ".go", ".java", ".rs", ".mod")},
-    ".zig": (SLASHES, rf"{QUOTED}|{LETTER}|\\\\[^\n]*"),
-    ".ts": (SLASHES, rf"{QUOTED}|{TEXTS}|`(?:\\.|[^`\\])*`|{PATTERN}"),
-    ".py": (HASH, rf'"""(?:\\.|[^\\])*?"""|{QUOTED}|{TEXTS}'),
-    ".rb": (UNTYPED, rf"{QUOTED}|{TEXTS}|{PATTERN}"),
-    ".hd": (HASH, rf'"""(?:\\.|[^\\])*?"""|{QUOTED}|{LETTER}'),
-    **{end: (HASH, QUOTED) for end in (".toml", ".rbs", ".ini", ".clang-tidy")},
-    "Steepfile": (HASH, rf"{QUOTED}|{TEXTS}"),
-    "Makefile": (HASH, QUOTED),
-    ".xml": (r"<!--.*?-->", QUOTED),
-    ".json": (r"(?!)", QUOTED),
-}
 
 
 def need(ok, message):
@@ -86,7 +64,7 @@ def broken(folder, kind):
 
 def bare(path):
     """The source without comments and blank lines."""
-    comments, texts = SYNTAX.get(path.suffix or path.name) or SYNTAX.get(path.name) or need(False, f"{path.name}: teach engine/code.py its comments first")
+    comments, texts = SYNTAX.get(path.suffix or path.name) or SYNTAX.get(path.name) or need(False, f"{path.name}: teach engine/filetypes.py its comments first")
     kept = re.sub(f"(?P<keep>{texts})|{comments}", lambda m: m["keep"] or "", path.read_text(), flags=re.S)
     return "".join(line.rstrip() + "\n" for line in kept.splitlines() if line.strip())
 

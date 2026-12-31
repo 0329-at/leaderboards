@@ -9,7 +9,7 @@ import tempfile
 import unittest
 from unittest import mock
 
-from engine import bench, ci, code, look, oracle, page, place, report, review, roster, score
+from engine import bench, ci, code, look, oracle, page, place, report, review, roster, score, season as seasons
 
 spec = importlib.util.spec_from_file_location("pretend", Path(__file__).with_name("pretend.py"))
 pretend = importlib.util.module_from_spec(spec)
@@ -190,7 +190,7 @@ class ClockTests(unittest.TestCase):
 @unittest.skipUnless(bench.SEASON.exists(), "no season yet")
 class SeasonTests(unittest.TestCase):
     def test_the_published_season_checks_out(self):
-        self.assertEqual(bench.verify(SEASON), len(bench.JOBS) * len(bench.SEEDS))
+        self.assertEqual(seasons.verify(SEASON), len(bench.JOBS) * len(bench.SEEDS))
 
     def test_a_touched_season_is_refused(self):
         def wrong(d): d["answers"]["mix"][0] = "00000000"
@@ -199,11 +199,13 @@ class SeasonTests(unittest.TestCase):
         def rules(d): d["rules"]["engine/bench.py"] = "0" * 64
         def source(d): next(iter(d["fighters"].values()))["pins"]["commands"] = "0" * 64
         def empty(d): next(r for r in d["runs"] if "jobs" in r)["loop"][3] = 0
-        for act, words in ((wrong, "answers are wrong"), (short, "missing"), (swap, "order"), (rules, "other rules"), (source, "changed since"), (empty, "empty reading")):
+        def size(d): next(iter(d["code"].values()))["tokens"] -= 1
+        def slow(d): next(iter(d["parts"].values()))["yardstick"] = [[2 * n for n in row] for row in next(iter(d["parts"].values()))["yardstick"]]
+        for act, words in ((wrong, "answers are wrong"), (short, "missing"), (swap, "order"), (rules, "other rules"), (source, "changed since"), (empty, "empty reading"), (size, "counted differently"), (slow, "yardstick")):
             data = copy.deepcopy(SEASON)
             act(data)
             with self.subTest(act.__name__), self.assertRaisesRegex(ValueError, words):
-                bench.verify(data)
+                seasons.verify(data)
 
     def test_no_local_paths_or_names_are_published(self):
         self.assertNotIn(str(Path.home()), bench.SEASON.read_text())
@@ -216,31 +218,100 @@ class SeasonTests(unittest.TestCase):
 
 
 class MergeTests(unittest.TestCase):
-    def alone(self, *langs):
+    @classmethod
+    def setUpClass(cls):
+        cls.whole = pretend.season()
+
+    def alone(self, *langs, day=1):
         """The pretend season as CI makes it: every language by itself."""
-        whole, cards, out = pretend.season(), bench.load(), []
+        whole, cards, out = self.whole, bench.load(), []
         for lang in langs:
             mine = {k: v for k, v in whole["fighters"].items() if cards[k]["lang"] == lang}
             order = bench.order(mine, whole["rounds"])
             runs = {(r["round"], r["fighter"]): r for r in whole["runs"]}
-            out.append(copy.deepcopy({**whole, "schema": 2, "rules": {n: bench.digest(bench.ROOT / n) for n in bench.RULES}, "answers": {}, "fighters": mine, "order": order,
+            when = f"2000-01-0{day}T00:00:00+00:00"
+            out.append(copy.deepcopy({**whole, "schema": 2, "rules": seasons.rules(), "answers": {}, "fighters": mine, "order": order, "started": when, "finished": when,
+                                      "machine": {**whole["machine"], "ci_run": f"run/{lang}/{day}"},
                                       "code": {lang: whole["code"][lang]}, "runs": [runs[n, i] for n, card in enumerate(order) for i in card]}))
         return out
 
+    def merge(self, *args):
+        self.said = []
+        return seasons.merge(*args, log=self.said.append)
+
     def test_languages_measured_apart_make_one_season(self):
-        season = bench.merge(self.alone("go", "c", "python"))
+        season = self.merge(self.alone("go", "c", "python"))
         self.assertEqual(list(season["parts"]), ["c", "go", "python"])
         self.assertEqual([(r["round"], r["fighter"]) for r in season["runs"]], [(n, i) for n, card in enumerate(season["order"]) for i in card])
         self.assertIn("machines of the same kind", report.build(season))
         roster.table(season)
+        with mock.patch.object(bench, "answers", dict), mock.patch.object(bench, "JOBS", []):
+            season["runs"] = [{"round": r["round"], "fighter": r["fighter"], "error": "not looked at here"} for r in season["runs"]]
+            self.assertEqual(seasons.verify(season), 0)
+
+    def test_a_new_language_joins_without_touching_the_others(self):
+        old = self.merge(self.alone("go", "c", "python"))
+        self.assertNotIn("go", seasons.due([old], self.said.append))
+        self.assertIn("zig", seasons.due([old], self.said.append))
+        both = self.merge(self.alone("zig", day=2), [old])
+        self.assertEqual(list(both["parts"]), ["c", "go", "python", "zig"])
+        self.assertEqual(both["parts"]["go"], old["parts"]["go"])
+        self.assertEqual([r for r in both["runs"] if r["fighter"] != "zig-zig"], old["runs"])
+        self.assertEqual((both["finished"][:10], both["parts"]["zig"]["ci_run"]), ("2000-01-02", "run/zig/2"))
+        self.assertEqual(self.merge(self.alone("go", "c", "python") + self.alone("zig", day=2)), both, "all at once or one by one, it's the same season")
+        self.assertEqual(self.merge([], [both]), both)
+
+    def test_the_newest_numbers_of_a_language_count(self):
+        old, newer = self.merge(self.alone("go", "c")), self.merge(self.alone("go", day=3), [self.merge(self.alone("c", "zig", day=2))])
+        for given in ([old, newer], [newer, old]):
+            parts = self.merge([], given)["parts"]
+            self.assertEqual({lang: part["finished"][9] for lang, part in parts.items()}, {"c": "2", "go": "3", "zig": "2"})
+
+    def test_a_changed_language_leaves_alone(self):
+        def source(d): d["fighters"]["go-gc"]["pins"]["commands"] = "0" * 64
+        def size(d): d["code"]["go"]["tokens"] += 1
+        def skin(d): d["fighters"]["go-other"] = d["fighters"].pop("go-gc"); d["parts"]["go"]["fighters"] = ["go-other"]
+        for act, words in ((source, "source or commands changed"), (size, "counted differently"), (skin, "skins changed")):
+            old = self.merge(self.alone("go", "c"))
+            act(old)
+            with self.subTest(act.__name__):
+                self.assertEqual(list(self.merge([], [old])["parts"]), ["c"])
+                self.assertRegex(self.said[0], f"old numbers of go: .*{words}")
+                self.assertIn("go", seasons.due([old], self.said.append))
+                self.assertEqual(self.merge(self.alone("go", day=2), [old])["parts"]["go"]["ci_run"], "run/go/2")
+
+    def test_other_rules_mean_everybody_again(self):
+        old = self.merge(self.alone("go", "c"))
+        old["rules"]["engine/clock.c"] = "0" * 64
+        self.assertEqual(seasons.due([old], lambda line: None), sorted({card["lang"] for card in bench.load().values()}))
+        self.assertEqual(list(self.merge(self.alone("zig"), [old])["parts"]), ["zig"])
+
+    def test_gzip_versions_differ_and_nobody_is_measured_again_for_that(self):
+        old = self.merge(self.alone("go", "c"))
+        old["code"]["go"]["gzip"] += 3
+        self.assertNotIn("go", seasons.due([old]))
 
     def test_machines_must_be_alike_and_nobody_comes_twice(self):
         one, two = self.alone("go", "c")
         two["machine"]["cpu"] = "something else"
-        with self.assertRaisesRegex(ValueError, "c ran on another machine: cpu"):
-            bench.merge([one, two])
+        with self.assertRaisesRegex(ValueError, "c ran on another machine.*: cpu is something else"):
+            self.merge([one, two])
+        with self.assertRaisesRegex(ValueError, "c ran on another machine.*: cpu is something else"):
+            self.merge([two], [one])
+        self.assertEqual(list(self.merge([], [self.merge(self.alone("go", "zig")), two])["parts"]), ["go", "zig"], "one odd machine doesn't push the others out")
         with self.assertRaisesRegex(ValueError, "go is in there twice"):
-            bench.merge([one, one])
+            self.merge([one, one])
+        one["machine"]["system"], three = "Ubuntu 24.04.5 LTS", self.alone("zig")[0]
+        three["machine"]["system"] = "Ubuntu 24.04.6 LTS"
+        self.assertEqual(len(self.merge([one, three])["parts"]), 2)
+
+    def test_a_slow_machine_is_noticed(self):
+        files = self.alone("go", "c", "python", "zig")
+        files[3]["yardstick"] = [[2 * a, b] for a, b in files[3]["yardstick"]]
+        with self.assertRaisesRegex(ValueError, "zig: its machine did the arithmetic yardstick 100% slower"):
+            self.merge(files[3:], [self.merge(files[:3])])
+        with self.assertRaisesRegex(ValueError, "zig: .*slower"):
+            self.merge(files)
 
     def test_every_language_has_its_workflow(self):
         self.assertFalse(ci.write(check=True))

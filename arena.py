@@ -5,7 +5,12 @@ import json
 from pathlib import Path
 import sys
 
-from engine import bench
+from engine import bench, season as seasons
+
+
+def published(paths):
+    """Earlier seasons. A trial has fewer rounds, and its numbers never count."""
+    return [data for data in (json.loads(path.read_text()) for path in paths) if data.get("rounds", 0) >= seasons.LEAST]
 
 
 def main():
@@ -28,13 +33,16 @@ def main():
     sheet.add_argument("--base", help="also list what changed outside the folder since this commit")
     ci = sub.add_parser("ci", help="write the workflow file of every language")
     ci.add_argument("--check", action="store_true", help="only say whether they are up to date")
-    join = sub.add_parser("merge", help="make one season from files with one language each")
-    join.add_argument("seasons", nargs="+", type=Path, help="files that fight --out wrote")
+    join = sub.add_parser("merge", help="make one season from new numbers and the seasons there were")
+    join.add_argument("new", nargs="*", type=Path, help="files that fight --out wrote. All of them have to fit")
+    join.add_argument("--old", nargs="*", default=[], type=Path, help="earlier seasons. Each language without new numbers gets its newest ones that still fit")
     join.add_argument("--out", type=Path, required=True)
+    wait = sub.add_parser("due", help="list the languages that have to be measured")
+    wait.add_argument("old", nargs="*", type=Path, help="earlier seasons")
     args = parser.parse_args()
     if args.do == "fight":
         season = bench.season(args.fighters, args.rounds, dict(t.split("=", 1) for t in args.tool), args.docker)
-        answers = bench.verify(season)
+        answers = seasons.verify(season)
         if args.out:
             Path(args.out).write_text(json.dumps(season, separators=(",", ":")) + "\n")
         from engine import roster
@@ -47,18 +55,21 @@ def main():
         return ci.write(args.check)
     if args.do == "merge":
         from engine import roster
-        season = bench.merge([json.loads(path.read_text()) for path in args.seasons])
-        answers = bench.verify(season)
+        season = seasons.merge([json.loads(path.read_text()) for path in args.new], published(args.old))
+        answers = seasons.verify(season)
         args.out.parent.mkdir(parents=True, exist_ok=True)
         args.out.write_text(json.dumps(season, separators=(",", ":")) + "\n")
         print(roster.table(season))
         print(f"{answers} right answers." + "".join(f"\n{w}" for w in roster.trouble(season)))
         return 0
+    if args.do == "due":
+        print(json.dumps(seasons.due(published(args.old), lambda line: print(line, file=sys.stderr))))
+        return 0
     if args.do == "verify":
         if not bench.SEASON.exists():
             print("No season yet, so there is nothing to check.")
             return 0
-        print(f"{bench.verify(json.loads(bench.SEASON.read_text()))} answers checked again. All right.")
+        print(f"{seasons.verify(json.loads(bench.SEASON.read_text()))} answers checked again. All right.")
         return 0
     if args.do == "review":
         from engine import review
