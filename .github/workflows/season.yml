@@ -19,11 +19,10 @@ on:
         default: '15'
 permissions:
   contents: read
-# On main a new run waits for the one that is still going, and then measures only what that one didn't.
-# A new run of another branch or tag replaces the old one.
+# A new run of the same branch or tag replaces the one that is still going.
 concurrency:
   group: season-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  cancel-in-progress: true
 env:
   PYTHONDONTWRITEBYTECODE: '1'
 jobs:

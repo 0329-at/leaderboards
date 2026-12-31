@@ -37,6 +37,10 @@ def main():
     join.add_argument("new", nargs="*", type=Path, help="files that fight --out wrote. All of them have to fit")
     join.add_argument("--old", nargs="*", default=[], type=Path, help="earlier seasons. Each language without new numbers gets its newest ones that still fit")
     join.add_argument("--out", type=Path, required=True)
+    put = sub.add_parser("show", help="pick the season for the public page")
+    put.add_argument("old", nargs="*", type=Path, help="earlier seasons, and languages that were measured since")
+    put.add_argument("--page", type=Path, help="the season that is on the page now")
+    put.add_argument("--out", type=Path, required=True)
     wait = sub.add_parser("due", help="list the languages that have to be measured")
     wait.add_argument("old", nargs="*", type=Path, help="earlier seasons")
     args = parser.parse_args()
@@ -61,6 +65,11 @@ def main():
         args.out.write_text(json.dumps(season, separators=(",", ":")) + "\n")
         print(roster.table(season))
         print(f"{answers} right answers." + "".join(f"\n{w}" for w in roster.trouble(season)))
+        return 0
+    if args.do == "show":
+        season = seasons.show(published(args.old), (published([args.page]) or [None])[0] if args.page and args.page.exists() else None)
+        args.out.parent.mkdir(parents=True, exist_ok=True)
+        args.out.write_text(json.dumps(season, separators=(",", ":")) + "\n")
         return 0
     if args.do == "due":
         print(json.dumps(seasons.due(published(args.old), lambda line: print(line, file=sys.stderr))))
