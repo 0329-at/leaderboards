@@ -1,0 +1,28 @@
+{
+  "name": "hd-lang",
+  "url": "https://herringtondarkholme.github.io/hd-lang/",
+  "skins": {
+    "hd": {
+      "name": "hd",
+      "how": "Compiled ahead of time for a WebAssembly engine",
+      "tools": [
+        "hd"
+      ],
+      "version": "hd --version",
+      "says": "hd ",
+      "fetch": null,
+      "packages": null,
+      "dev": {
+        "build": "hd build",
+        "run": "hd build/debug/arena.wasm"
+      },
+      "release": {
+        "build": "hd build --release",
+        "run": "hd build/release/arena.cwasm"
+      },
+      "ships": [
+        "build/release/arena.cwasm"
+      ]
+    }
+  }
+}

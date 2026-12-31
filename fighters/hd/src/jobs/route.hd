@@ -1,0 +1,34 @@
+use std.collections.Heap
+use std.num.Integer
+use pkg.jobs.kit.{Dice, fold}
+
+struct Road:
+    to: usize
+    cost: i32
+
+pub fn run(seed: u32, n: u32) -> u32:
+    let mut dice = Dice { x: seed }
+    let mut roads: List[List[Road]] = []
+    for i in 0..n:
+        let mut out: List[Road] = []
+        for _ in 0..4:
+            to := usize(dice.roll() % n)
+            out.push(Road { to, cost: i32(1 + (dice.roll() >> 24)) })
+        out.push(Road { to: usize((i + 1) % n), cost: 200 })
+        roads.push(out)
+    let mut best = List::filled(usize(n), i32::max_value())
+    # The heap gives its largest item first, so distances go in negated.
+    let mut queue: Heap[(i32, usize)] = Heap::new()
+    best[0] = 0
+    queue.push((0, 0))
+    while true:
+        let .Some((less, at)) = queue.pop() else:
+            break
+        if -less > best[at]:
+            continue
+        for road in &roads[at]:
+            far := road.cost - less
+            if far < best[road.to]:
+                best[road.to] = far
+                queue.push((-far, road.to))
+    best.iter().fold(0, fn(total, far): fold(total, u32(*far)))

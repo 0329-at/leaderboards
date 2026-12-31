@@ -1,0 +1,8 @@
+[package]
+name = "arena"
+
+[capabilities]
+Console = true
+ConsoleInput = true
+FsRead = true
+FsWrite = true

@@ -1,0 +1,46 @@
+{
+  "note": "What fighters can wear. A piece is a list of parts, and the same few parts make everything, in 3D and in the drawing. Nothing here is code. Positions are in the fighter's drawing: 100 is the middle, the logo goes from 40,20 to 160,140 and y points down. side is back or front when a part sits on that face, out is how far it sticks out. pair adds the mirror image. paint is own (the skin's colour), dark or glow. CONTRIBUTING.md lists the parts.",
+  "pieces": {
+    "horns": [
+      { "part": "horn", "points": [[122, 30], [144, 18], [160, 0], [160, -26]], "thick": 13, "pair": true }
+    ],
+    "wings": [
+      { "part": "panel", "path": "M148 62c22-42 50-54 74-48-12 8-14 18-10 26-10-2-16 4-16 14-9-3-15 2-17 12-8-4-18-2-31 8z", "at": [146, 64], "size": 1.15, "side": "back", "out": 3, "pair": true, "move": "flap" }
+    ],
+    "scarf": [
+      { "part": "band", "at": [100, 130], "tall": 18 },
+      { "part": "cloth", "pins": [[42, 116], [42, 134]], "out": -12, "long": 85, "flare": 1.3, "wind": [-7, 4, 0] }
+    ],
+    "headband": [
+      { "part": "band", "at": [100, 33], "tall": 14 },
+      { "part": "cloth", "pins": [[40, 26], [40, 33]], "out": -6, "long": 70, "flare": 1.7, "wind": [-7, 5, 0] },
+      { "part": "cloth", "pins": [[40, 33], [40, 40]], "out": -6, "long": 70, "flare": 1.7, "wind": [-7, 5, 0] }
+    ],
+    "cape": [
+      { "part": "band", "at": [100, 29], "tall": 15 },
+      { "part": "cloth", "pins": [[48, 30], [150, 30]], "side": "back", "out": 2, "long": 145, "flare": 1.9, "wind": [-3.4, 0.4, -1] }
+    ],
+    "jetpack": [
+      { "part": "tank", "at": [66, 42], "wide": 42, "tall": 104, "side": "back", "out": 20 },
+      { "part": "cone", "at": [54, 176], "wide": 30, "tall": 52, "lean": 180, "side": "back", "out": 20, "paint": "glow", "color": "#ff9a2e", "move": "burn" },
+      { "part": "tank", "at": [134, 42], "wide": 42, "tall": 104, "side": "back", "out": 20 },
+      { "part": "cone", "at": [146, 176], "wide": 30, "tall": 52, "lean": 180, "side": "back", "out": 20, "paint": "glow", "color": "#ff9a2e", "move": "burn" }
+    ],
+    "bun": [
+      { "part": "ball", "at": [100, 6], "wide": 96, "tall": 66, "deep": 60, "folds": 9 }
+    ],
+    "spikes": [
+      { "part": "cone", "at": [62, 7], "wide": 26, "tall": 30, "lean": -17 },
+      { "part": "cone", "at": [82, 2], "wide": 26, "tall": 42, "lean": -7 },
+      { "part": "cone", "at": [104, 0], "wide": 26, "tall": 48, "lean": 2 },
+      { "part": "cone", "at": [126, 3], "wide": 26, "tall": 40, "lean": 11 },
+      { "part": "cone", "at": [32, 42], "wide": 24, "tall": 38, "lean": -69 },
+      { "part": "cone", "at": [32, 66], "wide": 24, "tall": 38, "lean": -92 },
+      { "part": "cone", "at": [32, 92], "wide": 24, "tall": 38, "lean": -115 }
+    ],
+    "visor": [
+      { "part": "band", "at": [100, 31], "tall": 20, "out": 6, "paint": "dark" },
+      { "part": "bar", "at": [110, 31], "wide": 80, "tall": 4.5, "side": "front", "out": 7, "paint": "glow", "move": "slide" }
+    ]
+  }
+}

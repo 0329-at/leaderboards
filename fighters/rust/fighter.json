@@ -1,0 +1,29 @@
+{
+  "name": "Rust",
+  "url": "https://www.rust-lang.org/",
+  "skins": {
+    "rustc": {
+      "name": "rustc",
+      "how": "Compiled to machine code by LLVM",
+      "tools": [
+        "cargo",
+        "rustc"
+      ],
+      "version": "rustc --version",
+      "says": "rustc",
+      "fetch": "cargo fetch --quiet",
+      "packages": "cargo tree --depth 1 --prefix none --edges normal",
+      "dev": {
+        "build": "cargo build --quiet --offline",
+        "run": "target/debug/arena"
+      },
+      "release": {
+        "build": "cargo build --quiet --offline --release",
+        "run": "target/release/arena"
+      },
+      "ships": [
+        "target/release/arena"
+      ]
+    }
+  }
+}

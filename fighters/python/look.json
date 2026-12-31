@@ -1,0 +1,66 @@
+{
+  "color": "#ffd43b",
+  "tile": "#16233d",
+  "paint": "tile",
+  "skins": {
+    "cpython": {"gear": "scarf", "color": "#ffd43b"},
+    "pypy": {"gear": "jetpack", "color": "#ff8a5c"}
+  },
+  "entrance": "bounce",
+  "moves": {
+    "comprehension-crush": {"name": "Comprehension Crush", "feature": "List comprehensions", "icon": "blocks", "script": "ponder leap slamdown swaggerback", "fx": ["runes text=[]", "rain shape=star n=14 color=gold > stamp text=[*them]"]},
+    "snake-charm": {"name": "Snake Charm", "feature": "An interactive prompt", "icon": "prompt", "script": "crack push", "fx": ["scroll text=>>>", "snake size=1.5 > dizzy"]},
+    "import-this": {"name": "Import This", "feature": "The Zen of Python", "icon": "book", "script": "levitate aim", "fx": ["pillar at=me color=gold", "throw shape=book size=1.4 > stamp text=Zen + bubbles"]},
+    "borrowed-muscle": {"name": "Borrowed Muscle", "feature": "Heavy lifting in C extensions", "icon": "letter-c", "script": "charge stomp hammer hopback", "fx": ["aura color=blood", "drop shape=anvil size=2.200 > quake + $boom"]},
+    "zero-count": {"name": "Zero Count", "feature": "Reference counting", "icon": "count", "script": "levitate pull", "fx": ["countdown", "implode size=1.4 > shatter"]},
+    "batteries-included": {"name": "Batteries Included", "feature": "A big standard library", "icon": "battery", "script": "swell hurl", "fx": ["static color=gold", "throw shape=battery size=1.6 > zap + blast"]}
+  },
+  "lines": {
+    "enter": ["Batteries included. Mercy sold separately."],
+    "taunt": ["You're one missing space away from losing."],
+    "win": ["Readability counts. So does this."],
+    "lose": ["I'll finish that loop tomorrow."]
+  },
+  "rivals": {
+    "ruby": {
+      "meet": [
+        "There's one obvious way to do this.",
+        "I know a dozen, and they all rhyme.",
+        "You say everything is an object. Cute.",
+        "Even your defeat will respond to a method."
+      ],
+      "me": {
+        "hit": ["No braces. No mercy. No end."],
+        "hurt": ["That was not very readable."],
+        "win": ["Beautiful is better than you."],
+        "lose": ["Explicit is better than whatever that was."]
+      },
+      "them": {
+        "hit": ["end. end. end."],
+        "hurt": ["Rescue! Somebody rescue!"],
+        "win": ["Programmer happiness, confirmed."],
+        "lose": ["I should have worn my rails."]
+      }
+    },
+    "javascript": {
+      "meet": [
+        "I count things. You glue strings together.",
+        "And you need a virtual environment to sneeze.",
+        "I come with batteries.",
+        "I come with a folder heavier than the sun."
+      ],
+      "me": {
+        "hit": ["True. Not truthy."],
+        "hurt": ["Unexpected indent. In my face."],
+        "win": ["Simple is better than whatever you are."],
+        "lose": ["My lock slowed me down."]
+      },
+      "them": {
+        "hit": ["I've been awaiting that."],
+        "hurt": ["Uncaught! That went uncaught!"],
+        "win": ["I run in every browser. You run from me."],
+        "lose": ["NaN. Just NaN."]
+      }
+    }
+  }
+}

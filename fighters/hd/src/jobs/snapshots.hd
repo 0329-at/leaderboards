@@ -1,0 +1,38 @@
+use pkg.jobs.kit.{Dice, fold}
+
+struct Node:
+    key: u32
+    left: (*Node)? = .None
+    right: (*Node)? = .None
+
+# Returns a new tree and leaves the old one as it was.
+fn insert(tree: (*Node)?, key: u32) -> *Node:
+    let .Some(node) = tree else:
+        return box(Node { key })
+    if key < node.key:
+        box(Node { key: node.key, left: .Some(insert(node.left, key)), right: node.right })
+    else if key > node.key:
+        box(Node { key: node.key, left: node.left, right: .Some(insert(node.right, key)) })
+    else:
+        node
+
+pub fn run(seed: u32, n: u32) -> u32:
+    let mut dice = Dice { x: seed }
+    let mut versions: List[*Node] = []
+    let tree: (*Node)? = .None
+    for _ in 0..n:
+        root := insert(tree, dice.roll() >> 12)
+        versions.push(root)
+        tree = .Some(root)
+    let total: u32 = 0
+    for _ in 0..n:
+        let at: (*Node)? = .Some(versions[usize(dice.roll() % n)])
+        key := dice.roll() >> 12
+        let last: u32 = 0
+        while last != key:
+            let .Some(node) = at else:
+                break
+            last = node.key
+            at = if key < last: node.left else: node.right
+        total = fold(total, last)
+    total

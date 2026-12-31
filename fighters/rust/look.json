@@ -1,0 +1,64 @@
+{
+  "color": "#f0512c",
+  "tile": "#c83c1c",
+  "paint": "tile",
+  "entrance": "skid",
+  "moves": {
+    "macro-expand": {"name": "Macro Expand", "feature": "Macros that write code", "icon": "expand", "script": "swell leap slamdown hopback", "fx": ["runes text=!", "drop shape=bang size=1.6 > blast + stamp text=vec!"]},
+    "cargo-drop": {"name": "Cargo Drop", "feature": "Cargo builds, tests and fetches", "icon": "box", "script": "whistle ponder aim", "fx": ["spotlight at=them color=gold", "drop shape=crate size=2 > quake + fountain shape=gear"]},
+    "cold-start": {"name": "Cold Start", "feature": "No runtime to wake up", "icon": "rocket", "script": "blink flurry blinkback", "fx": ["speedlines", "slash n=5 color=ice > shockwave"]},
+    "zero-cost-combo": {"name": "Zero-Cost Combo", "feature": "Zero-cost abstractions", "icon": "split", "script": "charge drill uppercut|hammer backflip", "fx": ["aura color=fire", "chain > slash n=3 > $boom"]},
+    "borrow-block": {"name": "Borrow Block", "feature": "Ownership frees memory", "icon": "shield", "script": "crouch stomp bash hopback", "fx": ["shell shape=shield", "cage + stamp text=moved color=blood"]},
+    "crab-bowling": {"name": "Crab Bowling", "feature": "One file, no runtime to ship", "icon": "link", "script": "charge push", "fx": ["roller shape=crab size=1.5 > fountain shape=box + quake"]}
+  },
+  "lines": {
+    "enter": ["I got past the borrow checker. You're nothing.", "Fearless. It's on the box."],
+    "hit": ["I'm borrowing your lunch. Mutably."],
+    "win": ["Moved. You no longer own this ring."],
+    "lose": ["I panicked. Safely."]
+  },
+  "rivals": {
+    "c": {
+      "meet": [
+        "I'm here to rewrite you.",
+        "Get in line, kid. It's a long line.",
+        "I don't do dangling pointers.",
+        "I don't do hand holding.",
+        "Is that a buffer in your pocket?",
+        "It was. Now it's in somebody else's memory."
+      ],
+      "me": {
+        "hit": ["Use after free? Use after this."],
+        "hurt": ["unsafe! That was unsafe!"],
+        "win": ["Memory safe. Shame about you."],
+        "lose": ["My compiler said I'd be fine."]
+      },
+      "them": {
+        "hit": ["That pointer was raw. So was this."],
+        "hurt": ["Lucky. I wasn't checking my bounds."],
+        "win": ["Still in the kernel. Still under your feet."],
+        "lose": ["Rewritten. In front of everybody."]
+      }
+    },
+    "zig": {
+      "meet": [
+        "What checks your borrows?",
+        "Adults.",
+        "You trust your programmers?",
+        "I've met them. They brought allocators."
+      ],
+      "me": {
+        "hit": ["Your lifetime ends here."],
+        "hurt": ["I'd call that undefined behavior."],
+        "win": ["I checked. You lost."],
+        "lose": ["It compiled. I don't understand."]
+      },
+      "them": {
+        "hit": ["Comptime beats lifetime."],
+        "hurt": ["No hidden control flow? I didn't see it!"],
+        "win": ["Knew it at comptime."],
+        "lose": ["Out of memory. And ideas."]
+      }
+    }
+  }
+}

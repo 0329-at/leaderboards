@@ -1,0 +1,20 @@
+use std.fs.{FsRead, FsWrite, create, open, remove_file}
+use std.io.{BufReader, BufWriter, Write}
+use std.path.Path
+use pkg.jobs.kit.{Dice, fnv, fold}
+
+pub fn run!(seed: u32, n: u32) -> u32 $ FsRead + FsWrite:
+    path := Path("chore.txt")
+    let mut dice = Dice { x: seed }
+    let mut out = BufWriter::new(create!(path).expect("a new file"))
+    for _ in 0..n:
+        out.write!("${dice.word()}\n".to_utf8()).expect("room on the disk")
+    out.flush!().expect("room on the disk")
+    let mut lines = BufReader::new(open!(path).expect("the same file")).lines()
+    let total: u32 = 0
+    while true:
+        let .Some(line) = lines.next!() else:
+            break
+        total = fold(total, fnv(line.expect("a line").trim_end()))
+    remove_file!(path).expect("the file is ours")
+    total

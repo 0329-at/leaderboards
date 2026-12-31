@@ -1,0 +1,41 @@
+{
+  "color": "#f7a41d",
+  "tile": "#3d2a0c",
+  "paint": "ink",
+  "entrance": "beam",
+  "moves": {
+    "comptime-charge": {"name": "Comptime Charge", "feature": "Code that runs at compile time", "icon": "clock", "script": "charge leap hammer backflip", "fx": ["runes text=comptime", "shell > drop shape=hourglass size=1.8 > slowmo + blast"]},
+    "build-script": {"name": "Build Script", "feature": "The build script is Zig too", "icon": "prompt", "script": "ponder dash uppercut hopback", "fx": ["scroll text=build.zig", "crack > blast + fountain shape=bolt"]},
+    "no-hidden-flow": {"name": "No Hidden Flow", "feature": "No hidden control flow", "icon": "eye", "script": "levitate aim", "fx": ["dark", "laser color=gold size=.6 > slash n=2 color=gold"]},
+    "release-fast": {"name": "Release Fast", "feature": "Vectors built into the language", "icon": "vector", "script": "crouch drill flurry backflip", "fx": ["speedlines color=gold", "tornado > volley n=9 > $boom"]},
+    "pick-an-allocator": {"name": "Pick an Allocator", "feature": "Every allocation names its allocator", "icon": "shapes", "script": "whistle pull", "fx": ["orbit shape=box n=4", "cage > implode"]},
+    "cross-punch": {"name": "Cross Punch", "feature": "Builds for other systems out of the box", "icon": "target", "script": "blink hook blinkback", "fx": ["clones n=3", "fork n=5 color=gold > shatter"]}
+  },
+  "lines": {
+    "enter": ["No hidden control flow. You'll see this coming.", "I settled this at comptime."],
+    "hit": ["Explicitly allocated. To your face."],
+    "lose": ["error.NotMyDay"]
+  },
+  "rivals": {
+    "c": {
+      "meet": [
+        "I compile your code better than you do.",
+        "And who taught you to read it?",
+        "Your macros are a cry for help.",
+        "They're a tradition. Like losing to me."
+      ],
+      "me": {
+        "hit": ["Look, no preprocessor."],
+        "hurt": ["Who put that in my control flow?"],
+        "win": ["Consider this a drop-in replacement."],
+        "lose": ["I'll fix that before the stable release."]
+      },
+      "them": {
+        "hit": ["#define you down."],
+        "hurt": ["Hey! That's my own header!"],
+        "win": ["I've been replaced before. It never sticks."],
+        "lose": ["Replaced by my own build tool."]
+      }
+    }
+  }
+}

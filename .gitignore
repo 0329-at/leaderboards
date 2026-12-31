@@ -4,3 +4,13 @@ __pycache__/
 
 
 /docs/data/campaigns/.append.lock
+/web/node_modules/
+# CI resolves package versions for every season and records them there.
+/fighters/*/build/
+/fighters/java/lib/
+/fighters/javascript/node_modules/
+/fighters/javascript/package-lock.json
+/fighters/rust/Cargo.lock
+/fighters/rust/target/
+/fighters/zig/.zig-cache/
+/fighters/zig/zig-out/

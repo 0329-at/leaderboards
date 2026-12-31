@@ -1,0 +1,30 @@
+{
+  "name": "Java",
+  "url": "https://openjdk.org/",
+  "skins": {
+    "hotspot": {
+      "name": "HotSpot",
+      "how": "Compiled to bytecode. The JVM compiles hot code as it runs",
+      "tools": [
+        "javac",
+        "java"
+      ],
+      "version": "java -version",
+      "says": "openjdk",
+      "fetch": "test -d lib || mvn -q -B dependency:copy-dependencies -DoutputDirectory=lib",
+      "packages": "ls lib",
+      "dev": {
+        "build": "javac -cp '.:lib/*' -d build/dev Main.java",
+        "run": "java -cp 'build/dev:lib/*' Main"
+      },
+      "release": {
+        "build": "javac -cp '.:lib/*' -d build/release Main.java",
+        "run": "java -cp 'build/release:lib/*' Main"
+      },
+      "ships": [
+        "build/release",
+        "lib"
+      ]
+    }
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "name": "arena",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "papaparse": "^5",
+    "tinyqueue": "^3"
+  }
+}

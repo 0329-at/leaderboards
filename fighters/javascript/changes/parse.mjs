@@ -1,0 +1,88 @@
+import { Dice } from './kit.mjs'
+
+const sheet = (dice, terms) => {
+  let text = ''
+  let open = 0
+  for (let i = 0; i < terms; i++) {
+    if (i) text += ` ${'+-*/'[(dice.roll() >>> 28) & 3]} `
+    if (dice.roll() >>> 30 === 0 && open < 8) {
+      text += '('
+      open++
+    }
+    const value = dice.roll()
+    text += value >>> 28 === 0 ? 'x' : (value >>> 8) & 65535
+    if (dice.roll() >>> 30 === 0 && open) {
+      text += ')'
+      open--
+    }
+  }
+  return text + ')'.repeat(open)
+}
+
+class Parser {
+  constructor(text, x) {
+    this.text = text
+    this.at = 0
+    this.x = x
+  }
+
+  /** Skips blanks and returns the next character, or undefined at the end. */
+  peek() {
+    while (this.text[this.at] === ' ') this.at++
+    return this.text[this.at]
+  }
+
+  factor() {
+    const c = this.peek()
+    if (c === 'x') {
+      this.at++
+      return this.x
+    }
+    if (c === '(') {
+      this.at++
+      const value = this.expression()
+      this.peek()
+      this.at++
+      return value
+    }
+    let value = 0
+    while (this.text[this.at] >= '0' && this.text[this.at] <= '9') value = value * 10 + Number(this.text[this.at++])
+    return value
+  }
+
+  term() {
+    let value = this.factor()
+    for (let c = this.peek(); c === '*' || c === '/'; c = this.peek()) {
+      this.at++
+      const by = this.factor()
+      if (c === '/' && by === 0) throw new RangeError('division by zero')
+      value = c === '*' ? Math.imul(value, by) : ((value >>> 0) / (by >>> 0)) | 0
+    }
+    return value
+  }
+
+  expression() {
+    let value = this.term()
+    for (let c = this.peek(); c === '+' || c === '-'; c = this.peek()) {
+      this.at++
+      value = (c === '+' ? value + this.term() : value - this.term()) | 0
+    }
+    return value
+  }
+}
+
+const evaluate = (text, x) => {
+  try {
+    return new Parser(text, x).expression()
+  } catch (error) {
+    if (error instanceof RangeError) return 57005
+    throw error
+  }
+}
+
+export const parse = (seed, terms, rounds) => {
+  const text = sheet(new Dice(seed), terms)
+  let total = 0
+  for (let r = 0; r < rounds; r++) total = (Math.imul(total, 33) + evaluate(text, (seed + r) | 0)) | 0
+  return total
+}

@@ -1,0 +1,28 @@
+{
+  "name": "Go",
+  "url": "https://go.dev/",
+  "skins": {
+    "gc": {
+      "name": "gc",
+      "how": "Compiled to machine code, with a garbage collector",
+      "tools": [
+        "go"
+      ],
+      "version": "go version",
+      "says": "go version",
+      "fetch": null,
+      "packages": null,
+      "dev": {
+        "build": "go build -o build/dev/arena .",
+        "run": "build/dev/arena"
+      },
+      "release": {
+        "build": "go build -trimpath -ldflags='-s -w' -o build/release/arena .",
+        "run": "build/release/arena"
+      },
+      "ships": [
+        "build/release/arena"
+      ]
+    }
+  }
+}

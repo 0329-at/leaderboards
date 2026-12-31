@@ -1,0 +1,50 @@
+{
+  "name": "C",
+  "url": "https://www.c-language.org/",
+  "skins": {
+    "gcc": {
+      "name": "GCC",
+      "how": "Compiled to machine code by GCC",
+      "tools": [
+        "gcc"
+      ],
+      "version": "gcc --version",
+      "says": "gcc",
+      "fetch": null,
+      "packages": "dpkg-query -W libcjson-dev libgmp-dev libssl-dev uthash-dev",
+      "dev": {
+        "build": "make -s dev CC=gcc",
+        "run": "build/dev/arena"
+      },
+      "release": {
+        "build": "make -s release CC=gcc",
+        "run": "build/release/arena"
+      },
+      "ships": [
+        "build/release/arena"
+      ]
+    },
+    "clang": {
+      "name": "Clang",
+      "how": "Compiled to machine code by Clang and LLVM",
+      "tools": [
+        "clang"
+      ],
+      "version": "clang --version",
+      "says": "clang",
+      "fetch": null,
+      "packages": "dpkg-query -W libcjson-dev libgmp-dev libssl-dev uthash-dev",
+      "dev": {
+        "build": "make -s dev CC=clang",
+        "run": "build/dev/arena"
+      },
+      "release": {
+        "build": "make -s release CC=clang",
+        "run": "build/release/arena"
+      },
+      "ships": [
+        "build/release/arena"
+      ]
+    }
+  }
+}

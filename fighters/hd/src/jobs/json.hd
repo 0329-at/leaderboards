@@ -1,0 +1,26 @@
+use std.encoding.json.{decode, encode}
+use std.encoding.{Deserialize, Serialize}
+use pkg.jobs.kit.{Dice, fold}
+
+@derive(Serialize, Deserialize)
+struct Person:
+    id: u32
+    name: string
+    score: u32
+    good: bool
+    tags: List[string]
+
+fn person(dice: &mut Dice, id: u32) -> Person:
+    name := dice.word()
+    score := dice.roll() >> 12
+    good := dice.roll() >> 31 == 1
+    tags := [for _ in 0..dice.roll() >> 30 => dice.word()]
+    Person { id, name, score, good, tags }
+
+pub fn run(seed: u32, n: u32) -> u32:
+    let mut dice = Dice { x: seed }
+    text := encode([for id in 0..n => person(&mut dice, id)]).expect("people as JSON")
+    let total: u32 = 0
+    for p in decode::[List[Person]](text).expect("the same people"):
+        total = fold(total, p.id + u32(p.name.len() + p.tags.len()) + (if p.good: p.score else: 0))
+    total

@@ -1,0 +1,46 @@
+{
+  "color": "#7f9cf5",
+  "tile": "#3a4fa3",
+  "paint": "tile",
+  "skins": {
+    "gcc": {"gear": "horns", "color": "#e8c9a0", "tile": "#a42e2b"},
+    "clang": {"gear": "wings", "color": "#6fb3ff", "tile": "#26508f"}
+  },
+  "victory": "flex",
+  "moves": {
+    "hash-define": {"name": "Hash Define", "feature": "The preprocessor", "icon": "expand", "script": "ponder smite", "fx": ["runes text=#", "rain shape=hash n=14 > stamp text=#undef"]},
+    "object-lesson": {"name": "Object Lesson", "feature": "Build only what changed", "icon": "box", "script": "crouch hurl", "fx": ["countdown", "throw shape=gear size=1.6 > blast + fountain shape=gear"]},
+    "straight-to-main": {"name": "Straight to Main", "feature": "Almost nothing runs before main", "icon": "rocket", "script": "dash dropkick backflip", "fx": ["speedlines color=white", "laser color=white size=.7 > shockwave"]},
+    "vector-burst": {"name": "Vector Burst", "feature": "A vectorizing optimizer", "icon": "vector", "script": "charge push", "fx": ["grid", "fork color=sky > laser size=1.8 > $boom"]},
+    "raw-pointer": {"name": "Raw Pointer", "feature": "Memory by hand", "icon": "bolt", "script": "levitate smite", "fx": ["static", "dark + zap x3/140 > stamp text=segfault"]},
+    "link-slam": {"name": "Link Slam", "feature": "Link-time optimization", "icon": "link", "script": "charge leap slamdown hopback", "fx": ["chain at=me", "crack > spikes > quake"]}
+  },
+  "lines": {
+    "enter": ["I've been building kernels since the dialup days.", "I'm not old. I'm stable."],
+    "hit": ["Undefined behavior? Working as intended."],
+    "win": ["Built with -O-no-you-didn't."],
+    "lose": ["I've lived through worse standards."]
+  },
+  "rivals": {
+    "python": {
+      "meet": [
+        "Look who's here. I carry you every day.",
+        "And I tell everyone it's me. Thanks, old man.",
+        "You brought a lot of baggage.",
+        "It's called an ecosystem, grandpa."
+      ],
+      "me": {
+        "hit": ["Mind the extension."],
+        "hurt": ["I raised you better than that."],
+        "win": ["Who do you think does your heavy lifting?"],
+        "lose": ["Out-scripted. By my own kid."]
+      },
+      "them": {
+        "hit": ["Took me one line."],
+        "hurt": ["Import help!"],
+        "win": ["You wrote the loop. I took the credit."],
+        "lose": ["I should have imported you."]
+      }
+    }
+  }
+}

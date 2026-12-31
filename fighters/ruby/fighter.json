@@ -1,0 +1,52 @@
+{
+  "name": "Ruby",
+  "url": "https://www.ruby-lang.org/",
+  "skins": {
+    "cruby": {
+      "name": "CRuby",
+      "how": "Interpreted",
+      "tools": [
+        "ruby"
+      ],
+      "version": "ruby --version",
+      "says": "ruby",
+      "fetch": null,
+      "packages": null,
+      "dev": {
+        "build": null,
+        "run": "ruby main.rb"
+      },
+      "release": {
+        "build": null,
+        "run": "ruby main.rb"
+      },
+      "ships": [
+        "main.rb",
+        "jobs"
+      ]
+    },
+    "yjit": {
+      "name": "YJIT",
+      "how": "CRuby with its JIT compiler switched on",
+      "tools": [
+        "ruby"
+      ],
+      "version": "ruby --yjit --version",
+      "says": "+YJIT",
+      "fetch": null,
+      "packages": null,
+      "dev": {
+        "build": null,
+        "run": "ruby --yjit main.rb"
+      },
+      "release": {
+        "build": null,
+        "run": "ruby --yjit main.rb"
+      },
+      "ships": [
+        "main.rb",
+        "jobs"
+      ]
+    }
+  }
+}

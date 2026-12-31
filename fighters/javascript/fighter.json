@@ -1,0 +1,56 @@
+{
+  "name": "JavaScript",
+  "url": "https://nodejs.org/",
+  "skins": {
+    "node": {
+      "name": "Node.js",
+      "how": "V8 compiles hot code as it runs",
+      "tools": [
+        "node"
+      ],
+      "version": "node --version",
+      "says": "v",
+      "fetch": "test -d node_modules || npm install --ignore-scripts --no-audit --no-fund --no-package-lock",
+      "packages": "grep -H '\"version\"' node_modules/*/package.json | sed 's|node_modules/||; s|/package.json:||; s|\"version\":||; s|[\",]||g'",
+      "dev": {
+        "build": null,
+        "run": "node main.mjs"
+      },
+      "release": {
+        "build": null,
+        "run": "node main.mjs"
+      },
+      "ships": [
+        "main.mjs",
+        "jobs",
+        "package.json",
+        "node_modules"
+      ]
+    },
+    "bun": {
+      "name": "Bun",
+      "how": "JavaScriptCore compiles hot code as it runs",
+      "tools": [
+        "bun"
+      ],
+      "version": "bun --version",
+      "says": ".",
+      "fetch": "test -d node_modules || bun install --ignore-scripts --no-save",
+      "packages": "grep -H '\"version\"' node_modules/*/package.json | sed 's|node_modules/||; s|/package.json:||; s|\"version\":||; s|[\",]||g'",
+      "dev": {
+        "build": null,
+        "run": "bun main.mjs"
+      },
+      "release": {
+        "build": null,
+        "run": "bun main.mjs"
+      },
+      "ships": [
+        "main.mjs",
+        "jobs",
+        "package.json",
+        "node_modules"
+      ]
+    }
+  }
+}
