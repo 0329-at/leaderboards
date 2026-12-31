@@ -22,6 +22,7 @@ SYNTAX = {
     ".lade": (rf"\A#![^\n]*|{SLASHES}", rf"{QUOTED}|{TEXTS}|`(?:\\.|[^`\\])*`|{PATTERN}"),
     ".py": (HASH, rf'"""(?:\\.|[^\\])*?"""|{QUOTED}|{TEXTS}'),
     ".rb": (UNTYPED, rf"{QUOTED}|{TEXTS}|{PATTERN}"),
+    ".cr": (HASH, rf"{QUOTED}|{LETTER}|{PATTERN}"),
     ".hd": (HASH, rf'"""(?:\\.|[^\\])*?"""|{QUOTED}|{LETTER}'),
     **{end: (HASH, QUOTED) for end in (".toml", ".rbs", ".ini", ".clang-tidy")},
     "Steepfile": (HASH, rf"{QUOTED}|{TEXTS}"),
