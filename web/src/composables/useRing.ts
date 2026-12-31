@@ -1,0 +1,81 @@
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import type { Ref } from 'vue'
+import { loadKit } from '../lib/ring'
+import { calm } from '../lib/storage'
+import type { Corner } from '../lib/types'
+import type { Pose } from '../motion/clip'
+import { tempo } from '../motion/puppet'
+import type { Hit, Ring, Spot } from '../ring/types'
+import type { Arena } from './useArena'
+import type { useSpeech } from './useSpeech'
+
+const CORNERS: Corner[] = [0, 1]
+
+/** Puts the 3D stage behind the page and keeps it in step. `deep` is true once it has taken over. */
+export function useRing(arena: Arena, { lines, balloons }: ReturnType<typeof useSpeech>, stage: () => number, cam: Ref<HTMLElement | undefined>, canvas: Ref<HTMLCanvasElement | undefined>) {
+  const { picks, colors, corner, bout, play } = arena
+  const deep = ref(false)
+  let ring: Ring | null = null
+  let gone = false
+  const watcher = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => fit())
+
+  function fit() {
+    const room = cam.value
+    if (!ring || !room) return
+    const spots = CORNERS.map((n): Spot => {
+      const f = room.querySelector<HTMLElement>(`.fighter.p${n + 1}`)!
+      return { x: f.offsetLeft + f.offsetWidth / 2, floor: f.offsetTop + f.offsetHeight, width: f.offsetWidth }
+    })
+    const hud = room.querySelector<HTMLElement>('.hud')
+    ring.size(room.offsetWidth, room.offsetHeight, spots as [Spot, Spot], hud ? hud.offsetTop + hud.offsetHeight : 0)
+  }
+  const mood = computed(() => (play.status.value === 'done' ? 1 : play.status.value !== 'off' ? 0.75 : bout.status.value === 'running' ? 0.75 : bout.status.value === 'done' ? 1 : 0))
+  const point = (e: PointerEvent) => {
+    const box = cam.value?.getBoundingClientRect()
+    if (box) ring?.look((e.clientX - box.left) / box.width - 0.5)
+  }
+
+  onMounted(async () => {
+    const create = (await loadKit())?.createRing
+    if (!create || gone || !canvas.value) return
+    try {
+      ring = create(canvas.value, { speed: () => tempo.speed, still: calm() })
+    } catch {
+      return // No 3D here after all. The drawn stage is still up.
+    }
+    ring.scene(stage())
+    CORNERS.forEach((n) => {
+      ring!.dress(n, picks[n], colors.value[n])
+      ring!.say(n, lines[n], balloons[n])
+    })
+    ring.pick(corner.value)
+    ring.mood(mood.value)
+    fit()
+    watcher?.observe(cam.value!)
+    window.addEventListener('pointermove', point, { passive: true })
+    deep.value = true
+  })
+  onBeforeUnmount(() => {
+    gone = true
+    watcher?.disconnect()
+    window.removeEventListener('pointermove', point)
+    ring?.stop()
+    ring = null
+  })
+  for (const n of CORNERS) watch(() => [picks[n].id, colors.value[n]] as const, () => ring?.dress(n, picks[n], colors.value[n]))
+  for (const n of CORNERS) watch(() => lines[n], (line) => ring?.say(n, line, balloons[n]))
+  watch(stage, (n) => ring?.scene(n))
+  watch(corner, (n) => ring?.pick(n))
+  watch(mood, (m) => ring?.mood(m))
+  watch(() => bout.outcome.value, (o) => ring?.result(o?.winner ?? null), { flush: 'post' })
+
+  return {
+    deep,
+    pose: (n: Corner) => (p: Pose, distance: number) => ring?.pose(n, p, distance),
+    hit: (h: Hit) => ring?.hit(h),
+    result: (winner: Corner | null) => ring?.result(winner),
+    focus: (n: Corner | null) => ring?.focus(n),
+    /** Where effects are drawn, once the 3D stage is up. */
+    show: () => ring?.show ?? null,
+  }
+}

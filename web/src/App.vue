@@ -1,0 +1,42 @@
+<script setup lang="ts">
+import { computed, provide, watch } from 'vue'
+import AppBar from './components/AppBar.vue'
+import ArtDefs from './components/ArtDefs.vue'
+import SoundToggle from './components/SoundToggle.vue'
+import ToastNote from './components/ToastNote.vue'
+import { ArenaKey, createArena } from './composables/useArena'
+import { createRoute } from './composables/useRoute'
+import { useSound } from './composables/useSound'
+import { useTheme } from './composables/useTheme'
+import { find } from './lib/arena'
+import type { RawData } from './lib/types'
+import ArenaPage from './pages/ArenaPage.vue'
+import FighterPage from './pages/FighterPage.vue'
+import RankingsPage from './pages/RankingsPage.vue'
+import RulesPage from './pages/RulesPage.vue'
+
+const props = defineProps<{ raw: RawData }>()
+const arena = createArena(props.raw)
+provide(ArenaKey, arena)
+const { stage, pick } = useTheme()
+const { route } = createRoute(arena.data)
+const sound = useSound(arena, stage)
+const fighter = computed(() => (route.value.page === 'fighter' ? find(arena.data, route.value.id) : null))
+watch(fighter, (f) => { if (f) sound.meet(f) })
+</script>
+
+<template>
+  <ArtDefs />
+  <div class="app" :style="{ '--p1': arena.colors.value[0], '--p2': arena.colors.value[1] }" @pointerover="sound.hover" @click="sound.click">
+    <AppBar :route="route">
+      <SoundToggle v-if="sound.able" :on="sound.on.value" @toggle="sound.toggle" />
+    </AppBar>
+    <main>
+      <RankingsPage v-if="route.page === 'rankings'" :belt="route.belt" />
+      <RulesPage v-else-if="route.page === 'rules'" />
+      <FighterPage v-else-if="fighter" :key="fighter.lang" :fighter="fighter" :stage="stage" @move="(lands, cues) => sound.demo(fighter!, lands, cues)" />
+      <ArenaPage v-else :stage="stage" @stage="pick" />
+    </main>
+    <ToastNote />
+  </div>
+</template>

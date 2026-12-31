@@ -1,0 +1,326 @@
+<script setup lang="ts">
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import BeltCard from '../components/BeltCard.vue'
+import LadderRow from '../components/LadderRow.vue'
+import LogoMark from '../components/LogoMark.vue'
+import BeltPlate from '../components/BeltPlate.vue'
+import PuppetSprite from '../components/PuppetSprite.vue'
+import SkinTag from '../components/SkinTag.vue'
+import TradeMap from '../components/TradeMap.vue'
+import { useArena } from '../composables/useArena'
+import { field, find, shown, verdict } from '../lib/arena'
+import { victory } from '../lib/showtime'
+import type { Fighter, Rank } from '../lib/types'
+import { decimal, t } from '../lib/words'
+import { VICTORIES } from '../motion/moves'
+
+const props = defineProps<{ belt: string }>()
+const { data } = useArena()
+const at = computed(() => { const i = data.axes.findIndex((a) => a.id === props.belt); return i < 0 ? null : i })
+const axis = computed(() => (at.value === null ? null : data.axes[at.value]!))
+const waiting = computed(() => data.fighters.filter((f) => !f.loads))
+
+interface Row { fighter: Fighter; rank: Rank; place: string }
+/** Without a champion, everybody too close to the front shares it. A lucky millisecond never decides. */
+const real = computed((): { list: Row[]; best: Fighter | null } => {
+  if (at.value === null) return { list: data.ladder.map((rank, n) => ({ rank, fighter: find(data, rank.skin)!, place: String(n + 1) })), best: null }
+  const { holder, rows: order } = field(data, at.value, data.ladder.map((r) => find(data, r.skin)!))
+  const list = order.map((fighter, n) => ({ fighter, rank: data.ladder.find((r) => r.id === fighter.lang)!, place: !holder && verdict(data, order[0]!, fighter, at.value!) === '=' && order.length > 1 ? '=' : String(n + 1) }))
+  return { list, best: order[0] ?? null }
+})
+const cheapest = computed(() => find(data, data.bonus.holder ?? ''))
+const MAPS = ['expressiveness', 'dev-loop', 'memory', 'disk'] as const
+const maps = computed(() => MAPS.filter((id) => data.best[data.axes.findIndex((a) => a.id === id)] !== null))
+
+/** Second, first, third: the way a podium stands. */
+const podium = computed(() => [1, 0, 2].filter((n) => data.ladder[n]).map((n) => ({ n, rank: data.ladder[n]!, fighter: find(data, data.ladder[n]!.skin)! })))
+const stars = ref<InstanceType<typeof PuppetSprite>[]>([])
+let timer = 0
+onMounted(() => {
+  timer = window.setTimeout(() => stars.value.forEach((star, i) => {
+    const pose = VICTORIES[victory(data, podium.value[i]!.fighter)]!
+    star.act(pose.start, pose.loop)
+  }), 700)
+})
+onBeforeUnmount(() => window.clearTimeout(timer))
+</script>
+
+<template>
+  <div class="page rankings">
+    <header class="title">
+      <h1 tabindex="-1">{{ t('rank.title') }}</h1>
+      <p>{{ t('rank.pitch') }}</p>
+    </header>
+
+    <ol v-if="podium.length" class="podium">
+      <li v-for="{ n, rank, fighter } in podium" :key="fighter.id" :class="`step${n + 1}`" :style="{ '--c': fighter.color }">
+        <a :href="`#/fighter/${fighter.id}`">
+          <PuppetSprite ref="stars" :fighter="fighter" />
+          <span class="block"><i>{{ n + 1 }}</i><b>{{ fighter.name }}</b><SkinTag :fighter="fighter" /><em>{{ decimal(rank.score, 1) }}</em><small>{{ rank.wins }}-{{ rank.losses }}-{{ rank.draws }}</small></span>
+        </a>
+      </li>
+    </ol>
+
+    <h2 class="shelf-title">{{ t('rank.belts') }}</h2>
+    <div class="belts"><BeltCard v-for="(_, i) in data.axes" :key="i" :axis="i" :on="at === i" /></div>
+
+    <a v-if="cheapest" class="belt-card extra-belt" :href="`#/fighter/${cheapest.id}`" :style="{ '--c': cheapest.color }"><span class="lit" aria-hidden="true"><LogoMark :fighter="cheapest" :data-face="null" /></span><BeltPlate :holder="cheapest" /><span><small>{{ t('bonus.belt') }}</small><b>{{ cheapest.name }}</b> <SkinTag :fighter="cheapest" /> <em>{{ shown(data.bonus.values[cheapest.id]!, 'MiB') }}</em><i>{{ t('bonus.about') }}</i></span></a>
+
+    <h2 class="shelf-title">{{ axis ? t(`axis.${axis.id}`) : t('rank.ladder') }}<a v-if="axis" class="chip" href="#/rankings">{{ t('rank.back') }}</a></h2>
+    <p class="about" :key="belt">{{ axis ? t(`axis.${axis.id}.about`) : t('rank.about') }}</p>
+    <TransitionGroup tag="ol" name="rungs" class="rungs">
+      <LadderRow v-for="r in real.list" :key="r.fighter.lang" v-bind="r" :axis="at" :best="real.best" />
+    </TransitionGroup>
+    <p v-if="!real.list.length" class="about">{{ t('rank.empty') }}</p>
+
+    <template v-if="waiting.length">
+      <h2 class="shelf-title">{{ t('rank.waiting') }}</h2>
+      <ul class="bench">
+        <li v-for="f in waiting" :key="f.id"><a :href="`#/fighter/${f.id}`"><LogoMark :fighter="f" />{{ f.name }}<small>{{ t('roster.unranked') }}</small></a></li>
+        <li><a class="open" :href="data.join">{{ t('rank.open') }}</a></li>
+      </ul>
+    </template>
+
+    <template v-if="data.real.length > 1">
+      <h2 class="shelf-title">{{ t('rank.maps') }}</h2>
+      <p class="about">{{ t('rank.maps.about') }}</p>
+      <div class="maps"><TradeMap v-for="id in maps" :key="id" :axis="id" /></div>
+    </template>
+  </div>
+</template>
+
+<style>
+.podium {
+  list-style: none;
+  margin: 0 auto;
+  padding: 1.5rem 0 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 15rem));
+  justify-content: center;
+  align-items: end;
+  gap: .5rem;
+}
+
+.podium li {
+  position: relative;
+}
+
+.podium li::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -5rem -20% 0;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--c) 48%, transparent), transparent);
+}
+
+.podium a {
+  display: grid;
+  justify-items: center;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.podium .puppet {
+  width: 8.5rem;
+  z-index: 1;
+  margin-bottom: .75rem;
+}
+
+.podium .step1 .puppet {
+  width: 11.5rem;
+}
+
+/* The top of the block, seen from slightly above. */
+.block::before {
+  content: "";
+  position: absolute;
+  inset: -1.5rem 0 auto;
+  height: 1.5rem;
+  clip-path: polygon(7% 0, 93% 0, 100% 100%, 0 100%);
+  background: radial-gradient(60% 130% at 50% 60%, rgb(0 0 0/.42), transparent), linear-gradient(180deg, color-mix(in srgb, var(--c) 52%, #0f0c18), color-mix(in srgb, var(--c) 82%, #fff));
+}
+
+.block {
+  position: relative;
+  width: 100%;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  padding: .7rem .5rem;
+  min-height: 7.4rem;
+  border: 1px solid color-mix(in srgb, var(--c) 60%, var(--border));
+  border-bottom: 0;
+  border-top: .16rem solid color-mix(in srgb, var(--c) 62%, #fff);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--c) 48%, #14101f), var(--card));
+}
+
+.step1 .block {
+  min-height: 10.4rem;
+}
+
+.step3 .block {
+  min-height: 6.4rem;
+}
+
+.block i {
+  font: italic 900 2.2rem/1 var(--shout);
+  color: #fff;
+}
+
+.step1 .block i {
+  font-size: 3.4rem;
+  color: #ffd977;
+  text-shadow: 0 0 1.4rem rgb(255 190 60/.7);
+}
+
+.block b {
+  font: 800 1.25rem/1.2 var(--shout);
+  text-transform: uppercase;
+}
+
+.block em {
+  font: 700 1.05rem/1.2 var(--shout);
+}
+
+.block small {
+  color: var(--ink);
+  opacity: .8;
+  font-variant-numeric: tabular-nums;
+}
+
+.bench {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: .6rem;
+}
+
+.bench a {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  min-height: 3.2rem;
+  padding: .4rem 1rem .4rem .5rem;
+  border: 1px solid var(--border);
+  border-radius: .6rem;
+  background: var(--card);
+  color: var(--ink);
+  font: 700 1.05rem/1 var(--shout);
+  text-decoration: none;
+}
+
+.bench .open {
+  padding-inline: 1rem;
+  border-style: dashed;
+  background: none;
+  color: var(--muted);
+}
+
+.bench a:hover {
+  border-color: var(--teal);
+  box-shadow: 0 0 1.1rem color-mix(in srgb, var(--glow) 50%, transparent);
+}
+
+.bench small {
+  color: var(--muted);
+  font: 500 .78rem/1 var(--body);
+}
+
+@media (max-width:42rem) {
+  .podium .puppet {
+    width: 6rem;
+  }
+
+  .podium .step1 .puppet {
+    width: 7.6rem;
+  }
+
+  .block b {
+    font-size: .95rem;
+  }
+}
+
+@media (prefers-reduced-motion:no-preference) {
+  .podium li {
+    animation: rise .7s cubic-bezier(.2, 1.3, .4, 1) both;
+  }
+
+  .podium .step2 {
+    animation-delay: .12s;
+  }
+
+  .podium .step1 {
+    animation-delay: .26s;
+  }
+
+  @keyframes rise {
+    from { transform: translateY(9rem); }
+  }
+
+  .about {
+    animation: unroll .35s ease-out;
+  }
+
+  @keyframes unroll {
+    from { clip-path: inset(0 100% 0 0); }
+    to { clip-path: inset(0 -1% 0 0); }
+  }
+}
+.belt-card.extra-belt {
+  flex-direction: row;
+  gap: 1.2rem;
+  margin-top: .9rem;
+  padding: .7rem 1.4rem;
+  text-align: left;
+}
+
+.extra-belt .belt {
+  flex: none;
+  width: 11rem;
+  margin: 0;
+}
+
+/* The words lie across the light here, so the light is turned down. */
+.belt-card.extra-belt .lit {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--c) 34%, #120e1c), color-mix(in srgb, var(--c) 12%, #120e1c) 45%, color-mix(in srgb, var(--c) 26%, #120e1c));
+}
+
+.extra-belt .lit .logo {
+  left: 88%;
+  top: 50%;
+  width: 16rem;
+}
+
+.extra-belt small {
+  display: block;
+  color: color-mix(in srgb, var(--c) 22%, #fff);
+  font: 800 .86rem/1.3 var(--shout);
+  text-transform: uppercase;
+  letter-spacing: .05em;
+}
+
+.extra-belt em {
+  margin-left: .4rem;
+}
+
+.extra-belt i {
+  display: block;
+  margin-top: .2rem;
+  font-style: normal;
+  font-size: .88rem;
+  color: #cfc9dc;
+}
+
+@media (max-width:40rem) {
+  .belt-card.extra-belt {
+    gap: .8rem;
+    padding: .7rem .9rem;
+  }
+
+  .extra-belt .belt {
+    width: 7rem;
+  }
+}
+</style>

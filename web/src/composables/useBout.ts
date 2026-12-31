@@ -1,0 +1,139 @@
+import { computed, reactive, ref, shallowRef } from 'vue'
+import { billing, stage } from '../lib/bout'
+import type { Bout, Round } from '../lib/bout'
+import { BARE, clash, hit, perform, POSES } from '../motion/moves'
+import type { Scene } from '../motion/moves'
+import { direct } from '../motion/show'
+import type { Cue } from '../motion/show'
+import { defeat, victory } from '../lib/showtime'
+import { calm } from '../lib/storage'
+import type { ArenaData, Corner, Fighter } from '../lib/types'
+import { wait } from '../motion/clip'
+import { t } from '../lib/words'
+
+export const READY_MS = 1300
+export const GO_MS = 700
+export const CUT_MS = 1700
+/** Time to read the comeback after the moving stops. */
+const TALK_MS = 700
+const SPLASH_MS = 1700
+
+/** Plays a bout that is already decided, one round at a time. */
+export function useBout(data: ArenaData, picks: [Fighter, Fighter]) {
+  const bout = shallowRef<Bout | null>(null)
+  /** Rounds shown so far. */
+  const played = ref(0)
+  /** Rounds whose blow has landed. */
+  const landed = ref(0)
+  const status = ref<'idle' | 'running' | 'done'>('idle')
+  /** The huge word across the ring. */
+  const splash = ref('')
+  /** The round being announced by the special move banner, before anybody swings. */
+  const cut = shallowRef<Round | null>(null)
+  /** What everybody does this round. Drawn fresh each time; the result was settled before it. */
+  const scene = shallowRef<Scene | null>(null)
+  /** The effects that go with it. */
+  const cues = shallowRef<Cue[]>([])
+  const styles = reactive({ win: 'flex', ko: 'flat' })
+  let timer = 0
+  let wipe = 0
+  let hurt = 0
+
+  const seen = computed(() => bout.value?.rounds.slice(0, played.value) ?? [])
+  const round = computed(() => (status.value === 'running' ? (seen.value.at(-1) ?? null) : null))
+  /** The axis being judged. Sparring judges nothing. */
+  const axis = computed(() => (bout.value?.sparring ? null : (round.value?.axis ?? null)))
+  const rounds = computed(() => bout.value?.rounds ?? [])
+  const sparring = computed(() => bout.value?.sparring ?? false)
+  const outcome = computed(() => (status.value === 'done' ? (bout.value?.outcome ?? null) : null))
+  /** Until the blow lands, the screen only says what the round is about. */
+  const pending = computed(() => (axis.value !== null && landed.value < played.value ? { head: round.value!.head, line: t(`axis.${data.axes[axis.value]!.id}`) } : null))
+  const call = computed(() => outcome.value ?? pending.value ?? round.value ?? { head: 'VS', line: billing(picks).line })
+  const log = computed(() => {
+    if (!bout.value) return [billing(picks).log]
+    return [bout.value.intro, ...seen.value.slice(0, landed.value).map((r) => r.log), ...(outcome.value ? [outcome.value.log] : [])]
+  })
+  /** Winner of each axis so far. */
+  const wins = computed(() => new Map(seen.value.slice(0, landed.value).filter((r) => r.scored).map((r) => [r.axis, r.attacker as Corner])))
+  /** Life left. It drops when a blow lands, not when the round starts. A knockout takes the rest. */
+  const life = computed(() => [0, 1].map((n) => {
+    const lost = (bout.value?.rounds ?? []).slice(0, landed.value).reduce((sum, r) => sum + (r.attacker !== null && r.attacker !== n ? r.damage : 0), 0)
+    const out = outcome.value?.knockout && outcome.value.winner !== n
+    return out ? 0 : Math.max(0, 100 - lost)
+  }) as [number, number])
+
+  function pose(corner: Corner): 'win' | 'ko' | null {
+    const winner = outcome.value?.winner ?? null
+    if (winner === null) return null
+    return winner === corner ? 'win' : 'ko'
+  }
+
+  function reset() {
+    window.clearTimeout(timer)
+    window.clearTimeout(wipe)
+    window.clearTimeout(hurt)
+    landed.value = 0
+    bout.value = null
+    cut.value = null
+    scene.value = null
+    cues.value = []
+    splash.value = ''
+    played.value = 0
+    status.value = 'idle'
+  }
+
+  function finish() {
+    window.clearTimeout(timer)
+    window.clearTimeout(hurt)
+    const winner = bout.value?.outcome.winner ?? null
+    if (winner !== null) {
+      styles.win = victory(data, picks[winner])
+      styles.ko = defeat(data, picks[winner ? 0 : 1])
+    }
+    cut.value = null
+    played.value = landed.value = bout.value?.rounds.length ?? 0
+    status.value = 'done'
+    if (calm()) return
+    splash.value = winner === null ? (bout.value?.outcome.head ?? '') : bout.value?.outcome.knockout ? t('splash.ko') : t('splash.winner')
+    wipe = window.setTimeout(() => { splash.value = '' }, SPLASH_MS)
+  }
+
+  function step() {
+    const next = bout.value?.rounds[played.value]
+    splash.value = ''
+    if (!next) return finish()
+    if (next.big && cut.value !== next) {
+      cut.value = next
+      const pose = perform(POSES[Math.floor(Math.random() * POSES.length)]!)
+      cues.value = []
+      scene.value = { clips: next.attacker ? [wait(0), pose] : [pose, wait(0)], lands: [], ms: CUT_MS }
+      timer = window.setTimeout(step, CUT_MS)
+      return
+    }
+    cut.value = null
+    // A small win only gets the name of the move. The close-up and the fireworks are for big ones, and for showing off in sparring.
+    const move = next.scored && !next.big ? null : (next.special?.move ?? (next.big ? BARE : null))
+    const now = next.attacker === null ? clash() : hit(next.attacker, move?.script ?? null, next.power)
+    cues.value = move ? direct(move.fx, data.effects.combos, now.lands.map((l) => l.ms), now.ms) : []
+    scene.value = now
+    played.value += 1
+    hurt = window.setTimeout(() => { landed.value = played.value }, now.lands.at(-1)?.ms ?? 300)
+    timer = window.setTimeout(step, now.ms + TALK_MS)
+  }
+
+  /** Starts a bout, or jumps to the end of the one that is running. */
+  function fight() {
+    if (status.value === 'running') return finish()
+    reset()
+    bout.value = stage(data, picks)
+    if (calm()) return finish()
+    status.value = 'running'
+    splash.value = t('splash.ready')
+    timer = window.setTimeout(() => {
+      splash.value = bout.value?.sparring ? t('splash.spar') : t('splash.fight')
+      timer = window.setTimeout(step, GO_MS)
+    }, READY_MS)
+  }
+
+  return { status, rounds, sparring, played, round, axis, outcome, call, log, wins, landed, life, splash, cut, scene, cues, styles, pose, reset, fight }
+}

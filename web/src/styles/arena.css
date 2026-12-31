@@ -1,0 +1,367 @@
+/* Registered as colours, so changing the stage turns the lights slowly instead of flipping a switch. */
+@property --bg {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #0f0e16;
+}
+
+@property --card {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #1b1926;
+}
+
+@property --ink {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #e4e1ee;
+}
+
+@property --muted {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #aca6c0;
+}
+
+@property --border {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #393450;
+}
+
+@property --teal {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #b794ff;
+}
+
+@property --hot {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #ff86ad;
+}
+
+@property --btn {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #8443ee;
+}
+
+@property --glow {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #8443ee;
+}
+
+@property --btn-ink {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #fbf8ff;
+}
+
+@media (prefers-reduced-motion:no-preference) {
+  :root {
+    transition: --bg .5s, --card .5s, --ink .5s, --muted .5s, --border .5s, --teal .5s, --hot .5s, --btn .5s, --glow .5s, --btn-ink .5s;
+  }
+}
+
+:root[data-stage] {
+  --trend: #ef6f4e;
+  --other: #2f9fd8;
+  --amber: #ef6f4e;
+  --plot: var(--bg);
+  --plot-axis: var(--muted);
+}
+
+:root[data-stage="0"] {
+  --bg: #0f0e16;
+  --card: #1b1926;
+  --ink: #e4e1ee;
+  --muted: #aca6c0;
+  --border: #393450;
+  --teal: #b794ff;
+  --hot: #ff86ad;
+  --btn: #8443ee;
+  --glow: #8443ee;
+  --btn-ink: #fbf8ff;
+}
+
+:root[data-stage="1"] {
+  --bg: #170e18;
+  --card: #261728;
+  --ink: #efe0e9;
+  --muted: #bfa6b8;
+  --border: #4b2f4a;
+  --teal: #ff8fb4;
+  --hot: #ffa06b;
+  --btn: #c42a66;
+  --glow: #c42a66;
+  --btn-ink: #fff7fa;
+}
+
+:root[data-stage="2"] {
+  --bg: #121a25;
+  --card: #1b2838;
+  --ink: #dbe5ee;
+  --muted: #9fb3c6;
+  --border: #33495f;
+  --teal: #66c0f4;
+  --hot: #b4dc55;
+  --btn: #4c7a17;
+  --glow: #2473ad;
+  --btn-ink: #f4fbe6;
+}
+
+:root[data-stage="3"] {
+  --bg: #0d191e;
+  --card: #15282f;
+  --ink: #dcebec;
+  --muted: #9fb9bd;
+  --border: #2c4a52;
+  --teal: #56d8c4;
+  --hot: #ff97a8;
+  --btn: #0f766c;
+  --glow: #0f766c;
+  --btn-ink: #effffb;
+}
+
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.game {
+  display: grid;
+  grid-template-columns: 15.5rem minmax(0, 1fr);
+  background: linear-gradient(var(--card), var(--card)) 0 0/15.5rem 100% no-repeat;
+}
+
+
+.floor {
+  min-width: 0;
+  padding: .9rem 1.3rem 0;
+}
+
+.marquee {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: .6rem 1.8rem;
+  align-items: center;
+  margin-bottom: .8rem;
+}
+
+.marquee h1 {
+  font-size: clamp(1.9rem, 3.4vw, 2.9rem);
+  line-height: 1;
+  font-style: italic;
+  font-weight: 900;
+  letter-spacing: -.01em;
+  margin: 0;
+  color: var(--teal);
+}
+
+.marquee p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 1.02rem;
+  line-height: 1.4;
+  max-width: 38rem;
+  text-wrap: balance;
+}
+
+.show {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 19rem;
+  border: 3px solid var(--border);
+  background: var(--card);
+  scroll-margin-top: .6rem;
+}
+
+.shelf-title {
+  font: 800 1.15rem/1.2 var(--shout);
+  margin: 1.2rem 0 .6rem;
+}
+
+.fine {
+  margin: .9rem 0 1.4rem;
+  color: var(--muted);
+  font-size: .84rem;
+  line-height: 1.45;
+  max-width: 60rem;
+}
+
+@media (max-width:76rem) {
+  .marquee {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .show {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width:54rem) {
+  .game {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .floor {
+    padding: .8rem .8rem 0;
+  }
+
+  .game {
+    grid-auto-flow: row;
+  }
+
+  .floor {
+    display: contents;
+  }
+
+  .game .floor > * {
+    margin-inline: .8rem;
+    min-width: 0;
+  }
+
+  .marquee {
+    grid-row: 1;
+    grid-template-columns: minmax(0, 1fr);
+    margin-top: .8rem;
+  }
+
+  .game {
+    background: none;
+  }
+
+  .show {
+    display: contents;
+  }
+
+  .game .show > * {
+    margin-inline: .8rem;
+    border: 3px solid var(--border);
+    background: var(--card);
+  }
+}
+
+.show {
+  border-radius: .9rem;
+}
+
+.show {
+  overflow: hidden;
+}
+
+
+body {
+  background: radial-gradient(60rem 34rem at 62% -8rem, color-mix(in srgb, var(--glow) 24%, transparent), transparent 72%) no-repeat, var(--bg);
+}
+
+.marquee h1 {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--teal) 45%, #fff) 8%, var(--teal) 58%, color-mix(in srgb, var(--glow) 80%, var(--teal)));
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 .9rem color-mix(in srgb, var(--glow) 55%, transparent));
+  padding-right: .12em;
+}
+
+.show {
+  border: 1px solid color-mix(in srgb, var(--teal) 38%, var(--border));
+  box-shadow: 0 0 0 1px rgb(0 0 0/.5), 0 0 2.6rem color-mix(in srgb, var(--glow) 26%, transparent);
+}
+
+.shelf-title {
+  display: flex;
+  align-items: center;
+  gap: .7rem;
+}
+
+.shelf-title::before {
+  content: "";
+  width: .32rem;
+  height: 1.05em;
+  background: var(--teal);
+  transform: skewX(-14deg);
+  box-shadow: 0 0 .7rem var(--teal);
+}
+
+.shelf-title::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, var(--border), transparent);
+}
+
+.burst {
+  position: fixed;
+  z-index: 30;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion:no-preference) {
+  .burst::before,
+  .burst::after {
+    content: "";
+    position: absolute;
+    left: -1.6rem;
+    top: -1.6rem;
+    width: 3.2rem;
+    height: 3.2rem;
+    border-radius: 50%;
+    border: 2px solid var(--teal);
+    animation: ring .45s ease-out forwards;
+  }
+
+  .burst::after {
+    border: 0;
+    background: conic-gradient(from 10deg, var(--teal) 0 4deg, transparent 4deg 45deg, var(--teal) 45deg 49deg, transparent 49deg 90deg, var(--teal) 90deg 94deg, transparent 94deg 135deg, var(--teal) 135deg 139deg, transparent 139deg 180deg, var(--teal) 180deg 184deg, transparent 184deg 225deg, var(--teal) 225deg 229deg, transparent 229deg 270deg, var(--teal) 270deg 274deg, transparent 274deg 315deg, var(--teal) 315deg 319deg, transparent 319deg);
+    mask: radial-gradient(circle, transparent 45%, #000 47%);
+  }
+}
+
+@supports (color:oklch(from red l c h)) {
+  .app {
+    --one: oklch(from var(--p1) clamp(.64, l, .9) c h);
+    --two: oklch(from var(--p2) clamp(.64, l, .9) c h);
+  }
+}
+
+@media (prefers-reduced-motion:no-preference) {
+  @keyframes ring {
+    from {
+      scale: .3;
+      opacity: 1;
+    }
+    to {
+      scale: 1.35;
+      opacity: 0;
+    }
+  }
+}
+
+/* Small print on a HUD: wide, upper case and quiet. */
+.tape span,
+.roster small,
+.chart p,
+.shelf small,
+.stages span,
+.call small {
+  text-transform: uppercase;
+  letter-spacing: .055em;
+  font-weight: 600;
+}
+
+/* Numbers line up and look like a scoreboard. */
+.tape b,
+.chart li b {
+  font-family: var(--shout);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+

@@ -1,0 +1,204 @@
+.go,
+:is(.controls, .pad, .end-card div) > button {
+  font: 800 .98rem/1 var(--shout);
+  text-transform: uppercase;
+  text-align: center;
+  text-decoration: none;
+  border: 0;
+  border-radius: 0;
+  background: var(--btn);
+  color: var(--btn-ink);
+  padding: .8rem 1rem;
+  min-height: 2.75rem;
+  cursor: pointer;
+  box-shadow: 0 .25rem 0 color-mix(in srgb, var(--btn) 58%, #000);
+}
+
+.go:hover,
+:is(.controls, .pad, .end-card div) > button:hover {
+  background: color-mix(in srgb, var(--btn) 82%, #fff);
+  color: var(--btn-ink);
+}
+
+:is(.controls, .pad, .end-card div) > button:active {
+  transform: translateY(.2rem);
+  box-shadow: none;
+}
+
+.controls .fight {
+  padding-inline: 2.2rem;
+  font-size: 1.15rem;
+  min-width: 9.6rem;
+}
+
+.controls .random:hover,
+.controls .sound:hover,
+.controls .share:hover {
+  background: var(--muted);
+  color: var(--bg);
+}
+
+.controls .random:not(:hover),
+.controls .sound:not(:hover),
+.controls .share:not(:hover) {
+  background: var(--border);
+  color: var(--ink);
+  box-shadow: 0 .25rem 0 var(--bg);
+}
+
+@media (max-width:54rem) {
+  .controls .fight {
+    flex: 1;
+  }
+
+  .controls .share,
+  .controls .sound {
+    flex: 1;
+    justify-content: center;
+    padding-inline: .7rem;
+  }
+}
+
+.go,
+:is(.controls, .pad, .end-card div) > button,
+.controls fieldset label,
+.stages button,
+.sift input,
+.sift select,
+.roster button {
+  border-radius: .5rem;
+}
+
+.lobby .go {
+  display: grid;
+  place-items: center;
+  font-size: .86rem;
+  white-space: nowrap;
+  padding-inline: .4rem;
+}
+
+:is(.controls, .pad, .end-card div) > button,
+.go {
+  position: relative;
+  isolation: isolate;
+  background: none!important;
+  box-shadow: none!important;
+  color: var(--btn-ink);
+  text-shadow: 0 1px 2px rgb(0 0 0/.35);
+  --plate: var(--btn);
+}
+
+.controls .random,
+.controls .sound,
+.controls .quit,
+.end-card .quit,
+.controls .share {
+  --plate: color-mix(in srgb, var(--border) 88%, #fff);
+  color: var(--ink)!important;
+}
+
+:is(.controls, .pad, .end-card div) > button::before,
+.go::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: .3rem;
+  transform: skewX(-11deg);
+  background: linear-gradient(105deg, transparent 42%, rgb(255 255 255/.42) 50%, transparent 58%) 170% 0/260% 100% no-repeat, radial-gradient(7rem circle at var(--mx, 50%) var(--my, 0%), rgb(255 255 255/var(--lamp, 0)), transparent 70%), linear-gradient(180deg, color-mix(in srgb, var(--plate) 80%, #fff), var(--plate) 46%, color-mix(in srgb, var(--plate) 74%, #000));
+  border: 1px solid color-mix(in srgb, var(--plate) 62%, #fff);
+  box-shadow: 0 .22rem 0 color-mix(in srgb, var(--plate) 45%, #000), 0 0 var(--halo, 0) color-mix(in srgb, var(--plate) 72%, transparent);
+}
+
+.go::before {
+  transform: skewX(-5deg);
+}
+
+:is(.controls, .pad, .end-card div) > button:active::before,
+.controls > .down::before,
+.go:active::before {
+  translate: 0 .18rem;
+  box-shadow: 0 .04rem 0 color-mix(in srgb, var(--plate) 45%, #000), 0 0 1.6rem var(--plate);
+}
+
+:is(.controls, .pad, .end-card div) > button:active,
+.controls > .down {
+  transform: translateY(.1rem);
+}
+
+.controls > [data-key]::after {
+  content: attr(data-key);
+  content: attr(data-key)/"";
+  display: inline-block;
+  margin-left: .6rem;
+  padding: .16rem .36rem;
+  border: 1px solid currentColor;
+  border-radius: .25rem;
+  font: 700 .68rem/1 var(--body);
+  opacity: .75;
+  vertical-align: .12em;
+}
+
+@media (hover:hover) {
+  :is(.controls, .pad, .end-card div) > button:hover,
+  .go:hover {
+    --halo: 1.7rem;
+    --lamp: .34;
+    color: var(--btn-ink);
+  }
+
+  .controls .random:hover,
+  .controls .share:hover {
+    --plate: color-mix(in srgb, var(--btn) 62%, var(--border));
+    color: var(--ink)!important;
+  }
+}
+
+@media (hover:none) {
+  .controls > [data-key]::after {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion:no-preference) {
+  :is(.controls, .pad, .end-card div) > button::before,
+  .go::before {
+    transition: box-shadow .2s, translate .08s;
+  }
+
+  :is(.controls, .pad, .end-card div) > button:hover::before,
+  .go:hover::before,
+  :is(.controls, .pad, .end-card div) > button:focus-visible::before,
+  .go:focus-visible::before {
+    animation: sweep .7s ease-out;
+  }
+
+  .fight::before {
+    animation: breathe 2.6s ease-in-out infinite alternate;
+  }
+}
+
+.go {
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion:no-preference) {
+  @keyframes sweep {
+    from {
+      background-position: 170% 0, 0 0, 0 0;
+    }
+    to {
+      background-position: -70% 0, 0 0, 0 0;
+    }
+  }
+
+  @keyframes breathe {
+    from {
+      --halo: .5rem;
+      filter: brightness(1);
+    }
+    to {
+      filter: brightness(1.12);
+    }
+  }
+}

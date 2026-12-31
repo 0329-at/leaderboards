@@ -1,0 +1,818 @@
+<script setup lang="ts">
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import BeltPlate from '../components/BeltPlate.vue'
+import LogoMark from '../components/LogoMark.vue'
+import PuppetSprite from '../components/PuppetSprite.vue'
+import RadarChart from '../components/RadarChart.vue'
+import PlaceShot from '../components/PlaceShot.vue'
+import MoveIcon from '../components/MoveIcon.vue'
+import SkinPicker from '../components/SkinPicker.vue'
+import { useArena } from '../composables/useArena'
+import { useTween } from '../composables/useTween'
+import { beltsOf, called, field, find, headline, howOf, kitOf, margin, place, reach, shown, team } from '../lib/arena'
+import { match } from '../lib/score'
+import { quip } from '../lib/showtime'
+import { calm } from '../lib/storage'
+import type { Fighter } from '../lib/types'
+import type { Token } from '../lib/words'
+import { count, decimal, t } from '../lib/words'
+import { perform } from '../motion/moves'
+import type { Cue } from '../motion/show'
+import { createShow } from '../motion/particles'
+import { direct, outlines, perform as stageIt } from '../motion/show'
+
+/** One language. The page stays when `fighter` changes to another of its skins. */
+const props = defineProps<{ fighter: Fighter; stage: number }>()
+/** Somebody pressed a move: what lands when, and which effects go with it. */
+const emit = defineEmits<{ move: [lands: number[], cues: Cue[]] }>()
+const { data, hotAxis, eager, seat, recolor } = useArena()
+const me = computed(() => props.fighter)
+const { lang } = props.fighter
+const skins = team(data, props.fighter)
+const rank = data.ladder.find((r) => r.id === lang) ?? null
+const spot = place(data, props.fighter)
+const belts = beltsOf(data, props.fighter)
+const order = data.fighters.findIndex((f) => f.lang === lang)
+const [prev, next] = [-1, 1].map((d) => data.fighters[(order + d + data.fighters.length) % data.fighters.length]!)
+const total = useTween(() => [me.value.skin.score ?? 0], 1100, true)
+
+const stats = computed(() => data.axes.map((axis, i) => {
+  const mine = me.value.loads?.[i]
+  const parts = (me.value.skin.parts?.[i] ?? []).map((value, n) => ({ id: axis.parts[n]!.id, value: shown(value, axis.parts[n]!.unit) }))
+  if (typeof mine !== 'number') return { axis, i, parts, value: headline(data, me.value, i), fill: 0, note: t(me.value.loads ? 'tape.unmeasured' : 'page.unmeasured'), gold: false }
+  // This skin against everybody else's best.
+  const { rows } = field(data, i, data.fighters.map((f) => (f.lang === lang ? me.value : f)))
+  const order = rows.map((f) => (f.lang === lang ? me.value : f)).toSorted((a, b) => a.loads![i]! - b.loads![i]!)
+  const [first] = order
+  const nth = order.indexOf(me.value) + 1
+  const gold = data.holders[i] === me.value.id
+  const ahead = { n: nth, name: first!.name }
+  const note = gold ? t('page.holder') : nth === 1 ? t('page.top') : mine - first!.loads![i]! < 0.01 ? t('page.level', ahead) : t('page.behind', { ...ahead, times: margin(data, me.value, first!, i) })
+  return { axis, i, parts, value: headline(data, me.value, i), fill: reach(data, mine, i), note, gold }
+}))
+
+const RESULT = [['page.wins', 'page.loses'], 'page.draw', 'page.sparring'] as const
+const duels = computed(() => [...data.fighters.filter((f) => f.lang !== lang), ...skins.filter((f) => f.id !== me.value.id)].map((rival) => {
+  const m = match(data, me.value, rival)
+  return { rival, score: m?.score ?? null, how: t(!m ? RESULT[2] : m.winner === null ? RESULT[1] : RESULT[0][m.winner]) }
+}).toSorted((a, b) => Number(a.score === null) - Number(b.score === null) || Math.abs((a.score ?? 0) - 50) - Math.abs((b.score ?? 0) - 50)))
+
+/** Speed against the fastest anybody managed, on a log scale: a tenth of the speed is half a bar. */
+const quickest = Object.fromEntries(Object.values(data.groups).flat().map((job) => [job, Math.min(...data.skins.flatMap((f) => f.skin.more?.jobs[job]?.[0] ?? []))]))
+const jobs = computed(() => {
+  const more = me.value.skin.more
+  return more ? Object.entries(data.groups).map(([group, names]) => ({ group, rows: names.map((name) => {
+    const [warm, memory, first] = more.jobs[name]!
+    return { name, warm: shown(warm, 'ms'), first: shown(first, 'ms'), memory: shown(memory, 'MiB'), fill: Math.max(0.02, 1 - Math.log10(warm / quickest[name]!) / 2) }
+  }) })) : []
+})
+const extras = computed(() => {
+  const { more } = me.value.skin
+  const { source } = me.value
+  if (!more || !source) return []
+  const cold = data.bonus.values[me.value.id]
+  const kb = (n: number) => decimal(n / 1024, 1)
+  const rows: [Token, string][] = [
+    ['page.more.source', t('page.more.source.value', { lines: count(source.lines), bytes: kb(source.bytes), gzip: kb(source.gzip) })],
+    ['page.more.release', more.release ? `${shown(more.release[0], 'ms')}, ${shown(more.release[1], 'MiB')}` : t('page.more.release.none')],
+    ['page.more.still', shown(more.still, 'ms')],
+    ['page.more.cores', decimal(more.cores, 1)],
+  ]
+  if (cold !== undefined) rows.push(['page.more.cold', shown(cold, 'MiB')])
+  if (more.disk) {
+    const [app, runtime] = more.disk
+    rows.push(['page.more.ship', [1, 10, 100].map((n) => shown(app + runtime / n, 'MiB')).join(' · ')])
+  }
+  rows.push(['page.more.packages', more.packages.join(', ') || t('page.more.packages.none')])
+  return rows
+})
+
+const hero = ref<InstanceType<typeof PuppetSprite>>()
+const box = ref<HTMLElement>()
+const sparks = ref<HTMLCanvasElement>()
+const line = ref('')
+const playing = ref(-1)
+const said: string[] = []
+let timers: number[] = []
+const later = (ms: number, act: () => void) => { timers.push(window.setTimeout(act, ms)) }
+function hush() {
+  timers.forEach((n) => window.clearTimeout(n))
+  timers = []
+}
+
+function talk(mood: 'taunt' | 'enter' = 'taunt') {
+  hush()
+  line.value = quip(data, me.value, duels.value[0]?.rival ?? me.value, mood, said)
+  later(3400, () => { line.value = '' })
+}
+let show: ReturnType<typeof createShow> | null = null
+/** The fireworks of a move, aimed at somebody who isn't there. */
+function spray(cues: Cue[]) {
+  const at = hero.value?.$el as HTMLElement | undefined
+  if (!show || !at || !box.value || calm()) return
+  show.clear()
+  const [room, b] = [box.value.getBoundingClientRect(), at.getBoundingClientRect()]
+  const from = { x: b.left + b.width / 2 - room.left, y: b.top + b.height * 0.42 - room.top }
+  stageIt({
+    ...show, wide: room.width, tall: room.height, shake: () => {}, slow: () => {}, outline: outlines(data, me.value),
+  }, cues, { from, to: { x: from.x + room.width * 0.34, y: from.y }, floor: b.bottom - room.top, color: me.value.color, way: 1, power: 1, scale: b.width / 214 })
+}
+/** The same moves they throw in a fight. */
+const kit = computed(() => kitOf(me.value))
+function demo(n: number) {
+  const clip = perform(kit.value[n]!.script)
+  hush()
+  line.value = ''
+  playing.value = n
+  hero.value?.act(clip)
+  const cues = direct(kit.value[n]!.fx, data.effects.combos, clip.lands, clip.ms)
+  spray(cues)
+  emit('move', clip.lands, cues)
+  // On a phone the fighter may have scrolled away.
+  const at = hero.value?.$el as HTMLElement | undefined
+  at?.scrollIntoView?.({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' })
+  later(calm() ? 600 : clip.ms, () => { playing.value = -1 })
+}
+function fight(rival: Fighter) {
+  seat(me.value, rival)
+  eager.value = true
+  window.location.hash = '#/'
+}
+const dress = (skin: Fighter) => { window.location.hash = `#/fighter/${skin.id}` }
+onMounted(() => {
+  if (sparks.value) show = createShow(sparks.value)
+  // The logo is still flying in from the last page. The moves start once it has landed.
+  later(750, () => hero.value?.act(perform('flourish|bounce|crack|beckon')))
+  later(1100, () => talk('enter'))
+})
+onBeforeUnmount(() => {
+  hush()
+  show?.clear()
+})
+</script>
+
+<template>
+  <article class="page dossier" :style="{ '--c': me.color, '--one': me.color }">
+    <section ref="box" class="hero">
+      <PlaceShot :stage="stage" :w="1180" :h="440" />
+      <nav class="flip" :aria-label="t('page.others')">
+        <a :href="`#/fighter/${prev!.lang}`"><i aria-hidden="true">‹</i><LogoMark :fighter="prev!" :data-face="null" /><span>{{ prev!.name }}</span></a>
+        <a :href="`#/fighter/${next!.lang}`"><span>{{ next!.name }}</span><LogoMark :fighter="next!" :data-face="null" /><i aria-hidden="true">›</i></a>
+      </nav>
+      <canvas ref="sparks" class="fx" aria-hidden="true" />
+      <div class="solo">
+        <Transition name="speak"><p v-if="line" :key="line" class="bubble from1" aria-hidden="true"><span>{{ line }}</span></p></Transition>
+        <PuppetSprite ref="hero" :fighter="me" :reach="() => (box?.clientWidth ?? 700) * .3" @click="talk()" />
+      </div>
+      <div class="bill">
+        <p class="rank"><b>{{ spot ? `#${spot}` : t('page.unranked') }}</b></p>
+        <h1 tabindex="-1" :style="{ '--long': me.name.length }">{{ me.name }}</h1>
+        <SkinPicker :skins="skins" :on="me.id" :label="t('page.skins')" :title="t('page.skins.about')" @pick="dress" />
+        <p class="how">{{ howOf(me) }}<template v-if="me.skin.version"> · {{ me.skin.version }}</template></p>
+        <dl v-if="rank && me.loads" class="figures">
+          <div><dt>{{ t('rank.score') }}</dt><dd>{{ decimal(total[0]!, 1) }}</dd></div>
+          <template v-if="rank.skin === me.id">
+            <div><dt>{{ t('page.won') }}</dt><dd>{{ rank.wins }}</dd></div>
+            <div><dt>{{ t('page.lost') }}</dt><dd>{{ rank.losses }}</dd></div>
+            <div><dt>{{ t('page.drawn') }}</dt><dd>{{ rank.draws }}</dd></div>
+          </template>
+        </dl>
+        <p v-else class="how">{{ t('page.nobouts') }}</p>
+        <div class="acts">
+          <button v-if="duels[0]" type="button" class="go" @click="fight(duels[0].rival)">{{ t('page.fight', { name: called(duels[0].rival, me) }) }}</button>
+          <a v-if="me.code" class="go quiet" :href="me.code">{{ t('page.source') }}</a>
+          <a v-if="me.url" class="go quiet" :href="me.url">{{ t('page.website') }}</a>
+          <label class="tint">{{ t('page.color') }}<input type="color" :value="me.color" @input="recolor(me, ($event.target as HTMLInputElement).value)"></label>
+        </div>
+      </div>
+      <div class="shape">
+        <RadarChart :fighters="[me]" />
+        <ul v-if="belts.length" class="trophies" :aria-label="t('page.belts')">
+          <li v-for="{ axis, i } in belts" :key="i"><a :href="`#/rankings/${axis.id}`" :title="headline(data, find(data, data.holders[i]!)!, i)"><BeltPlate :holder="me" /><b>{{ t(`axis.${axis.id}.belt`) }}</b></a></li>
+        </ul>
+      </div>
+    </section>
+
+    <template v-if="kit.length">
+      <h2 class="shelf-title">{{ t('page.moves') }}</h2>
+      <p class="about">{{ t('page.moves.about') }}</p>
+      <ul class="moveset">
+        <li v-for="(m, n) in kit" :key="m.id"><button type="button" :class="{ now: playing === n }" @click="demo(n)">
+          <MoveIcon :path="m.icon" /><b>{{ m.name }}</b><small>{{ m.feature }}</small>
+        </button></li>
+      </ul>
+    </template>
+
+    <h2 class="shelf-title">{{ t('page.rounds') }}</h2>
+    <section class="sheet">
+      <ol class="stats">
+        <li v-for="s in stats" :key="s.i" :class="{ gold: s.gold, hot: hotAxis === s.i }" @pointerenter="hotAxis = s.i" @pointerleave="hotAxis = null">
+          <span>{{ t(`axis.${s.axis.id}`) }}<small>{{ s.note }}</small></span><b>{{ s.value }}</b>
+          <span class="meter"><s :style="{ transform: `scaleX(${s.fill})` }" /></span>
+          <p v-if="s.parts.length" class="made"><span v-for="p in s.parts" :key="p.id">{{ t(`part.${p.id}` as Token) }} <b>{{ p.value }}</b></span></p>
+        </li>
+      </ol>
+    </section>
+
+    <template v-if="jobs.length">
+      <h2 class="shelf-title">{{ t('page.jobs') }}</h2>
+      <p class="about">{{ t('page.jobs.about') }}</p>
+      <div class="workout">
+        <table v-for="g in jobs" :key="g.group">
+          <thead><tr><th scope="col">{{ t(`part.${g.group}` as Token) }}</th><th scope="col">{{ t('page.job.warm') }}</th><th scope="col">{{ t('page.job.first') }}</th><th scope="col">{{ t('page.job.memory') }}</th></tr></thead>
+          <tbody><tr v-for="r in g.rows" :key="r.name">
+            <th scope="row" :title="t(`job.${r.name}` as Token)">{{ r.name }}<i class="meter"><s :style="{ transform: `scaleX(${r.fill})` }" /></i></th><td>{{ r.warm }}</td><td>{{ r.first }}</td><td>{{ r.memory }}</td>
+          </tr></tbody>
+        </table>
+      </div>
+      <h2 class="shelf-title">{{ t('page.more') }}</h2>
+      <dl class="extras"><div v-for="[key, value] in extras" :key="key"><dt>{{ t(key) }}</dt><dd>{{ value }}</dd></div></dl>
+    </template>
+
+    <h2 class="shelf-title">{{ t('page.duels') }}</h2>
+    <ul class="duels">
+      <li v-for="d in duels" :key="d.rival.id" :style="{ '--d': d.rival.color }">
+        <LogoMark :fighter="d.rival" :data-face="null" />
+        <span><a :href="`#/fighter/${d.rival.id}`">{{ called(d.rival, me) }}</a><small>{{ d.how }}</small></span>
+        <span class="tug" :class="{ blank: d.score === null }"><s :style="{ transform: `scaleX(${(d.score ?? 50) / 100})` }" /></span>
+        <b>{{ d.score === null ? '?' : d.score.toFixed(0) }}</b>
+        <button type="button" class="go" :aria-label="t('page.fight', { name: called(d.rival, me) })" @click="fight(d.rival)">{{ t('controls.fight') }}</button>
+      </li>
+    </ul>
+  </article>
+</template>
+
+<style>
+.hero {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, .96fr) minmax(0, 1fr) minmax(0, 1fr);
+  align-items: end;
+  min-height: 27rem;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--c) 60%, var(--border));
+  border-radius: .9rem;
+  box-shadow: 0 0 2.8rem color-mix(in srgb, var(--c) 34%, transparent);
+}
+
+.hero .scene {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 34%, color-mix(in srgb, var(--c) 58%, #0f0c18) 34.2% 35.2%, color-mix(in srgb, var(--c) 26%, #100d1a) 35.2%);
+}
+
+.hero > div {
+  position: relative;
+  z-index: 2;
+}
+
+.flip {
+  position: absolute;
+  z-index: 3;
+  inset: .8rem .8rem auto;
+  display: flex;
+  justify-content: space-between;
+}
+
+.flip a {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  padding: .35rem .7rem;
+  border: 1px solid var(--border);
+  border-radius: .5rem;
+  background: rgb(13 11 21/.8);
+  color: var(--ink);
+  font: 700 .9rem/1 var(--shout);
+  text-decoration: none;
+}
+
+.flip .logo {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.flip i {
+  font: 800 1.4rem/.8 var(--shout);
+}
+
+.flip a:hover {
+  border-color: var(--teal);
+  box-shadow: 0 0 1.1rem var(--glow);
+}
+
+.solo {
+  width: min(17rem, 70%);
+  margin: 0 0 2rem 11%;
+}
+
+.solo .puppet {
+  cursor: pointer;
+}
+
+.solo .bubble {
+  position: absolute;
+  left: 40%;
+  top: -3.6rem;
+}
+
+.bill {
+  align-self: center;
+  container-type: inline-size;
+  padding: 3.4rem .6rem 1.6rem 3.6rem;
+}
+
+.bill h1 {
+  margin: 0;
+  font: italic 900 min(5.4rem, calc(100cqi / (var(--long, 6) * .69)))/.95 var(--shout);
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--c) 55%, #fff);
+  text-shadow: 0 .06em 0 color-mix(in srgb, var(--c) 55%, #000), 0 0 2rem color-mix(in srgb, var(--c) 60%, transparent);
+}
+
+.rank {
+  display: flex;
+  align-items: center;
+  gap: .7rem;
+  margin: 0 0 .3rem;
+  font: 900 1.6rem/1 var(--shout);
+  color: #ffd977;
+}
+
+.how {
+  margin: .6rem 0 0;
+  color: #cfcad8;
+}
+
+.figures {
+  display: flex;
+  gap: 1.8rem;
+  margin: 1.1rem 0;
+}
+
+.figures dt {
+  color: #cfcad8;
+  font-size: .8rem;
+  font-weight: 600;
+}
+
+.figures dd {
+  margin: 0;
+  font: 900 2.1rem/1 var(--shout);
+  font-variant-numeric: tabular-nums;
+}
+
+.acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .8rem;
+  margin-top: 1.1rem;
+}
+
+.go.quiet {
+  --plate: color-mix(in srgb, var(--border) 88%, #fff);
+  color: var(--ink);
+}
+
+.tint {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  color: #cfcad8;
+  font-size: .9rem;
+}
+
+.tint input {
+  width: 2.2rem;
+  height: 2.2rem;
+  padding: .15rem;
+  border: 1px solid var(--border);
+  border-radius: .4rem;
+  background: var(--bg);
+  cursor: pointer;
+}
+
+.trophies {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: .3rem .9rem;
+}
+
+.trophies a {
+  display: grid;
+  justify-items: center;
+  width: 7.4rem;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.trophies .belt {
+  filter: drop-shadow(0 .3rem .3rem rgb(0 0 0/.5));
+}
+
+.trophies b {
+  font: 800 .74rem/1.2 var(--shout);
+  text-align: center;
+  text-transform: uppercase;
+}
+
+/* The shape of a language, next to its name. */
+.shape {
+  align-self: stretch;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  padding: 3.4rem 1rem .9rem 0;
+}
+
+.shape .radar {
+  height: 18.5rem;
+  align-self: center;
+}
+
+.stats {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 25rem), 1fr));
+  gap: .6rem;
+}
+
+.stats li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .3rem 1rem;
+  padding: .5rem .9rem .65rem;
+  border: 1px solid var(--border);
+  border-radius: .6rem;
+  background: var(--card);
+  font-weight: 600;
+}
+
+.stats small {
+  display: block;
+  color: var(--muted);
+  font-size: .82rem;
+}
+
+.stats b {
+  font: 900 1.4rem/1 var(--shout);
+  font-variant-numeric: tabular-nums;
+}
+
+.stats .meter {
+  grid-column: 1/-1;
+}
+
+.stats .gold {
+  border-color: #c9912f;
+  background: linear-gradient(90deg, rgb(255 200 90/.16), var(--card));
+}
+
+.stats .gold small {
+  color: #ffd977;
+}
+
+.stats .hot {
+  border-color: var(--teal);
+  box-shadow: 0 0 1rem color-mix(in srgb, var(--glow) 50%, transparent);
+}
+
+.moveset {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10.4rem, 1fr));
+  gap: .7rem;
+}
+
+.moveset button {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-content: center;
+  align-items: center;
+  gap: .1rem .8rem;
+  width: 100%;
+  height: 100%;
+  padding: .8rem;
+  border: 1px solid var(--border);
+  border-radius: .7rem;
+  background: radial-gradient(9rem circle at var(--mx, 50%) var(--my, 0%), color-mix(in srgb, var(--c) var(--shine, 0%), transparent), transparent 72%), var(--card);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.moveset .icon {
+  grid-row: 1/3;
+  width: 2.2rem;
+  height: 2.2rem;
+  color: color-mix(in srgb, var(--c) 70%, #fff);
+}
+
+.hero > .fx {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.moveset b {
+  font: 800 1.1rem/1.15 var(--shout);
+}
+
+.moveset small {
+  color: var(--muted);
+  font: 500 .82rem/1.3 var(--body);
+}
+
+.moveset .now {
+  border-color: color-mix(in srgb, var(--c) 70%, #fff);
+  box-shadow: 0 0 1.6rem color-mix(in srgb, var(--c) 60%, transparent);
+}
+
+.duels {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(27rem, 1fr));
+  gap: .5rem;
+}
+
+.duels li {
+  display: grid;
+  grid-template-columns: 2.2rem minmax(6rem, 1fr) minmax(4rem, 1.2fr) 2.4rem auto;
+  align-items: center;
+  gap: .8rem;
+  padding: .5rem .8rem;
+  border: 1px solid var(--border);
+  border-radius: .6rem;
+  background: var(--card);
+}
+
+.duels a {
+  color: var(--ink);
+  font: 700 1.05rem/1.2 var(--shout);
+  text-decoration: none;
+}
+
+.duels a:hover {
+  color: var(--teal);
+}
+
+.duels small {
+  display: block;
+  color: var(--muted);
+  font-size: .8rem;
+}
+
+.duels > li > b {
+  font: 800 1.2rem/1 var(--shout);
+  text-align: right;
+}
+
+.duels .go {
+  padding: .5rem .9rem;
+  min-height: 2.2rem;
+  font-size: .85rem;
+}
+
+/* Two colours pulling on one rope. The mark in the middle is even. */
+.tug {
+  position: relative;
+  display: block;
+  height: .7rem;
+  border-radius: .3rem;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--d) 75%, #14101f);
+}
+
+.tug.blank {
+  filter: grayscale(1) brightness(.6);
+}
+
+.tug s {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--c) 85%, #fff);
+  transform-origin: left;
+}
+
+.tug::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: #fff;
+}
+
+@media (max-width:54rem) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .hero::after {
+    background: linear-gradient(176deg, transparent 20rem, color-mix(in srgb, var(--c) 58%, #0f0c18) 20.1rem 20.5rem, color-mix(in srgb, var(--c) 26%, #100d1a) 20.6rem);
+  }
+
+  .shape {
+    padding: 0 1rem 1.2rem;
+  }
+
+  .solo {
+    width: 11rem;
+    margin: 8rem auto .5rem;
+  }
+
+  .bill {
+    padding: 1.6rem 1.2rem 1.4rem;
+  }
+
+  .solo .puppet {
+    scroll-margin-top: 9rem;
+  }
+
+  .duels {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .duels li {
+    grid-template-columns: 2.2rem minmax(0, 1fr) 2.2rem auto;
+  }
+
+  .duels .tug {
+    grid-column: 1/-1;
+    grid-row: 2;
+  }
+}
+
+@media (prefers-reduced-motion:no-preference) {
+  .bill > * {
+    animation: slam .5s cubic-bezier(.2, 1.2, .4, 1) both;
+  }
+
+  .bill > :nth-child(2) {
+    animation-delay: .07s;
+  }
+
+  .bill > :nth-child(3) {
+    animation-delay: .14s;
+  }
+
+  .bill > :nth-child(n+4) {
+    animation-delay: .21s;
+  }
+
+  @keyframes slam {
+    from { transform: translateX(16rem) skewX(-12deg); }
+  }
+
+  .stats .meter s,
+  .tug s {
+    transition: transform .7s cubic-bezier(.2, .8, .2, 1);
+  }
+
+  .stats li,
+  .moveset button,
+  .flip a,
+  .duels li {
+    transition: transform .2s cubic-bezier(.3, 1.6, .5, 1), box-shadow .2s, border-color .2s, background-color .2s;
+  }
+
+  @media (hover:hover) {
+    .moveset button:hover {
+      --shine: 34%;
+      transform: translateY(-.25rem);
+    }
+
+    .flip a:first-child:hover {
+      transform: translateX(-.25rem);
+    }
+
+    .flip a:last-child:hover {
+      transform: translateX(.25rem);
+    }
+  }
+}
+.bill .skins {
+  gap: .5rem;
+  margin: .7rem 0 .6rem;
+}
+
+.bill .skins button {
+  padding: .35rem .8rem;
+  font-size: 1rem;
+}
+
+.stats .made {
+  grid-column: 1/-1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 .9rem;
+  margin: .2rem 0 0;
+  font-size: .76rem;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.stats .made b {
+  font: 600 .76rem/1.5 var(--body);
+  color: var(--ink);
+}
+
+.workout {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(20.5rem, 1fr));
+  gap: .8rem;
+}
+
+.workout table {
+  padding: .5rem .8rem .7rem;
+  border: 1px solid var(--border);
+  border-radius: .6rem;
+  background: var(--card);
+  border-spacing: .5rem 0;
+  font-size: .84rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.workout thead th {
+  padding: .2rem 0 .3rem;
+  font: 600 .72rem/1.3 var(--body);
+  color: var(--muted);
+}
+
+.workout thead th:first-child {
+  font: 800 1rem/1.3 var(--shout);
+  text-transform: uppercase;
+  color: var(--teal);
+}
+
+.workout th {
+  text-align: left;
+  font-weight: 600;
+}
+
+.workout td,
+.workout thead th:not(:first-child) {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.workout td {
+  color: var(--muted);
+}
+
+.workout td:nth-of-type(1) {
+  color: var(--ink);
+}
+
+.workout .meter {
+  display: block;
+  min-width: 4.5rem;
+  margin: .1rem 0 .35rem;
+}
+
+.extras {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: .3rem 1.4rem;
+  margin: 0;
+}
+
+.extras div {
+  padding: .5rem 0;
+  border-top: 1px solid var(--border);
+}
+
+.extras dt {
+  font-size: .8rem;
+  color: var(--muted);
+}
+
+.extras dd {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+</style>
