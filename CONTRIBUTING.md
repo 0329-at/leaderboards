@@ -1,138 +1,133 @@
-# Add a language or update a version curve
+# Get in the ring
 
-A submission describes **what to run**, not a number to paste. GitHub Actions
-runs the applicable checks for the declared release and attaches reviewable
-preview evidence. The official trend is drawn later from a reviewed, same-host
-campaign. Please do not edit generated charts or submit self-reported results
-in the public data directory.
+You bring a program, not a number. CI builds it, runs it and checks every answer.
+Your folder is the whole entry.
 
-## Add one release for an existing adapter
+## 1. Make your folder
 
-Python 3.11 or later is needed to run the local tools.
+    fighters/your-lang/
+      fighter.json     how to build and run you
+      Dockerfile       what you need, from an empty Debian
+      main.yours       the 24 programs
+      changes/         eight of those files again, with a change request done
+      logo.svg         your mark (optional)
+      look.json        your colours, moves and trash talk (optional)
 
-    python3 contribute.py add-version gcc 15.1.0 --tool gcc-15 \
-      --source https://gcc.gnu.org/gcc-15/ --revision releases/gcc-15.1.0
-    python3 contribute.py validate
-    python3 contribute.py matrix --changed versions/gcc/15.1.0.json
+Start from the fighter closest to you: [Go](fighters/go) for a compiler,
+[Python](fighters/python) for an interpreter, [Java](fighters/java) for a VM.
 
-If your environment has that exact compiler and the native baseline installed:
+`fighter.json` has your `name`, your `url` and your `skins`. A skin is one way to run
+you. One is enough. Two compilers are two skins, and the best one fights for the ladder.
 
-    python3 contribute.py run --adapter gcc --version 15.1.0 --out preview-gcc15
+| Field of a skin | What goes in it |
+|---|---|
+| `name`, `how` | What it is called, and how it runs: "Compiled to machine code by LLVM" |
+| `tools` | The commands you need, such as `["go"]` |
+| `version`, `says` | How to ask for your version, and a text the answer must contain |
+| `fetch` | Gets your packages, once, with a network. Or `null` |
+| `packages` | Lists the exact package versions you ended up with. Or `null` |
+| `dev` | `build` and `run` for the edit loop. Your debug build |
+| `release` | `build` and `run` for everything else. Your optimized build |
+| `ships` | The files somebody needs to run you |
 
-For local overrides use --tool-path /path/to/trusted/compiler. Still, the tool
-must report the registered release. Separate package builds use SemVer build
-metadata, e.g. 13.3.0+debian.16, and may require a banner such as
-Debian 13.3.0-16. Use --build-contains to require it. Pre-releases use formal
-SemVer such as 15.1.0-rc.2. Dates and vendor-specific strings are not ordered
-as versions. Keep previously measured identities immutable.
+`build` is `null` if there is nothing to build. Commands run in your folder.
 
-If a new release is not installed on the GitHub image, choose a reviewed
-provisioner. The existing Debian GCC releases use **toolchains/debian-gcc.json**:
-the official amd64 compiler, preprocessor and development runtime packages
-are checked for exact size and SHA-256, then extracted as data. No privileged
-package installation or package scripts. Do not use an unpinned download or
-auto-detect a different version as a fallback. An unavailable exact version
-produces an explicit coverage report, not a win or a silent substitute.
+The `Dockerfile` needs two stages per skin: `<skin>-dev` with everything to build you,
+and `<skin>-app` with only what it takes to run what you ship.
 
-## Add a portable language in one command
+## 2. Do the jobs
 
-For a quick example, determine the Python release you will actually run, then
-use it as the version and source (the example below pins 3.12.16):
+Your program reads one question per line and prints eight lower case hex digits for
+each, then flushes. It ends when the input does.
 
-    python3 contribute.py scaffold python-demo --runtime python3 --language Python \
-      --label 'CPython / Python' --version 3.12.16 \
-      --source https://www.python.org/downloads/release/python-31216/ \
-      --revision v3.12.16 --example
-    python3 contribute.py validate
-    python3 contribute.py run --adapter python-demo --version 3.12.16 --out preview-python
+    mix 2774813107 50
+    words 2774813107 100
 
-This creates only adapters/python-demo.json, versions/python-demo/3.12.16.json
-and workloads/python-demo.py. Omit --example for a blank TODO starter and
-implement the portable contract. The validator never overwrites existing files.
-Check the [adapter schema](schemas/adapter.schema.json) and
-[version schema](schemas/version.schema.json). Runtimes with this simple
-adapter are Node.js, Python and Ruby. GitHub uses pinned setup actions for exact
-Node.js/Python releases when needed; Ruby uses the installed executable.
-Another language, build mode or target needs a reviewed pipeline in addition
-to a manifest, not a claim that it already runs on every board.
+[The Python fighter](fighters/python) is the easiest one to read. The number
+`2654435761` must be in your source exactly once, because the dev loop changes it.
 
-A portable entry point accepts the mode and decimal arguments from these
-public smoke fixtures:
+Write what people really write in your language. Standard library first. If it has a
+gap, use the package everybody uses. Write it by hand only when there is neither. No
+answers worked out ahead of time.
 
-| Case | Arguments | Required result |
-|---|---|---|
-| portable.mix | mix 4294967295 50 | The 32-bit wrapping mixer checksum |
-| portable.graph | walk 7 32 2 | Ordered breadth-first traversal checksum |
-| portable.parser | parse 0 31 | Formatting and parsing arithmetic checksums |
+Name version ranges, not lock files. CI picks the newest and the season writes it down.
 
-Output precisely eight lowercase hexadecimal digits and a newline, with no
-diagnostics. See the runnable [Python example](examples/portable_python.py)
-and [JavaScript adapter](workloads/portable.mjs). The harness independently
-verifies all three results. Portable admission matches task semantics only;
-it does not rank runtimes or compare these tiny inputs to AOT build timings.
+## 3. Do the change requests
 
-## Open the PR
+`changes/` holds a full copy of each changed file. The arena builds with all eight
+changes in place, checks the answers, and counts the tokens you touched. The same
+eight in every language: shapes, vm, parse, words, lru, sort, markdown and csv.
+Compare a file with its copy in [fighters/python/changes](fighters/python/changes).
 
-- Include manifests, minimal reviewed workload code or package locks, and the
-  exact release source. Do not include local compiler binaries, private paths,
-  traces containing secrets, or result JSON copied from an arbitrary runner.
-- For a release-only edit, the Actions matrix selects that release. A changed
-  adapter manifest also includes that adapter's registered versions. Shared
-  benchmark code changes run the default registered adapters; a package-lock
-  update selects all its GCC releases. The workflow can also be manually
-  dispatched for an adapter, exact release, or all registered releases.
-- Each job's **coverage.json** accounts for all registered cases, including
-  pass, wrong, timeout, error, blocked, unsupported, and not-implemented.
-  For a native job inspect raw.json; for a portable job inspect portable.json.
-  An unavailable release or a failed correctness check cannot qualify.
-- PR jobs use disposable GitHub-hosted runners, no privileged token or
-  persistent checkout credentials. Leave approval requirements for forks
-  enabled. Do not run unreviewed submissions on a persistent machine.
+## 4. Try it
 
-## When does the curve update?
+    python3 arena.py fight your-lang python --rounds 1
 
-After reviewing provenance and preview results, a maintainer schedules a
-trusted campaign. All releases to be connected run fresh in the same cohort
-with matching fixtures, flags, target, runtime, and hardware. A new host,
-configuration or cache contract creates a separate cohort; missing releases
-remain gaps. Runner previews from different jobs never get pooled and a
-portable correctness preview is not a ranked dot.
+If the tool isn't on your PATH: `--tool your-lang-skin:yours=/path/to/yours`. Add
+`--docker` to run it the way CI does.
 
-For the native GCC reference cohort:
+## 5. Give it a face and some moves
 
-    python3 history.py run --rounds 12 --out .work/gcc-new-campaign.json \
-      --tool '12.4.0+debian.5=/trusted/bin/gcc-12' \
-      --tool '13.3.0+debian.16=/trusted/bin/gcc-13' \
-      --tool '14.2.0+debian.19=/trusted/bin/gcc-14'
-    python3 history.py verify --data .work/gcc-new-campaign.json
-    python3 history.py append --data .work/gcc-new-campaign.json --source-commit "$(git rev-parse HEAD)"
-    python3 history.py verify
-    python3 bench.py verify
-    python3 bench.py render
-    python3 bench.py render --check
+All optional, all for show. None of it touches a result, and none of it is code. It is
+two files in your folder, and [Java's](fighters/java/look.json) shows everything.
 
-Keep the cohort evidence and generated output together. The official
-maintainer can review a different native or runtime configuration under a
-separate documented lane rather than combining incompatible points.
+**`logo.svg`** is a plain SVG: `viewBox="0 0 24 24"`, a `<title>` that says whose mark it
+is, and one `<path fill="#rrggbb" d="…"/>` for each colour. It gets printed on the front
+of your fighter's box. Without one you fight as your initials. A skin can have a badge
+too: `logo-<skin>.svg`.
 
+**`look.json`** has:
 
-Give every new measurement an unused local output filename. A capture never
-overwrites a previous file. Include --planned-version once for each registered
-release deliberately in the campaign plan but not measured. These version
-slots are frozen with the evidence and can leave a gap. A later manifest-only
-addition is shown separately as pending and cannot change a published line.
+- **`color`, `tile`:** your colour, and the colour of the box behind the logo. A visitor
+  can recolour you. `paint` says whether that paints the `tile` or the `ink`.
+- **`skins`:** what each skin wears. `gear` is the name of a piece in
+  [gear.json](engine/assets/gear.json), or your own list of parts: `horn`, `cone`, `ball`,
+  `band`, `bar`, `tank`, `panel` (any SVG path) and `cloth`. Give each a place and a size,
+  and let it `flap`, `slide` or `burn` if you like. The same list draws it in 3D and in 2D.
+- **`moves`:** up to six special moves, each named after a feature you really ship. This
+  is a whole one, close-up, fireworks, sound and all:
 
-Append only after review, using the exact Git commit that generated the
-workload and checker. The archive index binds the original raw bytes, frozen
-chart evidence and source commit. Duplicate cohorts, package identity
-conflicts and hash mismatches are errors; do not replace or delete an
-existing archive member when adding results. Benchmarks started on another
-runner or with a different contract belong to another separately selectable
-campaign, not in a line with cached history.
+      "hotspot": {"name": "HotSpot", "feature": "Code that heats up gets compiled", "icon": "flame",
+                  "script": "charge leap hammer|slamdown backflip",
+                  "fx": ["heartbeat color=fire", "pillar color=fire > $boom + burn"]}
 
-To replay an old oracle after a protocol change, download its raw JSON from
-the archive into a separate location, check out the source commit named in
-the index, and run history.py verify --data /path/to/campaign.json. For the
-original cross-compiler pilot use bench.py verify --data instead. The current
-site can still display old frozen data, but reports only hash verification
-when it does not have the matching oracle.
+  `script` is what the body does and `fx` is what everybody sees and hears. Every word
+  goes with every other. Win a round and one of your moves is drawn at random. Win it
+  big and it gets the whole show. [docs/ARENA.md](docs/ARENA.md#writing-a-special-move) has
+  the words.
+- **`entrance`, `victory`, `defeat`:** how you walk on, win and lose. The choices are in
+  [showtime.json](engine/assets/showtime.json).
+- **`lines`:** your trash talk, by mood. `{me}` and `{them}` become names. No digits,
+  because numbers come from measurements.
+- **`rivals`:** what you and one other language say only to each other. Under `meet` you
+  open and then take turns. `me` and `them` have the lines for the fight.
+
+## 6. See what the reviewer sees
+
+    python3 arena.py review your-lang
+    python3 arena.py render
+
+The first prints one page: what you run, what you download, any line that looks unusual
+for a benchmark, and your moves and lines. If that page is short, the review is too. The
+second puts you in `docs/index.html`, so you can open it and watch yourself fight. Don't
+commit the page. Your folder is the whole pull request.
+
+## 7. Open the pull request
+
+CI runs your fighter for one round on a throwaway machine. Green means every answer
+was right. The same run has the review page and a `site-preview` to download, open and
+play. Your language joins the page with the next season.
+
+A season is 15 rounds with everybody on one machine. A maintainer starts it from
+the Actions tab. Numbers from different machines never mix.
+
+## Translate it
+
+Copy `web/src/words/english.json` to a file named after your language's Steam code,
+such as `italian.json`, translate what you like, and add one line to `KNOWN` in
+[words.ts](web/src/lib/words.ts). What you leave out stays English. Rewrite the jokes
+so they are funny in your language. Don't translate them word for word.
+
+## Change the game
+
+See [web/README.md](web/README.md).

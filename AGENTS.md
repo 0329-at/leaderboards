@@ -1,11 +1,46 @@
 # CompilerBench repository guidance
 
-Use Python 3.10+ and the standard library. Keep benchmark fixtures bounded,
-reviewable, deterministic and independently checked. Read docs/PROTOCOL.md
-before changing a workload, adapter, ranking policy or result format.
+The arena is engine/ (Python 3.11+, standard library), fighters/ (one folder per
+language, one or more skins each) and web/ (Vue and TypeScript). Read docs/ARENA.md before changing a job,
+a round or the scoring. bench.py, compilerbench/, workloads/ and adapters/ are the
+older C pilot: leave them alone unless asked, and never let them write docs/index.html.
 
-Run python3 -m unittest discover -s tests -v and python3 bench.py verify.
-Regenerate static output and run python3 bench.py render --check. Never edit
-scores by hand. Never run unreviewed benchmark submissions on an official
-runner or add per-workload optimization to the default lane.
+Run python3 -m unittest discover -s tests -v and python3 arena.py verify.
+Run python3 arena.py render after changing the engine, the assets or the season.
+Never edit scores or docs/data/season.json by hand. Changing engine/bench.py, place.py,
+clock.c, oracle.py or code.py, or a fighter's source or commands means a new season.
+Fighters use the standard library first, then the package people really use, and
+handwritten code last. Manifests name version ranges and lock files stay out of git:
+CI resolves the versions and the season records them. Never run unreviewed fighters on a machine that matters, and never add
+per-language shortcuts to a job.
 
+After changing web/, run pnpm check and pnpm build there, then python3 arena.py
+render. Commit docs/assets with the source that built it, and never edit
+docs/assets by hand. Sound stays off until the visitor turns it on. Songs in docs/audio
+come from pnpm music. Never commit a GarageBand sample, and build sound effects in code.
+Python writes the numbers into the page; web/ only shows them. The page must work
+from GitHub Pages and from disk with no request to another host.
+
+Every visible word is a token in web/src/words/english.json. Other languages are files
+named after their Steam code, and a missing token falls back to English. Trash talk is
+rewritten for each language, never translated word for word.
+
+## Voice
+
+The site and README talk like a fight promoter: short, cocky, second person.
+The hype has to be true. Count belts, vacancies and rounds from the evidence.
+Every round in roster.AXES must be measurable in CI for every language, compiled or
+not. Never add one that some language can't have, such as compile speed, GC time or LSP.
+Never invent deadlines, view counts, scarcity or results for a real language.
+Only real languages get in. No made-up fighters.
+A new language is one folder in fighters/ and nothing else: programs, fighter.json, logo.svg
+and look.json. Keep it reviewable with python3 arena.py review <lang>: no shared file to edit,
+no drawing, sound or move code, and every mistake named by engine/look.py.
+Real languages wear their own marks from logo.svg in their folder, with the
+source noted. No season means no numbers: list them with 0 bouts.
+Special moves in fighters/<lang>/look.json name real language features. A big win draws one
+at random: never tie a move to a stat. They never touch a result. Fighters without numbers only spar. Reports and
+receipts stay off the game. They live on docs/results/index.html, written by engine/report.py:
+plain words, no game styling, every sentence worked out from the season. Playing by hand
+(web/src/play/) never touches a score, a belt or the ladder. docs/ARENA.md and error messages
+stay plain, because people read those when something is broken.

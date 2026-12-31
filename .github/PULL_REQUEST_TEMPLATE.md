@@ -1,19 +1,9 @@
 ## What is changing?
 
-- Adapter ID and, if applicable, exact compiler/runtime version:
-- Source release URL, revision and package/build identity:
-- Cases or benchmark contracts affected:
+## Checks
 
-## Evidence
-
-- [ ] I ran python3 contribute.py validate.
-- [ ] An adapter or version-only change includes its descriptor under adapters/
-      or versions/, not manually edited ranked values.
-- [ ] New workload code is reviewable and independently checked.
-- [ ] The Actions coverage artifact distinguishes passing, failed, missing,
-      and unsupported cases. Link it here when it finishes:
-
-An admission result tests this submission on a disposable runner. A maintainer
-publishes official curves separately after measuring comparable releases in
-one trusted cohort.
-
+- [ ] New fighter: `python3 arena.py fight your-lang --rounds 1` gives only right answers
+- [ ] New fighter: only `fighters/your-lang/` changed. `python3 arena.py review your-lang` shows what the reviewer will read
+- [ ] New fighter: normal code for the language, nothing worked out ahead of time
+- [ ] Nobody typed in a number: results come from a season
+- [ ] Changed web/ or engine/: tests pass and `python3 arena.py render --check` is happy

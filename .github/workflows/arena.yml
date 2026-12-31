@@ -1,0 +1,105 @@
+name: Arena
+on:
+  pull_request:
+    paths:
+      - 'fighters/**'
+      - 'engine/**'
+      - 'arena.py'
+      - 'tests/test_arena.py'
+      - '.github/workflows/arena.yml'
+  workflow_dispatch:
+    inputs:
+      rounds:
+        description: 'Rounds. A season needs 15'
+        type: string
+        default: '15'
+permissions:
+  contents: read
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  fight:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Pick who fights
+        id: card
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          ROUNDS: ${{ inputs.rounds }}
+        run: |
+          ids=''
+          rounds=1
+          if [ "$EVENT" = pull_request ]; then
+            changed=$(git diff --name-only "$BASE...HEAD")
+            # A change to the engine is everybody's problem. Otherwise only the changed folders fight.
+            if ! grep -qE '^(engine/|arena\.py|\.github/)' <<< "$changed"; then
+              for id in $(sed -n 's|^fighters/\([a-z0-9-]*\)/.*|\1|p' <<< "$changed" | sort -u); do
+                if [ -f "fighters/$id/fighter.json" ]; then ids="$ids $id"; fi
+              done
+            fi
+          else
+            [[ "$ROUNDS" =~ ^[0-9]{1,2}$ ]] || { echo 'Rounds must be a number.' >&2; exit 2; }
+            rounds=$ROUNDS
+          fi
+          echo "ids=$ids" >> "$GITHUB_OUTPUT"
+          echo "rounds=$rounds" >> "$GITHUB_OUTPUT"
+      - name: Fight
+        env:
+          IDS: ${{ steps.card.outputs.ids }}
+          ROUNDS: ${{ steps.card.outputs.rounds }}
+        run: |
+          read -ra ids <<< "$IDS"
+          python3 arena.py fight "${ids[@]}" --docker --rounds "$ROUNDS" --all-must-show --out season.json | tee result.md
+          exit "${PIPESTATUS[0]}"
+      - name: Show the result
+        if: always()
+        run: if [ -f result.md ]; then cat result.md >> "$GITHUB_STEP_SUMMARY"; fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: season
+          path: season.json
+          if-no-files-found: warn
+          retention-days: 30
+  review:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: One page about each language that changed
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          for id in $(git diff --name-only "$BASE...HEAD" | sed -n 's|^fighters/\([a-z0-9-]*\)/.*|\1|p' | sort -u); do
+            if [ -f "fighters/$id/fighter.json" ]; then python3 arena.py review "$id" --base "$BASE" >> "$GITHUB_STEP_SUMMARY"; fi
+          done
+      - name: The site with this language in it
+        run: python3 arena.py render
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: site-preview
+          path: |
+            docs/index.html
+            docs/results/index.html
+            docs/assets
+            docs/audio
+          retention-days: 14
+  rules:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest tests.test_arena -v
+      - run: python3 arena.py verify
