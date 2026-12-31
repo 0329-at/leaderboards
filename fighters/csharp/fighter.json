@@ -1,0 +1,58 @@
+{
+  "name": "C#",
+  "url": "https://dotnet.microsoft.com/languages/csharp",
+  "safety": {
+    "types": "The compiler, null included",
+    "memory": "Bounds checks and a garbage collector"
+  },
+  "skins": {
+    "coreclr": {
+      "name": "CoreCLR",
+      "how": "Compiled to bytecode. The .NET runtime compiles methods as they are called",
+      "tools": [
+        "dotnet"
+      ],
+      "version": "echo .NET SDK $(dotnet --version)",
+      "says": ".NET SDK",
+      "fetch": "dotnet restore src --artifacts-path build && dotnet restore tests --artifacts-path build",
+      "packages": "sed -nE 's|^      \"([A-Za-z][^/\"]*)/([0-9][^\"]*)\": .*|\\1 \\2|p' build/obj/*/project.assets.json | grep -v '^arena ' | sort -u",
+      "dev": {
+        "check": null,
+        "build": "dotnet build src --artifacts-path build --no-restore -v q",
+        "run": "dotnet build/bin/arena/debug/arena.dll",
+        "test": "dotnet run --project tests --artifacts-path build --no-restore"
+      },
+      "release": {
+        "build": "dotnet publish src --artifacts-path build --no-restore",
+        "run": "dotnet build/publish/arena/release/arena.dll"
+      },
+      "ships": [
+        "build/publish/arena/release"
+      ]
+    },
+    "aot": {
+      "name": "Native AOT",
+      "how": "Compiled to machine code ahead of time. Dev builds run on CoreCLR",
+      "tools": [
+        "dotnet"
+      ],
+      "version": "echo .NET SDK $(dotnet --version)",
+      "says": ".NET SDK",
+      "fetch": "dotnet restore tests --artifacts-path build && dotnet restore src --artifacts-path build -p:PublishAot=true",
+      "packages": "sed -nE 's|^      \"([A-Za-z][^/\"]*)/([0-9][^\"]*)\": .*|\\1 \\2|p' build/obj/*/project.assets.json | grep -v '^arena ' | sort -u",
+      "dev": {
+        "check": null,
+        "build": "dotnet build src --artifacts-path build --no-restore -v q",
+        "run": "dotnet build/bin/arena/debug/arena.dll",
+        "test": "dotnet run --project tests --artifacts-path build --no-restore"
+      },
+      "release": {
+        "build": "dotnet publish src --artifacts-path build --no-restore -p:PublishAot=true",
+        "run": "build/publish/arena/release/arena"
+      },
+      "ships": [
+        "build/publish/arena/release/arena"
+      ]
+    }
+  }
+}
