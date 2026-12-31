@@ -296,7 +296,17 @@ class PageTests(unittest.TestCase):
         html = page.build(SEASON)
         shell = html.replace(html.split('id="arena-data">')[1].split("</script>")[0], "")
         self.assertNotIn("http", shell)
-        self.assertEqual(html.count("</script>"), 2)
+        self.assertEqual(html.count("</script>"), 3)  # the app, what runs before it, and the numbers
+
+    def test_the_page_names_every_built_file_by_its_hash(self):
+        html = page.build(SEASON)
+        for name in ("app.css", "app.js", "ring.js", "sound.js", "words/*.js"):
+            self.assertIn(f'"{page.stamp(name)}"', html)
+        self.assertIn((page.DOCS / "assets/early.js").read_text().strip(), html)
+        built = {f.stem for f in (page.DOCS / "assets/words").glob("*.js")}
+        self.assertEqual(built | {"english"}, {f.stem for f in (bench.ROOT / "web/src/words").glob("*.json")})
+        with self.assertRaisesRegex(FileNotFoundError, "pnpm build"):
+            page.stamp("gone.js")
 
 
 class ReportTests(unittest.TestCase):

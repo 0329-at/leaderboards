@@ -244,6 +244,7 @@
 "sound.playing": "Es läuft",
 "sound.failed": "Heute keine Band",
 "sound.failed.text": "Die Musik wurde nicht geladen. Die Schläge hörst du trotzdem.",
+"sound.failed.all": "Der Ton wurde nicht geladen. Drück den Schalter noch mal.",
 "bout.shelf": "Gemessene Zahlen",
 "bout.shelf.mirror": "Gleiche Sprache, zwei Skins",
 "sound": "Ton",

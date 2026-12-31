@@ -1,5 +1,6 @@
-import { afterEach, expect, test } from 'vitest'
-import { TONGUES, prefer, t, tongue } from '../src/lib/words'
+import { afterEach, beforeAll, expect, test, vi } from 'vitest'
+import { prefer } from '../src/lib/tongues'
+import { TONGUES, WORDS, learn, speak, start, t, tongue } from '../src/lib/words'
 import english from '../src/words/english.json'
 import { load } from '../src/lib/arena'
 import { meeting, quip } from '../src/lib/showtime'
@@ -7,11 +8,17 @@ import { published } from './page'
 
 const raw = published()
 const holes = (text: string) => [...text.matchAll(/\{\w+\}/g)].map((m) => m[0]).toSorted()
+const files = Object.keys(import.meta.glob('../src/words/*.json')).map((path) => /(\w+)\.json$/.exec(path)![1]!)
+beforeAll(async () => { await Promise.all(files.map(learn)) })
 afterEach(() => { tongue.value = 'english' })
+
+test('the menu lists every file, and nothing else', () => {
+  expect(TONGUES.map((l) => l.code).toSorted()).toEqual(files.toSorted())
+})
 
 test('every translation keeps the same blanks and invents no tokens', () => {
   const extra = (key: string) => /^(move|talk|how)\./.test(key)
-  for (const { code, words } of TONGUES) {
+  for (const [code, words] of Object.entries(WORDS)) {
     for (const [key, text] of Object.entries(words)) {
       if (extra(key)) continue
       expect(Object.keys(english), `${code}: ${key}`).toContain(key)
@@ -21,7 +28,7 @@ test('every translation keeps the same blanks and invents no tokens', () => {
 })
 
 test('trash talk stays free of digits in every language', () => {
-  for (const { code, words } of TONGUES) {
+  for (const [code, words] of Object.entries(WORDS)) {
     for (const [key, lines] of Object.entries(words)) {
       if (!key.startsWith('talk.')) continue
       for (const line of lines as string[]) {
@@ -36,7 +43,7 @@ test('trash talk stays free of digits in every language', () => {
 test('translations are complete, and nobody talks two languages at once', () => {
   const data = load(raw)
   const moods = Object.keys(data.show.anyone) as (keyof typeof data.show.anyone)[]
-  for (const { code, words } of TONGUES) {
+  for (const [code, words] of Object.entries(WORDS)) {
     if (code === 'english') continue
     expect(Object.keys(english).filter((key) => !words[key]), code).toEqual([])
     tongue.value = code
@@ -69,6 +76,24 @@ test('the link wins, then your last choice, then your browser', () => {
     expect(prefer(null, null, ['zh-Hans-HK'])).toBe('schinese')
     expect(prefer(null, null, ['zh'])).toBe('schinese')
   }
+})
+
+test('the page waits for its language, and stays as it is when that never comes', async () => {
+  window.localStorage.clear()
+  vi.spyOn(navigator, 'languages', 'get').mockReturnValue(['ja'])
+  const begun = start()
+  expect(tongue.value).toBe('english')
+  expect(await begun).toBe(true)
+  expect([tongue.value, document.documentElement.lang]).toEqual(['japanese', 'ja'])
+  // A file that can't be had: nothing changes, and nothing is remembered.
+  await speak('klingon').catch(() => {})
+  expect(tongue.value).toBe('japanese')
+  expect(window.localStorage.getItem('language')).toBeNull()
+  // The last choice wins, whatever arrives first.
+  await Promise.all([speak('korean').catch(() => {}), speak('german')])
+  expect([tongue.value, window.localStorage.getItem('language')]).toEqual(['german', 'german'])
+  vi.restoreAllMocks()
+  window.localStorage.clear()
 })
 
 test('a token nobody translated falls back to English', () => {
