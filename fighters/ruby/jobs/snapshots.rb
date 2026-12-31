@@ -23,7 +23,7 @@ def snapshots(seed, n)
   end
   total = 0
   n.times do
-    node = versions[dice.roll % n]
+    node = versions[dice.roll % n] #: Tree?
     key = dice.roll >> 12
     last = 0
     while node && last != key
