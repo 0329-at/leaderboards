@@ -21,11 +21,19 @@ export function useArena(): Arena {
 /** How long both stand there, ready, before character select closes. */
 const READY_MS = 900
 
+/** Takes one out of the list, at random. */
+const draw = <T>(list: T[]) => list.splice(Math.floor(Math.random() * list.length), 1)[0]
+
 /** Everything the page knows: who is in, who is picked, their colours, and the running bout. */
 export function createArena(raw: RawData) {
   const data = reactive(load(raw))
   const find = (id: string | null) => seek(data, id)
-  const picks = reactive([data.fighters[0]!, data.fighters[1] ?? data.fighters[0]!]) as [Fighter, Fighter]
+  // Whoever a link names. Everybody else meets two languages at random, with numbers if there are enough of those.
+  const asked = new URLSearchParams(window.location.search)
+  const named = [find(asked.get('p1')), find(asked.get('p2'))]
+  const free = data.fighters.filter((f) => !named.some((g) => g?.lang === f.lang))
+  const pool = [free.filter((f) => f.loads), free].find((some) => some.length > 1) ?? [...data.fighters]
+  const picks = reactive(named.map((f) => f ?? draw(pool) ?? data.fighters[0]!)) as [Fighter, Fighter]
   /** Whoever a click would swap. They stand in the lit ring. */
   const corner = ref<Corner>(0)
   /** Set while character select is open: whom each corner looks at, and who is sure. The ring only hears about it once everybody is. */
@@ -138,9 +146,8 @@ export function createArena(raw: RawData) {
 
   function shuffle() {
     const pool = [...data.fighters]
-    const any = <T>(list: T[]) => list.splice(Math.floor(Math.random() * list.length), 1)[0]
-    const draw = () => { const f = any(pool); return f && any(team(data, f)) }
-    seat(draw() ?? picks[0], draw() ?? picks[1])
+    const next = () => { const f = draw(pool); return f && draw([...team(data, f)]) }
+    seat(next() ?? picks[0], next() ?? picks[1])
     enter(0)
     enter(1)
   }
@@ -156,15 +163,12 @@ export function createArena(raw: RawData) {
     saveColors()
   }
 
-  // What the visitor, or whoever sent them the link, chose earlier.
+  // The colours the visitor chose earlier.
   try {
     for (const [id, hex] of Object.entries(JSON.parse(recall('colours') ?? '{}') as Record<string, unknown>)) {
       if (typeof hex === 'string' && isHex(hex)) for (const f of data.skins) if (f.lang === id) f.color = hex.toLowerCase()
     }
   } catch { /* not ours */ }
-  const asked = new URLSearchParams(window.location.search)
-  picks[0] = find(asked.get('p1')) ?? picks[0]
-  picks[1] = find(asked.get('p2')) ?? picks[1]
 
   // The bell ends the picking. Whoever stands there now fights.
   watch(() => bout.status.value !== 'idle' || play.status.value !== 'off', (busy) => { if (busy) cancel() })
