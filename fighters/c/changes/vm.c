@@ -36,7 +36,9 @@ static uint32_t execute(const Step *code, uint32_t *slots) {
     uint32_t memory[256] = {0}, stack[64] = {0}, top = 0;
     for (const Step *at = code;;) {
         Step step = *at++;
-        assert(top < 64 && top >= (step.op >= STORE ? 2U : step.op >= SET));
+        assert(top < 64);
+        assert(step.op < SET || top >= 1);
+        assert(step.op < STORE || top >= 2);
         switch (step.op) {
         case PUSH: stack[top++] = step.arg; break;
         case GET: stack[top++] = slots[step.arg]; break;
