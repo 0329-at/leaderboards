@@ -62,9 +62,9 @@ def sheet(lang, base=None):
     out = [f"# {card['name']}", "", card["url"], "", "## Checked for you", "",
            "- The folder has everything it needs, and `fighter.json` is well formed", "- `look.json` and the logo hold only data, and every name in them exists"]
     if base:
-        others = [f for f in changed(base) if not f.startswith(f"fighters/{lang}/")]
+        others = [f for f in changed(base) if not f.startswith(f"fighters/{lang}/") and f != f".github/workflows/lang-{lang}.yml"]
         out.append(f"- **It also changes {len(others)} files outside its folder:** " + ", ".join(f"`{f}`" for f in others[:12]) + (" …" if len(others) > 12 else "") if others
-                   else f"- It changes nothing outside `fighters/{lang}/`")
+                   else f"- It changes nothing outside `fighters/{lang}/` and its generated workflow")
     lines = {other: code.measure(bench.HOME / other)["lines"] for other in looks}
     rest = [n for other, n in lines.items() if other != lang]
     out += [f"- {lines[lang]} lines of source. The others have {min(rest)} to {max(rest)}, and {statistics.median(rest):.0f} in the middle", "",

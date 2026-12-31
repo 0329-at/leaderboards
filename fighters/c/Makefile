@@ -1,4 +1,4 @@
-# make dev and make release build into build/dev and build/release.
+# make dev and make release build into build/dev and build/release. make test runs the unit tests.
 # Needs the development packages of cJSON, GMP, OpenSSL and uthash.
 BREW = $(wildcard /opt/homebrew)
 CFLAGS = -std=gnu11 -Wall -Wextra $(BREW:%=-I%/include)
@@ -19,4 +19,9 @@ endef
 $(eval $(call build,dev))
 $(eval $(call build,release))
 
-.PHONY: dev release
+test: build/dev/check
+	build/dev/check
+build/dev/check: $(patsubst %.c,build/dev/%.o,$(wildcard jobs/*.c tests/*.c))
+	$(CC) $^ $(LDLIBS) -o $@
+
+.PHONY: dev release test

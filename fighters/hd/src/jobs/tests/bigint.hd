@@ -1,0 +1,9 @@
+use pkg.jobs.bigint.{run}
+
+tests:
+    use std.testing.assert_equal
+
+    it("bigint gives the known answers"):
+        assert_equal(run(1, 5, 2), 0xb8b10f3d)
+        assert_equal(run(9, 5, 2), 0x0821646c)
+        assert_equal(run(2026, 5, 2), 0x9079bbb2)

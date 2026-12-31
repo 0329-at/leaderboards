@@ -6,6 +6,7 @@ work ahead. Every round does this for every skin, in a new order:
   cold     a clean copy, one edited number, build, and all 20 jobs right on tiny questions
   warm     another edited number, the same command, with whatever the first run left behind
   still    the same command again with nothing changed
+  test     cold and warm once more, but the fighter's own 20 unit tests have to pass instead
   startup  five fresh programs, each answering one tiny question
   jobs     one fresh program per job, asked for at least a second
 The arena supplies the questions and checks every answer. A fighter supplies only code.
@@ -78,6 +79,7 @@ def check(lang, card, folder):
     need(hits == 1, f"{lang}: the source must contain {oracle.SALT} exactly once, it has {hits}. The dev loop changes it")
     wanted = sorted(oracle.CHANGES)
     need(sorted(p.stem.lower() for p in code.changes(folder)) == wanted, f"{lang}: changes/ needs one file each for {', '.join(wanted)}")
+    check_tests(lang, folder)
     dockerfile = Path(folder) / "Dockerfile"
     stages = re.findall(r"(?mi)^FROM .+ AS (\S+)$", dockerfile.read_text()) if dockerfile.is_file() else []
     for name, skin in card["skins"].items():
@@ -86,6 +88,19 @@ def check(lang, card, folder):
             need(stage in stages, f"{lang}: the Dockerfile needs a stage called {stage}")
     return {f"{lang}-{name}": {**skin, "lang": lang, "kit": name, "skin": skin["name"], "name": card["name"], "url": card["url"]}
             for name, skin in card["skins"].items()}
+
+
+def check_tests(lang, folder):
+    """One file per job, and in it the right answers to that job's three cases. Returns {job: (file, answers)}."""
+    texts, found = {p.relative_to(folder).as_posix(): p.read_text(errors="replace") for p in code.tests(folder)}, {}
+    for job in JOBS:
+        wants = [f"0x{oracle.answer(question)}" for question in cases(job)]
+        homes = {next((name for name, text in texts.items() if want in text), None) for want in wants}
+        need(None not in homes and len(homes) == 1 and all(sum(text.count(want) for text in texts.values()) == 1 for want in wants),
+             f"{lang}: the unit test of {job} must expect each of these once, in one file: " + ", ".join(f"{q} is {w}" for q, w in zip(cases(job), wants)))
+        found[job] = (homes.pop(), wants)
+    need(len({name for name, _ in found.values()}) == len(JOBS), f"{lang}: every job needs a test file of its own")
+    return found
 
 
 def check_skin(ident, card):
@@ -98,9 +113,10 @@ def check_skin(ident, card):
         need(card[key] is None or short(card[key]), f"{ident}: {key} must be a command or null")
     need(card["tools"] and all(re.fullmatch(r"[A-Za-z0-9._+-]+", t) for t in card["tools"]), f"{ident}: tools are bare command names")
     for key in ("dev", "release"):
-        need(isinstance(card[key], dict) and set(card[key]) == {"build", "run"}, f"{ident}: {key} needs exactly build, run")
+        steps = {"build", "run", "test"} if key == "dev" else {"build", "run"}
+        need(isinstance(card[key], dict) and set(card[key]) == steps, f"{ident}: {key} needs exactly {', '.join(sorted(steps))}")
         need(card[key]["build"] is None or short(card[key]["build"]), f"{ident}: {key} build must be a command or null")
-        need(short(card[key]["run"]), f"{ident}: {key} run must be a command")
+        need(all(short(card[key][step]) for step in steps - {"build"}), f"{ident}: {key} run and test must be commands")
     need(card["ships"] and all(short(p) and not p.startswith("/") and ".." not in p for p in card["ships"]), f"{ident}: ships must stay inside the folder")
 
 
@@ -109,7 +125,7 @@ def pins(card):
     said = json.dumps({key: card[key] for key in ("tools", "fetch", "dev", "release", "ships")}, sort_keys=True)
     home = HOME / card["lang"]
     return {"commands": hashlib.sha256(said.encode()).hexdigest(),
-            **{p.relative_to(home).as_posix(): digest(p) for p in [*code.sources(home), *code.changes(home), home / "Dockerfile"]}}
+            **{p.relative_to(home).as_posix(): digest(p) for p in [*code.files(home), *code.changes(home), home / "Dockerfile"]}}
 
 
 def load():
@@ -144,11 +160,16 @@ def find(tool, override=None):
 
 def salt(rnd, step):
     """A number nobody has seen, for the edit."""
-    return oracle.SALT + 8 * (2 * rnd + step + 1)
+    return oracle.SALT + 8 * (4 * rnd + step + 1)
 
 
 def tiny(jobs=(*JOBS, *CHORES)):
     return [f"{job} {SEEDS[0]} {TINY[job]}" for job in jobs]
+
+
+def cases(job):
+    """What every language's unit test of this job asks."""
+    return [f"{job} {seed} {TINY[job]}" for seed in (1, 9, 2026)]
 
 
 def full(job):
@@ -172,17 +193,18 @@ class Fighter:
         source = root / "source"
         home = HOME / card["lang"]
         if container:  # nothing left over from this machine goes in
-            for path in code.sources(home):
+            for path in code.files(home):
                 (source / path.relative_to(home)).parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy(path, source / path.relative_to(home))
             image = place.build_image(home, f"{card['kit']}-dev")
             self.make = lambda name, image=image: place.Box(root / name, source, image, share)
         else:
-            shutil.copytree(home, source, ignore=shutil.ignore_patterns("fighter.json", "Dockerfile", "changes", *code.OUTPUTS - {"lib", "node_modules"}))
+            shutil.copytree(home, source, ignore=shutil.ignore_patterns("fighter.json", "Dockerfile", "changes", *code.OUTPUTS - {"lib", "testlib", "node_modules"}))
             self.make = lambda name: place.Here(root / name, source, tools, share / "clock")
         self.root = root
         self.salted = next((p.relative_to(source).as_posix(), p.read_text()) for p in source.rglob("*")
                            if p.is_file() and str(oracle.SALT) in p.read_text(errors="replace"))
+        self.tests = {job: (name, (source / name).read_text(), wants) for job, (name, wants) in check_tests(card["lang"], home).items()}
         self.dev, self.ring = self.make("dev"), self.make("ring")
         for spot in (self.dev, self.ring):
             if card["fetch"]:
@@ -222,6 +244,34 @@ class Fighter:
         done = self.ask(self.dev, ["sh", "-c", command], tiny(JOBS), tree=tree, answer=lambda q, said: oracle.right(q, said, self.number))
         return done["family"] if tree else done["since"][-1]
 
+    def test(self, number=None, broken=None):
+        """The other lane: change the code and its unit test, then run all 20 the way this language's people do."""
+        name, text = self.salted
+        files = {name: text.replace(str(oracle.SALT), str(number or oracle.SALT))}
+        for job in {"mix", broken or "mix"}:
+            at, words, wants = self.tests[job]
+            for question, want in zip(cases(job), wants):
+                words = words.replace(want, f"0x{oracle.answer(question, number or oracle.SALT)}")
+            files[at] = words
+        if broken:  # one digit off, in one of the three
+            at, words, wants = self.tests[broken]
+            wrong = wants[JOBS.index(broken) % 3]
+            files[at] = words.replace(wrong, wrong[:2] + format(int(wrong[2], 16) ^ 4, "x") + wrong[3:])
+        self.dev.write(files)
+        return self.ask(self.dev, ["sh", "-c", f"{{ {self.card['dev']['test']}; }} </dev/null >&2"], [])["wall"]
+
+    def try_tests(self):
+        """A test that can't fail is no test. Each one gets a wrong answer to expect, once, and has to notice."""
+        self.dev.fresh()
+        self.test()
+        for job in JOBS:
+            try:
+                self.test(broken=job)
+            except ValueError:
+                self.dev.write({self.tests[job][0]: self.tests[job][1]})
+            else:
+                raise ValueError(f"the unit test of {job} passes with a wrong answer in it")
+
     def prepare(self):
         """The things measured once: the release build, the disk and the memory of a cold loop."""
         release, out = self.card["release"], {}
@@ -237,6 +287,7 @@ class Fighter:
         self.argv = shlex.split(release["run"])
         self.ask(self.ring, self.argv, tiny(), answer=oracle.right)  # chores too
         self.try_changes()
+        self.try_tests()
         cold = []
         for n in range(EXTRAS):
             self.dev.fresh()
@@ -276,6 +327,8 @@ class Fighter:
     def fight(self, rnd):
         self.dev.fresh()
         out = {"cold": self.loop(salt(rnd, 0)), "warm": self.loop(salt(rnd, 1)), "still": self.loop(None)}
+        self.dev.fresh()
+        out["test"] = [self.test(salt(rnd, 2)), self.test(salt(rnd, 3))]
         starts = [self.ask(self.ring, self.argv, tiny(["mix"])) for _ in range(STARTS)]
         out["startup"] = [[s["since"][0], s["peak"]] for s in starts]
         out["jobs"] = {}
@@ -312,8 +365,9 @@ def machine(container):
         cpu = place.must(["/usr/sbin/sysctl", "-n", "machdep.cpu.brand_string"]).strip()
         name = "macOS " + platform.mac_ver()[0]
     else:
-        found = re.search(r"(?m)^model name\s*:\s*(.+)$", Path("/proc/cpuinfo").read_text())
-        cpu, name = found[1] if found else "unknown CPU", platform.freedesktop_os_release().get("PRETTY_NAME", "Linux")
+        # ARM processors only have a name in lscpu.
+        found = re.search(r"(?m)^\s*model name\s*:\s*(.+)$", Path("/proc/cpuinfo").read_text() + place.run(["lscpu"]).stdout, re.I)
+        cpu, name = found[1].strip() if found else "unknown CPU", platform.freedesktop_os_release().get("PRETTY_NAME", "Linux")
     env = os.environ
     run = f"{env['GITHUB_SERVER_URL']}/{env['GITHUB_REPOSITORY']}/actions/runs/{env['GITHUB_RUN_ID']}" if env.get("GITHUB_ACTIONS") else None
     return {"system": name, "arch": platform.machine(), "cpu": cpu, "cpus": os.cpu_count(), "ci_run": run,
@@ -374,6 +428,39 @@ def season(ids=None, rounds=15, overrides=None, container=False, log=print):
     return data
 
 
+def together(parts, rounds):
+    """The card of a merged season. Inside a language the order was shuffled as always."""
+    halves = [order(part["fighters"], rounds) for _, part in sorted(parts.items())]
+    return [[ident for half in halves for ident in half[n]] for n in range(rounds)]
+
+
+def merge(seasons):
+    """One season from runs of one language each. Those ran on machines of their own, so the machines must be alike."""
+    need(seasons, "nothing to merge")
+    first, parts, roster = seasons[0], {}, load()
+    for one in seasons:
+        need(all(ident in roster for ident in one["absent"]), "a fighter in there is not in this checkout")
+        langs = sorted({*one["code"], *(roster[ident]["lang"] for ident in one["absent"])})
+        need(len(langs) == 1 and "parts" not in one, "merge takes files with one language each")
+        need(langs[0] not in parts, f"{langs[0]} is in there twice")
+        for key, what in (("rules", "rules"), ("rounds", "number of rounds"), ("answers", "answers")):
+            need(one[key] == first[key], f"{langs[0]} has another {what} than the rest")
+        for key in ("cpu", "cpus", "arch", "system", "image"):
+            need(one["machine"][key] == first["machine"][key], f"{langs[0]} ran on another machine: {key} is {one['machine'][key]}, not {first['machine'][key]}. Run it again")
+        parts[langs[0]] = {"fighters": sorted(one["fighters"]), "started": one.get("started"), "finished": one.get("finished"), "ci_run": one["machine"]["ci_run"]}
+    parts = {lang: part for lang, part in sorted(parts.items()) if part["fighters"]}
+    need(parts, "nobody could fight")
+    runs = [part["ci_run"] for part in parts.values()]
+    data = {**first, "machine": {**first["machine"], "ci_run": runs[0] if all(runs) else None}, "parts": parts, "order": together(parts, first["rounds"]), "started": min(p["started"] for p in parts.values()), "finished": max(p["finished"] for p in parts.values())}
+    for key in ("absent", "code", "fighters"):
+        data[key] = {k: v for one in seasons for k, v in one[key].items()}
+        data[key] = dict(sorted(data[key].items()))
+    runs = {(r["round"], r["fighter"]): r for one in seasons for r in one["runs"]}
+    need(len(runs) == sum(len(one["runs"]) for one in seasons), "some rounds are in there twice")
+    data["runs"] = [runs[n, ident] for n, card in enumerate(data["order"]) for ident in card]
+    return data
+
+
 def packages(fighter):
     """The exact versions that took part. The files only name ranges, and CI resolves them."""
     if not fighter.card["packages"]:
@@ -396,7 +483,10 @@ def verify(data):
     need(data.get("schema") == 2, "this season is from older rules. Run a new one")
     need(data["rules"] == {name: digest(ROOT / name) for name in RULES}, "this season used other rules. Run a new one")
     roster = load()
-    need(data["order"] == order(data["fighters"], data["rounds"]), "the order of play was changed")
+    parts = data.get("parts")
+    if parts:
+        need(sorted(i for p in parts.values() for i in p["fighters"]) == sorted(data["fighters"]), "the parts don't add up")
+    need(data["order"] == (together(parts, data["rounds"]) if parts else order(data["fighters"], data["rounds"])), "the order of play was changed")
     for ident, info in data["fighters"].items():
         need(ident in roster, f"{ident}: no such fighter")
         need(info["pins"] == pins(roster[ident]), f"{ident}: its source or commands changed since the season. Run a new one")
@@ -405,7 +495,7 @@ def verify(data):
         if "error" in run:
             continue
         need(set(run["jobs"]) == set(JOBS), f"{run['fighter']}: jobs are missing in round {run['round']}")
-        numbers = [run["cold"], run["warm"], run["still"], *(n for s in run["startup"] for n in s), *(n for j in run["jobs"].values() for n in j[:5])]
+        numbers = [run["cold"], run["warm"], run["still"], *run["test"], *(n for s in run["startup"] for n in s), *(n for j in run["jobs"].values() for n in j[:5])]
         need(all(isinstance(n, int) and n > 0 for n in numbers), f"{run['fighter']}: empty reading in round {run['round']}")
     known = answers()
     need(data["answers"] == {job: [known[q] for q in full(job)] for job in JOBS}, "the published answers are wrong")

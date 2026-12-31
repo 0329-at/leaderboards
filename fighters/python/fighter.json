@@ -14,7 +14,8 @@
       "packages": null,
       "dev": {
         "build": null,
-        "run": "python3 main.py"
+        "run": "python3 main.py",
+        "test": "python3 -m unittest discover -q -s tests -t ."
       },
       "release": {
         "build": null,
@@ -37,7 +38,8 @@
       "packages": null,
       "dev": {
         "build": null,
-        "run": "pypy3 main.py"
+        "run": "pypy3 main.py",
+        "test": "pypy3 -m unittest discover -q -s tests -t ."
       },
       "release": {
         "build": null,

@@ -1,0 +1,9 @@
+use pkg.jobs.regex.{run}
+
+tests:
+    use std.testing.assert_equal
+
+    it("regex gives the known answers"):
+        assert_equal(run(1, 50), 0x87205c18)
+        assert_equal(run(9, 50), 0x6b5d1a4e)
+        assert_equal(run(2026, 50), 0x09eb6b7f)

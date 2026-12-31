@@ -18,7 +18,7 @@ import urllib.request
 TABLE_URL = "https://openaipublic.blob.core.windows.net/encodings/o200k_base.tiktoken"
 TABLE_SHA256 = "446a9538cb6c348e3516120d7c08b09f57c36495e2acfffe59a5bf8b0cfb1a2d"
 NOT_SOURCE = {"fighter.json", "look.json", "Dockerfile", ".DS_Store", "Cargo.lock", "package-lock.json"}
-OUTPUTS = {"build", "target", "zig-out", ".zig-cache", "node_modules", "lib", "__pycache__", "changes"}
+OUTPUTS = {"build", "target", "zig-out", ".zig-cache", "node_modules", "lib", "testlib", "__pycache__", "changes"}
 
 SLASHES = r"//[^\n]*|/\*.*?\*/"
 QUOTED = r'"(?:\\.|[^"\\\n])*"'
@@ -46,8 +46,8 @@ def need(ok, message):
         raise ValueError(message)
 
 
-def sources(folder):
-    """Everything a fighter wrote for the 24 programs, build files included."""
+def files(folder):
+    """Everything a fighter wrote: its programs, its build files and its unit tests."""
     found = []
     for path in sorted(Path(folder).rglob("*")):
         inside = path.relative_to(folder).parts
@@ -57,6 +57,20 @@ def sources(folder):
         if path.is_file():
             found.append(path)
     return found
+
+
+def is_test(path):
+    """In a folder called tests, or named the way Go wants it."""
+    return "tests" in path.parts or path.stem.endswith("_test")
+
+
+def sources(folder):
+    """The 24 programs and their build files. Unit tests don't count as size."""
+    return [p for p in files(folder) if not is_test(p.relative_to(folder))]
+
+
+def tests(folder):
+    return [p for p in files(folder) if is_test(p.relative_to(folder))]
 
 
 def changes(folder):

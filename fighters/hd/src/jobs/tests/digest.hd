@@ -1,0 +1,9 @@
+use pkg.jobs.digest.{run}
+
+tests:
+    use std.testing.assert_equal
+
+    it("digest gives the known answers"):
+        assert_equal(run(1, 100, 3), 0x096af1d8)
+        assert_equal(run(9, 100, 3), 0x26031f4c)
+        assert_equal(run(2026, 100, 3), 0xe3742221)

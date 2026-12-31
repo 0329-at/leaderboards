@@ -14,7 +14,8 @@
       "packages": "dpkg-query -W libcjson-dev libgmp-dev libssl-dev uthash-dev",
       "dev": {
         "build": "make -s dev CC=gcc",
-        "run": "build/dev/arena"
+        "run": "build/dev/arena",
+        "test": "make -s test CC=gcc"
       },
       "release": {
         "build": "make -s release CC=gcc",
@@ -36,7 +37,8 @@
       "packages": "dpkg-query -W libcjson-dev libgmp-dev libssl-dev uthash-dev",
       "dev": {
         "build": "make -s dev CC=clang",
-        "run": "build/dev/arena"
+        "run": "build/dev/arena",
+        "test": "make -s test CC=clang"
       },
       "release": {
         "build": "make -s release CC=clang",

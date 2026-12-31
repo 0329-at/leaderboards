@@ -3,11 +3,12 @@ from html import escape
 import importlib.util
 import json
 import math
+import re
 from pathlib import Path
 import tempfile
 import unittest
 
-from engine import bench, code, look, oracle, page, place, report, review, roster, score
+from engine import bench, ci, code, look, oracle, page, place, report, review, roster, score
 
 spec = importlib.util.spec_from_file_location("pretend", Path(__file__).with_name("pretend.py"))
 pretend = importlib.util.module_from_spec(spec)
@@ -35,16 +36,20 @@ class ScoreTests(unittest.TestCase):
     def test_one_round_cannot_win_everything(self):
         full = score.match([0] * 6, [1] + [0] * 5, "a=====")
         self.assertEqual(full, score.match([0] * 6, [50] + [0] * 5, "a====="))
-        self.assertIsNone(score.match([0] * 6, [.1] + [0] * 5, "a=====")["winner"])
+        self.assertIsNone(score.match([0] * 6, [.05] + [0] * 5, "a=====")["winner"])
         self.assertEqual(score.match([0] * 6, [1] * 6, "aaaaaa")["score"], 100)
 
-    def test_a_round_needs_a_clear_gap_and_enough_runs(self):
+    def test_only_the_same_number_is_a_dead_heat(self):
+        self.assertEqual([score.verdict(.2, .2001), score.verdict(.2001, .2), score.verdict(.2, .2)], ["a", "b", "="])
+        self.assertEqual([score.verdict(None, .2), score.verdict(.2, None), score.verdict(None, None)], ["="] * 3)
+
+    def test_the_results_page_is_only_sure_of_a_clear_gap_over_enough_runs(self):
         near, far = [i % 3 / 100 for i in range(10)], [.2 + i % 3 / 100 for i in range(10)]
-        self.assertEqual(score.verdict(near, far), "a")
-        self.assertEqual(score.verdict(far, near), "b")
-        self.assertEqual(score.verdict(near, [v + .005 for v in near]), "=")
-        self.assertEqual(score.verdict(near[:7], far[:7]), "=")
-        self.assertEqual(score.verdict([0] * 10, [-.3, .3] * 5), "=")
+        self.assertTrue(score.sure(near, far))
+        self.assertFalse(score.sure(far, near))
+        self.assertFalse(score.sure(near, [v + .005 for v in near]))
+        self.assertFalse(score.sure(near[:7], far[:7]))
+        self.assertFalse(score.sure([0] * 10, [-.3, .3] * 5))
 
     def test_the_interval_really_is_95_percent(self):
         for n in range(8, 31):
@@ -113,6 +118,23 @@ class CardTests(unittest.TestCase):
             (Path(tmp) / "main.go").write_text("package main")
             with self.assertRaisesRegex(ValueError, "exactly once"):
                 card(tmp)
+
+    def test_every_job_has_its_own_unit_test(self):
+        for card in sorted(bench.HOME.glob("*/fighter.json")):
+            homes = bench.check_tests(card.parent.name, card.parent)
+            self.assertEqual(len({home for home, _ in homes.values()}), 20, card.parent.name)
+        with tempfile.TemporaryDirectory() as tmp:
+            for test in code.tests(GO):
+                into = Path(tmp) / test.relative_to(GO)
+                into.parent.mkdir(parents=True, exist_ok=True)
+                text = test.read_text()
+                into.write_text(text.replace("0x", "0y", 1) if test.name.startswith("vm") else text)
+            with self.assertRaisesRegex(ValueError, "unit test of vm must expect"):
+                bench.check_tests("go", Path(tmp))
+
+    def test_unit_tests_are_not_counted_as_source(self):
+        self.assertTrue(code.tests(GO))
+        self.assertFalse(set(code.tests(GO)) & set(code.sources(GO)))
 
     def test_nobody_always_goes_first(self):
         cards = bench.order(list("abcdef"), 10)
@@ -186,6 +208,37 @@ class SeasonTests(unittest.TestCase):
         self.assertNotIn(run["fighter"], roster.results(data)["parts"])
 
 
+class MergeTests(unittest.TestCase):
+    def alone(self, *langs):
+        """The pretend season as CI makes it: every language by itself."""
+        whole, cards, out = pretend.season(), bench.load(), []
+        for lang in langs:
+            mine = {k: v for k, v in whole["fighters"].items() if cards[k]["lang"] == lang}
+            order = bench.order(mine, whole["rounds"])
+            runs = {(r["round"], r["fighter"]): r for r in whole["runs"]}
+            out.append(copy.deepcopy({**whole, "schema": 2, "rules": {n: bench.digest(bench.ROOT / n) for n in bench.RULES}, "answers": {}, "fighters": mine, "order": order,
+                                      "code": {lang: whole["code"][lang]}, "runs": [runs[n, i] for n, card in enumerate(order) for i in card]}))
+        return out
+
+    def test_languages_measured_apart_make_one_season(self):
+        season = bench.merge(self.alone("go", "c", "python"))
+        self.assertEqual(list(season["parts"]), ["c", "go", "python"])
+        self.assertEqual([(r["round"], r["fighter"]) for r in season["runs"]], [(n, i) for n, card in enumerate(season["order"]) for i in card])
+        self.assertIn("machines of the same kind", report.build(season))
+        roster.table(season)
+
+    def test_machines_must_be_alike_and_nobody_comes_twice(self):
+        one, two = self.alone("go", "c")
+        two["machine"]["cpu"] = "something else"
+        with self.assertRaisesRegex(ValueError, "c ran on another machine: cpu"):
+            bench.merge([one, two])
+        with self.assertRaisesRegex(ValueError, "go is in there twice"):
+            bench.merge([one, one])
+
+    def test_every_language_has_its_workflow(self):
+        self.assertFalse(ci.write(check=True))
+
+
 class PageTests(unittest.TestCase):
     def test_every_measured_stat_has_all_its_parts(self):
         for ident, six in roster.results(SEASON)["parts"].items():
@@ -223,6 +276,16 @@ class PageTests(unittest.TestCase):
         self.assertEqual(sum(g >= score.cutoff(gaps[:20], 90) for g in gaps[:20]), 10)  # mostly draws: half of the wins at most
         self.assertIsNone(score.cutoff([], 90))
 
+    def test_a_preview_leaves_the_published_pages_alone(self):
+        before = (page.DOCS / "index.html").read_bytes()
+        with tempfile.TemporaryDirectory() as folder:
+            mine = Path(folder) / "mine.json"
+            mine.write_text(json.dumps(pretend.season()))
+            page.preview(mine, Path(folder) / "site")
+            self.assertIn("INVENTED TEST DATA", (Path(folder) / "site/index.html").read_text())
+            self.assertTrue((Path(folder) / "site/assets/app.js").exists())
+        self.assertEqual(before, (page.DOCS / "index.html").read_bytes())
+
     def test_the_page_asks_no_other_host_for_anything(self):
         html = page.build(SEASON)
         shell = html.replace(html.split('id="arena-data">')[1].split("</script>")[0], "")
@@ -242,6 +305,12 @@ class ReportTests(unittest.TestCase):
         for ident, (low, high) in facts.range.items():
             self.assertLessEqual(low, facts.score[ident])
             self.assertLessEqual(facts.score[ident], high)
+
+    def test_links_to_other_sites_open_in_a_new_tab(self):
+        links = re.findall(r'<a [^>]*href="http[^>]*>', report.build(SEASON))
+        self.assertTrue(links)
+        for link in links:
+            self.assertIn('target="_blank" rel="noopener"', link)
 
     def test_the_same_season_gives_the_same_page(self):
         self.assertEqual(report.build(SEASON), report.build(SEASON))

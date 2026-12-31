@@ -37,6 +37,7 @@ def season(rounds=8, seed=4):
                 spent = about(2 * its["speed"] * bias, MS)
                 jobs[job] = [spent, int((its["memory"] * (1 + bias * 2) + 2) * MIB), 10**9, 10**9, 500, [spent * 3, spent]]
             made["runs"].append({"round": n, "fighter": ident, "warm": about(its["warm"], MS), "cold": about(its["warm"] * 4, MS), "still": about(its["warm"] / 2, MS),
+                                 "test": [about(its["warm"] * 5, MS), about(its["warm"] * 1.4, MS)],
                                  "startup": [[about(its["start"], MS), int((its["memory"] + 2) * MIB)] for _ in range(5)], "jobs": jobs})
     return made
 

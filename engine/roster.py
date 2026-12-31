@@ -17,7 +17,7 @@ MIB = 2**20
 # many times better counts as a full win. A full win is set once per season and never per language.
 AXES = {
     "expressiveness": (("size", "tokens", 2), ("boilerplate", "x", 1.25), ("change", "tokens", 2)),
-    "dev-loop": (("warm", "ms", 8), ("cold", "ms", 8)),
+    "dev-loop": (("warm", "ms", 8), ("cold", "ms", 8), ("test-warm", "ms", 8), ("test-cold", "ms", 8)),
     "startup": (("time", "ms", 8), ("memory", "MiB", 8)),
     "peak": tuple((group.lower().replace(" ", "-"), "ms", 8) for group in bench.GROUPS),
     "memory": tuple((group.lower().replace(" ", "-"), "MiB", 8) for group in bench.GROUPS),
@@ -51,7 +51,7 @@ def rounds(season, ident, lang):
     for run in (r for r in season["runs"] if r["fighter"] == ident):
         start, held = (median(s[n] for s in run["startup"]) for n in (0, 1))
         jobs = run["jobs"]
-        parts = (size, [run["warm"] / 1e6, run["cold"] / 1e6], [start / 1e6, held / MIB],
+        parts = (size, [ns / 1e6 for ns in (run["warm"], run["cold"], *run["test"][::-1])], [start / 1e6, held / MIB],
                  [mean(jobs[j][0] / 1e6 for j in group) for group in bench.GROUPS.values()],
                  [mean(spare(jobs[j][1], held) for j in group) for group in bench.GROUPS.values()], disk)
         for row, given in zip(out, parts):
@@ -69,15 +69,14 @@ def results(season):
     One failure and a fighter has no numbers at all. A stat that was not measured belongs to nobody."""
     langs = {k: v["lang"] for k, v in bench.load().items()}
     failed = {r["fighter"] for r in season["runs"] if "error" in r}
-    parts, loads, paired = {}, {}, {}
+    parts, loads = {}, {}
     for ident in season["fighters"]:
         if ident in failed:
             continue
         rows = rounds(season, ident, langs[ident])
         parts[ident] = [[round(median(column), 3) for column in zip(*row)] if row[0] else None for row in rows]
         loads[ident] = [round(score.load(p, s), 4) if p else None for p, s in zip(parts[ident], scales())]
-        paired[ident] = [[score.load(p, s) for p in row] if row[0] else [] for row, s in zip(rows, scales())]
-    calls = {(a, b): "".join(score.verdict(paired[a][i], paired[b][i]) for i in range(len(AXES))) for a, b in combinations(parts, 2)}
+    calls = {(a, b): "".join(score.verdict(loads[a][i], loads[b][i]) for i in range(len(AXES))) for a, b in combinations(parts, 2)}
     flip = {"a": "b", "b": "a", "=": "="}
     call = lambda a, b: calls[a, b] if (a, b) in calls else "".join(flip[c] for c in calls[b, a])
     flat = {k: [v or 0 for v in row] for k, row in loads.items()}  # never read: an unmeasured stat is always "="
@@ -93,12 +92,12 @@ def results(season):
 
 
 def bonus(season, fighters):
-    """The most memory from a clean copy to passing tests. Three readings each, so a champion's worst has to beat everybody's best."""
+    """The most memory from a clean copy to passing tests. Three readings each, and the lowest median holds the belt."""
     cards = bench.load()
-    held = {k: [m / MIB for m in season["fighters"][k]["cold_memory"]] for k in fighters}
+    held = {k: median(season["fighters"][k]["cold_memory"]) / MIB for k in fighters}
     holder = next((a for a in held if any(cards[b]["lang"] != cards[a]["lang"] for b in held)
-                   and all(max(held[a]) < min(held[b]) for b in held if cards[b]["lang"] != cards[a]["lang"])), None)
-    return {"holder": holder, "values": {k: round(median(v), 1) for k, v in held.items()}}
+                   and all(held[a] < held[b] for b in held if cards[b]["lang"] != cards[a]["lang"])), None)
+    return {"holder": holder, "values": {k: round(v, 1) for k, v in held.items()}}
 
 
 def details(season, ident):

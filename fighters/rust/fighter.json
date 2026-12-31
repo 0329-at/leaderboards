@@ -15,7 +15,8 @@
       "packages": "cargo tree --depth 1 --prefix none --edges normal",
       "dev": {
         "build": "cargo build --quiet --offline",
-        "run": "target/debug/arena"
+        "run": "target/debug/arena",
+        "test": "cargo test --quiet --offline"
       },
       "release": {
         "build": "cargo build --quiet --offline --release",

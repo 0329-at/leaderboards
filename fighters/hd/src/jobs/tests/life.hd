@@ -1,0 +1,9 @@
+use pkg.jobs.life.{run}
+
+tests:
+    use std.testing.assert_equal
+
+    it("life gives the known answers"):
+        assert_equal(run(1, 16, 4), 0x63ecb126)
+        assert_equal(run(9, 16, 4), 0x0d6b5feb)
+        assert_equal(run(2026, 16, 4), 0xcf00c721)

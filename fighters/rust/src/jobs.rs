@@ -20,6 +20,8 @@ mod sieve;
 mod snapshots;
 mod sort;
 mod squeeze;
+#[cfg(test)]
+mod tests;
 mod trees;
 mod vm;
 mod words;

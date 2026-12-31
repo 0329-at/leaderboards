@@ -14,7 +14,8 @@
       "packages": "grep -H '\"version\"' node_modules/*/package.json | sed 's|node_modules/||; s|/package.json:||; s|\"version\":||; s|[\",]||g'",
       "dev": {
         "build": null,
-        "run": "node main.mjs"
+        "run": "node main.mjs",
+        "test": "node --test"
       },
       "release": {
         "build": null,
@@ -39,7 +40,8 @@
       "packages": "grep -H '\"version\"' node_modules/*/package.json | sed 's|node_modules/||; s|/package.json:||; s|\"version\":||; s|[\",]||g'",
       "dev": {
         "build": null,
-        "run": "bun main.mjs"
+        "run": "bun main.mjs",
+        "test": "bun test"
       },
       "release": {
         "build": null,

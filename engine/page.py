@@ -3,6 +3,7 @@ from __future__ import annotations
 from hashlib import sha256
 from html import escape
 import json
+import shutil
 
 from engine import bench, report, roster
 
@@ -59,6 +60,19 @@ def readme(season):
     note = f"{where}: {host['cpu']}, {host['system']}, {season['rounds']} rounds, {season['finished'][:10]}."
     board = f"{roster.table(season)}\n\n{note}" if season["rounds"] else "No season yet. The ladder is empty and every belt is up for grabs."
     return path, f"{text[:at]}{board}\n{text[to:]}"
+
+
+def preview(path, to=bench.ROOT / ".work" / "local"):
+    """The whole site with the numbers from one file, in a folder git ignores. Nothing in docs/ changes."""
+    season = json.loads(path.read_text())
+    pages = {"index.html": build(season), "results/index.html": report.build(season)}
+    for folder in ("assets", "audio"):
+        shutil.copytree(DOCS / folder, to / folder, dirs_exist_ok=True)
+    for name, text in pages.items():
+        (to / name).parent.mkdir(parents=True, exist_ok=True)
+        (to / name).write_text(text)
+    print(f"Open {to / 'index.html'}")
+    return 0
 
 
 def render(check=False):

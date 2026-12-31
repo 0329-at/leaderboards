@@ -14,7 +14,8 @@
       "packages": null,
       "dev": {
         "build": "go build -o build/dev/arena .",
-        "run": "build/dev/arena"
+        "run": "build/dev/arena",
+        "test": "go test ./jobs"
       },
       "release": {
         "build": "go build -trimpath -ldflags='-s -w' -o build/release/arena .",

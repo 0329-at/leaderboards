@@ -14,7 +14,8 @@
       "packages": "dpkg-query -W libpcre2-dev",
       "dev": {
         "build": "zig build",
-        "run": "zig-out/bin/arena"
+        "run": "zig-out/bin/arena",
+        "test": "zig build test"
       },
       "release": {
         "build": "zig build --release=fast",

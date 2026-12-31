@@ -13,13 +13,13 @@ ASSETS = bench.ROOT / "engine/assets"
 RESAMPLES = 200
 NAMES = {
     "expressiveness": ("Source size", "Size, repetition and size of changes, combined"),
-    "dev-loop": ("Development loop", "From an edit to all jobs checked, warm and from a clean copy"),
+    "dev-loop": ("Development loop", "From an edit to all jobs right, and to all unit tests passing. Each warm and from a clean copy"),
     "startup": ("Startup", "Time to the first tiny answer, and memory held then"),
     "peak": ("Peak speed", "Twenty jobs after warm-up"),
     "memory": ("Memory", "Extra memory the same jobs need"),
     "disk": ("Disk", "To ship the program, and to develop it"),
 }
-PARTS = {"size": "Tokens", "boilerplate": "Gzip ratio", "change": "Tokens changed", "warm": "Warm loop", "cold": "Clean loop", "time": "Time", "memory": "Memory",
+PARTS = {"size": "Tokens", "boilerplate": "Gzip ratio", "change": "Tokens changed", "warm": "Run, warm", "cold": "Run, clean", "test-warm": "Unit tests, warm", "test-cold": "Unit tests, clean", "time": "Time", "memory": "Memory",
          "deploy": "To ship", "development": "To develop", "numbers": "Numbers", "data": "Data", "objects": "Objects", "text-and-tools": "Text and tools", "library": "Library"}
 STEPS = (1.05, 1.5, 2, 4, 8, 16, 32)
 median = statistics.median
@@ -76,6 +76,10 @@ class Facts:
                 seen[k].append(value)
         cut = round(RESAMPLES * .025)
         return {k: (min(sorted(v)[cut], self.score[k]), max(sorted(v)[-cut - 1], self.score[k])) for k, v in seen.items()}
+
+    def sure(self, ident, axis):
+        """Whether it is ahead of every other language by more than the noise."""
+        return all(score.sure(self.loads(ident, axis), self.loads(k, axis)) for k in self.ids if self.lang[k] != self.lang[ident])
 
     def spread(self, axis):
         """How many times the best each one is, with its interval, best first."""
@@ -213,7 +217,7 @@ def duels(f):
             call = f.found["call"](a, b)
             s = score.match(flat[a], flat[b], call)["score"]
             tone = f"rgb(var(--{'win' if s > 50 else 'loss'}) / {min(.62, abs(s - 50) / 50):.2f})"
-            tip = f"{f.name[a]} against {f.name[b]}\nAhead in {call.count('a')}, behind in {call.count('b')}, undecided in {call.count('=')}"
+            tip = f"{f.name[a]} against {f.name[b]}\nAhead in {call.count('a')}, behind in {call.count('b')}, level in {call.count('=')}"
             cells += f'<td style="background:{tone}" data-tip="{escape(tip)}">{s:.0f}</td>'
         rows += f'<tr><th scope="row">{escape(f.name[a])}</th>{cells}</tr>'
     return f'<div class="card scroll"><table class="duel"><thead><tr><td></td>{head}</tr></thead><tbody>{rows}</tbody></table></div>'
@@ -259,12 +263,12 @@ def findings(f):
     out.append(f"<b>{escape(f.name[one])} has the highest score</b>, {f.score[one]:.1f} (95% interval {f.range[one][0]:.1f} to {f.range[one][1]:.1f}). {escape(f.name[two])} follows with {f.score[two]:.1f}. "
                + ("Their intervals overlap, so this season doesn't settle which of them is ahead." if tie else "Their intervals don't overlap."))
     held = [(a, f.found["holders"][f.index(a)]) for a in f.axes]
-    clear = [f"{escape(f.name[k])} in {NAMES[a][0].lower()}" for a, k in held if k]
-    open_ = [NAMES[a][0].lower() for a, k in held if not k]
+    clear = [f"{escape(f.name[k])} in {NAMES[a][0].lower()}" for a, k in held if k and f.sure(k, a)]
+    open_ = [NAMES[a][0].lower() for a, k in held if not k or not f.sure(k, a)]
     if clear:
-        out.append(f"<b>{len(clear)} of {len(held)} metrics have a clear leader</b>: {listed(clear)}." + (f" Nobody beats everybody else in {listed(open_)}." if open_ else ""))
+        out.append(f"<b>{len(clear)} of {len(held)} metrics have a clear leader</b>: {listed(clear)}." + (f" In {listed(open_)} the first place is within the noise, so another run could change it." if open_ else ""))
     else:
-        out.append("<b>No metric has a clear leader.</b> In each of them at least two languages are too close to separate.")
+        out.append("<b>No metric has a clear leader.</b> In each of them the first place is within the noise, so another run could change it.")
     wide = max(f.axes, key=lambda a: f.spread(a)[-1][1])
     first, last = f.spread(wide)[0], f.spread(wide)[-1]
     out.append(f"<b>The widest gap is in {NAMES[wide][0].lower()}</b>: {escape(f.name[last[0]])} is at {times(last[1])} of {escape(f.name[first[0]])}.")
@@ -281,17 +285,18 @@ def method(season):
     link = f"{roster.REPO}/blob/main/docs/ARENA.md"
     rows = (("Programs", f"{len(bench.JOBS)} timed jobs and {len(bench.CHORES)} everyday chores, written once per language with its standard library first and its most used package second. Every answer is checked against an independent implementation."),
             ("Source size", "Tokens of the source without comments (o200k tokenizer), how far gzip shrinks it, and the tokens touched by eight change requests."),
-            ("Development loop", "Change one number, build, run all jobs and check them. Once warm, once from a clean copy with no caches. Interpreters and compilers do the same thing here."),
+            ("Development loop", "Two lanes. In one, change one number, build, run all jobs and check them. In the other, change the same number, then run 20 unit tests with the language's own test tool. Each once warm, once from a clean copy with no caches. The four times count the same. Interpreters and compilers do the same thing here."),
             ("Startup", "From starting the process to its first tiny answer, and the memory it holds then."),
             ("Peak speed", "Each job is asked again for at least one second. The reading is the median of the second half, timed from outside the process, so a JIT gets its warm-up."),
             ("Memory", "The most each job needed beyond a program that just started."),
             ("Disk", "What the program and its toolchain add to the same empty Debian image."),
-            ("Order", "One run at a time. Every round runs everybody in a new shuffled order, and every second round runs it backwards."),
-            ("Differences", f"Two implementations are compared round by round. A difference counts only when the 95% interval of the median gap lies on one side and is more than {score.BAND:.0%} of a full win. Otherwise it scores zero."),
+            ("Order", ("Every language had a machine of its own, all with the same processor and system. There, one run at a time: every round runs all of its implementations in a new shuffled order, and every second round runs it backwards. How busy a shared machine was can still differ, so gaps of a few percent between languages mean little."
+                       if season.get("parts") else "One run at a time. Every round runs everybody in a new shuffled order, and every second round runs it backwards.")),
+            ("Differences", f"The better median wins a metric, however small the gap. A leader is called clear only when it is ahead of every other language round by round, with the 95% interval of the median gap on one side and more than {score.BAND:.0%} of a full win."),
             ("Score", "In each metric the lead is log(ratio) / log(full win), at most 1. A full win is 8 times for time and memory, 16 times for disk, and less for source size. "
                       "A score is 50 plus 50 times the average lead over six metrics, averaged over every other language."),
             ("Interval of a score", f"Bootstrap over rounds, {RESAMPLES} resamples, with the decisions of the season kept."))
-    return f'<dl class="words">{"".join(f"<dt>{a}</dt><dd>{b}</dd>" for a, b in rows)}</dl><p>The <a href="{link}">full rules</a> are part of the repository, and so is the code that applies them.</p>'
+    return f'<dl class="words">{"".join(f"<dt>{a}</dt><dd>{b}</dd>" for a, b in rows)}</dl><p>The <a href="{link}" target="_blank" rel="noopener">full rules</a> are part of the repository, and so is the code that applies them.</p>'
 
 
 LIMITS = """<ul class="found">
@@ -334,7 +339,7 @@ def frame(title, about, body, season):
 <div class="top"><span>CompilerBench</span><button type="button" id="theme">Light or dark</button></div>
 {body}
 </main>
-<footer><p>Code and data: <a href="{roster.REPO}">{roster.REPO.removeprefix("https://")}</a>. The same season as a fighting game: <a href="../index.html">the arena</a>.</p></footer>
+<footer><p>Code and data: <a href="{roster.REPO}" target="_blank" rel="noopener">{roster.REPO.removeprefix("https://")}</a>. The same season as a fighting game: <a href="../index.html">the arena</a>.</p></footer>
 <div id="tip" aria-hidden="true"></div>
 <script>
 {js}</script>
@@ -359,7 +364,7 @@ def build(season):
     date = season["finished"][:10]
     title = f"CompilerBench: {len(f.ids)} implementations of {langs} languages, {date}"
     about = f"{f.name[f.ids[0]]} leads with {f.score[f.ids[0]]:.1f}. Speed, memory, startup, development loop, source size and disk, with 95% intervals from {season['rounds']} rounds."
-    where = f'<a href="{escape(host["ci_run"])}">Public CI run</a>' if host["ci_run"] else "A contributor's computer"
+    where = f'<a href="{escape(host["ci_run"])}" target="_blank" rel="noopener">Public CI run</a>' if host["ci_run"] else "A contributor's computer"
     facts = (("Measured", date), ("Rounds", str(season["rounds"])), ("Processor", f"{escape(host['cpu'])}, {host['cpus']} thread{'' if host['cpus'] == 1 else 's'}"), ("System", escape(host["system"] + (" in Docker" if host["image"] else ""))), ("Where", where),
              ("Raw data", '<a href="../data/season.json">season.json</a>'))
     peak = lambda k: roster.mean(f.found["parts"][k][f.index("peak")])
@@ -374,7 +379,7 @@ def build(season):
     trades = "".join(f'<section class="card"><h3>{a[0]} and {b[0][0].lower() + b[0][1:]}</h3><p>Lower left is better.</p>{scatter(f, a, b)}</section>' for a, b in pairs)
     away = "" if host["ci_run"] else '<p class="warn"><b>Not a CI season.</b> These numbers come from a contributor\'s own computer. Treat them as a preview.</p>'
     return frame(title, about, f"""<h1>How {langs} programming languages compare</h1>
-<p class="lead">{len(f.ids)} implementations ran the same {len(bench.JOBS)} jobs on the same machine. This page shows how fast they are, what they cost to run, and what they cost to develop with.</p>
+<p class="lead">{len(f.ids)} implementations ran the same {len(bench.JOBS)} jobs on {"machines of the same kind" if season.get("parts") else "the same machine"}. This page shows how fast they are, what they cost to run, and what they cost to develop with.</p>
 <dl class="facts">{"".join(f"<div><dt>{a}</dt><dd>{b}</dd></div>" for a, b in facts)}</dl>{away}
 </header>
 <main>

@@ -1,0 +1,9 @@
+use pkg.jobs.shapes.{run}
+
+tests:
+    use std.testing.assert_equal
+
+    it("shapes gives the known answers"):
+        assert_equal(run(1, 2000), 0xe1c9c808)
+        assert_equal(run(9, 2000), 0xf7de4a34)
+        assert_equal(run(2026, 2000), 0x76c67dff)

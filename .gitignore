@@ -8,6 +8,7 @@ __pycache__/
 # CI resolves package versions for every season and records them there.
 /fighters/*/build/
 /fighters/java/lib/
+/fighters/java/testlib/
 /fighters/javascript/node_modules/
 /fighters/javascript/package-lock.json
 /fighters/rust/Cargo.lock

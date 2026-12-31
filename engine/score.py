@@ -9,9 +9,9 @@ from __future__ import annotations
 import math
 import statistics
 
-DRAW = 0.02      # an average lead under this is a draw
-BAND = 0.01      # a lead under this is nobody's round. For an 8 times full win that is 2%
-MIN_ROUNDS = 8
+DRAW = 0.01      # an average lead under this shows as 50 to 50, so it is a draw
+BAND = 0.01      # sure() wants more than this. For an 8 times full win that is 2%
+MIN_ROUNDS = 8   # and at least this many paired rounds
 BIG = 1 / 3       # this share of the fights in each stat ends in a big win. It only picks the show
 
 
@@ -30,11 +30,15 @@ def interval(numbers):
 
 
 def verdict(a, b):
-    """a, b or = from paired rounds of loads. The whole interval has to clear the band."""
-    if len(a) != len(b) or len(a) < MIN_ROUNDS:
+    """a, b or = from two median loads. The better number wins, however small the gap. Only equal ones, or one nobody measured, are nobody's."""
+    if a is None or b is None or a == b:
         return "="
-    low, high = interval([x - y for x, y in zip(a, b)])
-    return "a" if high < -BAND else "b" if low > BAND else "="
+    return "a" if a < b else "b"
+
+
+def sure(a, b):
+    """Whether a would very likely win again: paired rounds of loads, and the whole interval has to clear the band. Only the results page asks."""
+    return len(a) == len(b) >= MIN_ROUNDS and interval([x - y for x, y in zip(a, b)])[1] < -BAND
 
 
 def match(a, b, calls):
@@ -47,7 +51,7 @@ def match(a, b, calls):
 def cutoff(gaps, fights):
     """How far apart two loads must be for a big win: the widest third of all fights in that stat.
 
-    When most fights are too close to call, no more than half of the wins are big. None means nobody won."""
+    When most fights have no winner, no more than half of the wins are big. None means nobody won."""
     count = min(round(fights * BIG), math.ceil(len(gaps) / 2))
     return sorted(gaps, reverse=True)[count - 1] if count else None
 

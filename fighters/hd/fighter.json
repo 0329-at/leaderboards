@@ -14,7 +14,8 @@
       "packages": null,
       "dev": {
         "build": "hd build",
-        "run": "hd build/debug/arena.wasm"
+        "run": "hd build/debug/arena.wasm",
+        "test": "hd test"
       },
       "release": {
         "build": "hd build --release",

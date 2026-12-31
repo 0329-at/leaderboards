@@ -1,0 +1,9 @@
+require_relative 'helper'
+
+class LruTest < Minitest::Test
+  def test_known_answers
+    assert_equal 0xf352ff62, lru(1, 10, 200)
+    assert_equal 0x8b90ff8e, lru(9, 10, 200)
+    assert_equal 0x72c6d165, lru(2026, 10, 200)
+  end
+end

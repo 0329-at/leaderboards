@@ -14,7 +14,8 @@
       "packages": null,
       "dev": {
         "build": null,
-        "run": "ruby main.rb"
+        "run": "ruby main.rb",
+        "test": "ruby tests/all.rb"
       },
       "release": {
         "build": null,
@@ -37,7 +38,8 @@
       "packages": null,
       "dev": {
         "build": null,
-        "run": "ruby --yjit main.rb"
+        "run": "ruby --yjit main.rb",
+        "test": "ruby --yjit tests/all.rb"
       },
       "release": {
         "build": null,

@@ -1,0 +1,9 @@
+use pkg.jobs.vm.{run}
+
+tests:
+    use std.testing.assert_equal
+
+    it("vm gives the known answers"):
+        assert_equal(run(1, 50), 0xdda98940)
+        assert_equal(run(9, 50), 0x7d1037e7)
+        assert_equal(run(2026, 50), 0x65ab6881)

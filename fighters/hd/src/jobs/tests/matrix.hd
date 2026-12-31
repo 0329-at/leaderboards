@@ -1,0 +1,9 @@
+use pkg.jobs.matrix.{run}
+
+tests:
+    use std.testing.assert_equal
+
+    it("matrix gives the known answers"):
+        assert_equal(run(1, 8), 0x1937b450)
+        assert_equal(run(9, 8), 0x3716b440)
+        assert_equal(run(2026, 8), 0x26c7cb53)

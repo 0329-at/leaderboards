@@ -19,6 +19,7 @@ use self.sieve
 use self.snapshots
 use self.sort
 use self.squeeze
+use self.`tests`
 use self.trees
 use self.vm
 use self.words

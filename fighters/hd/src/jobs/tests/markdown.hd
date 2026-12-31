@@ -1,0 +1,9 @@
+use pkg.jobs.markdown.{run}
+
+tests:
+    use std.testing.assert_equal
+
+    it("markdown gives the known answers"):
+        assert_equal(run(1, 40), 0xadd0e289)
+        assert_equal(run(9, 40), 0xcea4829b)
+        assert_equal(run(2026, 40), 0x2030048c)

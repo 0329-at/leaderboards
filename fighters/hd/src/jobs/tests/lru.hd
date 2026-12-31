@@ -1,0 +1,9 @@
+use pkg.jobs.lru.{run}
+
+tests:
+    use std.testing.assert_equal
+
+    it("lru gives the known answers"):
+        assert_equal(run(1, 10, 200), 0xf352ff62)
+        assert_equal(run(9, 10, 200), 0x8b90ff8e)
+        assert_equal(run(2026, 10, 200), 0x72c6d165)
