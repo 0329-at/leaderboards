@@ -25,6 +25,7 @@ SYNTAX = {
     ".yaml": (HASH, rf"{QUOTED}|{TEXTS}"),
     ".py": (HASH, rf'"""(?:\\.|[^\\])*?"""|{QUOTED}|{TEXTS}'),
     ".rb": (UNTYPED, rf"{QUOTED}|{TEXTS}|{PATTERN}"),
+    **{end: (rf"\#\[.*?\]\#|{HASH}", rf'"""(?:[^"]|"(?!""))*"""|{QUOTED}|{LETTER}') for end in (".nim", ".nimble")},
     ".hd": (HASH, rf'"""(?:\\.|[^\\])*?"""|{QUOTED}|{LETTER}'),
     **{end: (HASH, QUOTED) for end in (".toml", ".rbs", ".ini", ".clang-tidy")},
     "Steepfile": (HASH, rf"{QUOTED}|{TEXTS}"),

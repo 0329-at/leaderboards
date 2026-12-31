@@ -1,0 +1,35 @@
+{
+  "name": "Nim",
+  "url": "https://nim-lang.org/",
+  "safety": {
+    "types": "The compiler",
+    "memory": "Bounds checks, and references counted by the ORC memory manager"
+  },
+  "skins": {
+    "nim": {
+      "name": "nim",
+      "how": "Compiled to C, then to machine code by GCC",
+      "tools": [
+        "nim",
+        "nimble"
+      ],
+      "version": "nim --version",
+      "says": "Nim Compiler Version",
+      "fetch": "nimble install -y --depsOnly",
+      "packages": "ls ~/.nimble/pkgs2",
+      "dev": {
+        "check": null,
+        "build": "nim c --hints:off -o:build/dev/arena main.nim",
+        "run": "build/dev/arena",
+        "test": "nim r --hints:off tests/all.nim"
+      },
+      "release": {
+        "build": "nim c -d:release -d:lto -d:strip --hints:off -o:build/release/arena main.nim",
+        "run": "build/release/arena"
+      },
+      "ships": [
+        "build/release/arena"
+      ]
+    }
+  }
+}
