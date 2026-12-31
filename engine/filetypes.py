@@ -32,6 +32,7 @@ SYNTAX = {
     "Makefile": (HASH, QUOTED),
     **{end: (r"<!--.*?-->", QUOTED) for end in (".xml", ".csproj")},
     ".d": (rf"{SLASHES}|/\+.*?\+/", rf"{QUOTED}|{LETTER}|`[^`]*`"),
+    ".cr": (HASH, rf"{QUOTED}|{LETTER}|{PATTERN}"),
     ".json": (r"(?!)", QUOTED),
     ".cirru": (r"(?!)", QUOTED),
 }

@@ -1,0 +1,34 @@
+{
+  "name": "Crystal",
+  "url": "https://crystal-lang.org/",
+  "safety": {
+    "types": "The compiler, which infers what isn't written, nil included",
+    "memory": "Bounds checks and a garbage collector"
+  },
+  "skins": {
+    "crystal": {
+      "name": "crystal",
+      "how": "Compiled to machine code by LLVM, with a garbage collector",
+      "tools": [
+        "crystal"
+      ],
+      "version": "crystal --version",
+      "says": "Crystal",
+      "fetch": null,
+      "packages": null,
+      "dev": {
+        "check": null,
+        "build": "mkdir -p build/dev && crystal build main.cr -o build/dev/arena",
+        "run": "build/dev/arena",
+        "test": "crystal spec tests"
+      },
+      "release": {
+        "build": "mkdir -p build/release && crystal build main.cr --release --no-debug --static --link-flags=-s -o build/release/arena",
+        "run": "build/release/arena"
+      },
+      "ships": [
+        "build/release/arena"
+      ]
+    }
+  }
+}
