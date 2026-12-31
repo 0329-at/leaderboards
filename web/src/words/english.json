@@ -1,6 +1,6 @@
 {
 "axis.expressiveness": "Expressiveness",
-"axis.expressiveness.belt": "Fewest words",
+"axis.expressiveness.belt": "Says it best",
 "axis.expressiveness.win": "{times} more said with less",
 "axis.expressiveness.about": "How little you write to get it done. Tokens for all 24 programs, how much of it repeats itself, and how much you rewrite for eight change requests.",
 "axis.dev-loop": "Dev loop",

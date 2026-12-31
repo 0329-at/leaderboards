@@ -1,6 +1,6 @@
 {
 "axis.expressiveness": "表現力",
-"axis.expressiveness.belt": "最少の言葉",
+"axis.expressiveness.belt": "一言で決める",
 "axis.expressiveness.win": "{times}少ない言葉で語り切る",
 "axis.expressiveness.about": "仕事を終えるのにどれだけ書くか。全24プログラムのトークン数、繰り返しの多さ、8件の変更依頼で書き直す量で測る。",
 "axis.dev-loop": "開発ループ",

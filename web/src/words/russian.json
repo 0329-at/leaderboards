@@ -1,6 +1,6 @@
 {
 "axis.expressiveness": "Выразительность",
-"axis.expressiveness.belt": "Меньше слов",
+"axis.expressiveness.belt": "Коротко и ясно",
 "axis.expressiveness.win": "В {times} больше смысла на слово",
 "axis.expressiveness.about": "Как мало кода нужно, чтобы всё заработало. Токены всех 24 программ, доля повторов и объём правок по восьми запросам на изменение.",
 "axis.dev-loop": "Цикл разработки",

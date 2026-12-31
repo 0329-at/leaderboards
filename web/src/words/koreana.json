@@ -1,6 +1,6 @@
 {
 "axis.expressiveness": "표현력",
-"axis.expressiveness.belt": "최소한의 말",
+"axis.expressiveness.belt": "한마디로 끝",
 "axis.expressiveness.win": "{times} 적은 말로 끝냈다",
 "axis.expressiveness.about": "일을 끝내는 데 얼마나 적게 쓰는가. 프로그램 24개의 전체 토큰 수, 반복되는 코드의 양, 변경 요청 8건에 다시 쓴 양을 잰다.",
 "axis.dev-loop": "개발 루프",

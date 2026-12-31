@@ -1,6 +1,6 @@
 {
 "axis.expressiveness": "Expressividade",
-"axis.expressiveness.belt": "Menos palavras",
+"axis.expressiveness.belt": "Direto ao ponto",
 "axis.expressiveness.win": "{times} mais dito com menos",
 "axis.expressiveness.about": "O quão pouco você escreve para resolver. Os tokens dos 24 programas, quanto do código se repete e quanto você reescreve em oito pedidos de mudança.",
 "axis.dev-loop": "Ciclo de dev",

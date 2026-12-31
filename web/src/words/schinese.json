@@ -1,6 +1,6 @@
 {
 "axis.expressiveness": "表达力",
-"axis.expressiveness.belt": "惜字如金",
+"axis.expressiveness.belt": "言简意赅",
 "axis.expressiveness.win": "话少 {times}，事照办",
 "axis.expressiveness.about": "写多少代码才能把活干完。统计全部 24 个程序的 token 数、代码的重复程度，以及完成八个改动需求要重写多少。",
 "axis.dev-loop": "开发循环",

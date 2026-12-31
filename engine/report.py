@@ -13,7 +13,7 @@ from engine import bench, roster, score
 ASSETS = bench.ROOT / "engine/assets"
 RESAMPLES = 200
 NAMES = {
-    "expressiveness": ("Source size", "Size, repetition and size of changes, combined"),
+    "expressiveness": ("Expressiveness", "Size, repetition and size of changes, combined. The number is the size in tokens"),
     "dev-loop": ("Development loop", "One clean and ten warm runs of the whole CI, each after an edit, added up"),
     "startup": ("Startup", "Time to the first tiny answer, and memory held then"),
     "peak": ("Peak speed", "Twenty jobs after warm-up"),
@@ -180,7 +180,7 @@ def standings(f):
     return (f'<div class="card scroll"><table class="sortable"><thead><tr><th scope="col">#</th><th scope="col" class="left">Implementation</th><th scope="col" data-down="1" aria-sort="descending"><button type="button">Score</button></th>'
             f'<th scope="col">{low} to {high}</th>{heads}</tr></thead><tbody>{"".join(rows)}</tbody></table></div>'
             '<p class="note">Score: 50 is even with the field, 100 is a full win in every metric. Below it, the 95% interval. Lower is better in every other column. '
-            '★ marks a value that beats every other language with statistical support. A column shows the average of its parts, or the first part when their units differ. Select a heading to sort.</p>')
+            '★ marks the language that leads the whole metric with statistical support. A column shows the average of its parts, or only the first part when their units differ, so a star is not always next to the lowest number. Expressiveness shows tokens. Select a heading to sort.</p>')
 
 
 def jobs(f):
