@@ -1,0 +1,8 @@
+CITIES: Array[String]
+
+class Object
+  private
+
+  def table: (Dice dice, Integer n) -> String
+  def csv: (Integer seed, Integer n) -> Integer
+end

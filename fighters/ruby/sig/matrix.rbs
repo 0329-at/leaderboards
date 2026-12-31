@@ -1,0 +1,6 @@
+class Object
+  private
+
+  def square: (Dice dice, Integer n) -> Array[Array[Float]]
+  def matrix: (Integer seed, Integer n) -> Integer
+end

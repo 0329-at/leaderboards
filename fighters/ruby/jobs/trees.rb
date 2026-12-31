@@ -9,7 +9,9 @@ class Node
   end
 
   def sum
-    @left ? (((@left.sum * 31) ^ @right.sum) + @value) & MASK : @value
+    left = @left
+    right = @right
+    left && right ? (((left.sum * 31) ^ right.sum) + @value) & MASK : @value
   end
 end
 

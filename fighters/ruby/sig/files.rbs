@@ -1,0 +1,3 @@
+class Object
+  private def files: (Integer seed, Integer n) -> Integer
+end

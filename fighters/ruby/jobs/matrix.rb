@@ -1,9 +1,13 @@
 require_relative 'kit'
 
+def square(dice, n)
+  Array.new(n) { Array.new(n) { ((dice.roll >> 8) % 1000).to_f } }
+end
+
 def matrix(seed, n)
   dice = Dice.new(seed)
-  a, b = Array.new(2) { Array.new(n) { Array.new(n) { ((dice.roll >> 8) % 1000).to_f } } }
-  turned = b.transpose
+  a = square(dice, n)
+  turned = square(dice, n).transpose #: Array[Array[Float]]
   total = 0
   a.each do |row|
     turned.each do |column|

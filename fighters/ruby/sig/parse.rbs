@@ -1,0 +1,18 @@
+class Parser
+  @text: String
+  @at: Integer
+  @x: Integer
+
+  def initialize: (String text, Integer x) -> void
+  def peek: () -> String?
+  def factor: () -> Integer
+  def term: () -> Integer
+  def expression: () -> Integer
+end
+
+class Object
+  private
+
+  def sheet: (Dice dice, Integer terms) -> String
+  def parse: (Integer seed, Integer terms, Integer rounds) -> Integer
+end

@@ -1,0 +1,12 @@
+class Cache
+  @room: Integer
+  @entries: Hash[Integer, Integer]
+
+  def initialize: (Integer room) -> void
+  def get: (Integer key) -> Integer?
+  def put: (Integer key, Integer value) -> void
+end
+
+class Object
+  private def lru: (Integer seed, Integer room, Integer steps) -> Integer
+end
