@@ -81,7 +81,8 @@ could win the dev loop by not looking.
 **A read past the end of an array can't go unnoticed.** Most languages stop by themselves. C
 runs its unit tests with the address and undefined behaviour sanitizers, after a static analyzer.
 
-Type annotations and signature files are source code, so they count for Expressiveness.
+Type annotations and signature files are source code, so they count for Expressiveness. So do
+types written in comments, as Ruby's checker reads them.
 
 None of this is taken on trust. Before the first round:
 

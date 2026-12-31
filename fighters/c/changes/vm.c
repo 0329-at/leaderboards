@@ -33,23 +33,23 @@ static void assemble(const char *text, Step *code) {
 }
 
 static uint32_t execute(const Step *code, uint32_t *slots) {
-    uint32_t memory[256] = {0}, stack[64] = {0}, *top = stack;
+    uint32_t memory[256] = {0}, stack[64] = {0}, top = 0;
     for (const Step *at = code;;) {
         Step step = *at++;
-        assert(top < stack + 64 && top - stack >= (step.op >= STORE ? 2 : step.op >= SET));
+        assert(top < 64 && top >= (step.op >= STORE ? 2U : step.op >= SET));
         switch (step.op) {
-        case PUSH: *top++ = step.arg; break;
-        case GET: *top++ = slots[step.arg]; break;
-        case SET: slots[step.arg] = *--top; break;
-        case LOAD: top[-1] = memory[top[-1]]; break;
-        case STORE: top -= 2, memory[top[1]] = top[0]; break;
-        case ADD: top--, top[-1] += *top; break;
-        case MUL: top--, top[-1] *= *top; break;
-        case XOR: top--, top[-1] ^= *top; break;
-        case AND: top--, top[-1] &= *top; break;
-        case SHR: top--, top[-1] >>= *top; break;
-        case ROT: top--, top[-1] = top[-1] << *top | top[-1] >> (32 - *top); break;
-        case JUMP: if (*--top) at = code + step.arg; break;
+        case PUSH: stack[top++] = step.arg; break;
+        case GET: stack[top++] = slots[step.arg]; break;
+        case SET: slots[step.arg] = stack[--top]; break;
+        case LOAD: stack[top - 1] = memory[stack[top - 1]]; break;
+        case STORE: top -= 2, memory[stack[top + 1]] = stack[top]; break;
+        case ADD: top--, stack[top - 1] += stack[top]; break;
+        case MUL: top--, stack[top - 1] *= stack[top]; break;
+        case XOR: top--, stack[top - 1] ^= stack[top]; break;
+        case AND: top--, stack[top - 1] &= stack[top]; break;
+        case SHR: top--, stack[top - 1] >>= stack[top]; break;
+        case ROT: top--, stack[top - 1] = stack[top - 1] << stack[top] | stack[top - 1] >> (32 - stack[top]); break;
+        case JUMP: if (stack[--top]) at = code + step.arg; break;
         case HALT: case OPS: return slots[1];
         }
     }

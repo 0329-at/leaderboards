@@ -247,7 +247,7 @@ class Fighter:
             question = questions[n % len(questions)]
             need(answer(question, word), f"{question}: wrong answer {word[:40]!r}")
         if status or signal or len(words) < len(questions) and not seconds or seconds and len(words) < LEAST:
-            errors = (mail / "errors").read_text(errors="replace").strip()[-400:]
+            errors = (mail / "errors").read_text(errors="replace").strip()[-4000:]
             raise ValueError(f"exit {status}, signal {signal} after {len(words)} answers: {errors}")
         return {"since": since, "took": took, "wall": wall, "cpu": cpu, "peak": peak, "family": family}
 

@@ -17,7 +17,7 @@
       "fetch": null,
       "packages": "dpkg-query -W libcjson-dev libgmp-dev libssl-dev uthash-dev",
       "dev": {
-        "check": "make -sj4 check CC=gcc",
+        "check": "make -skj4 check CC=gcc",
         "build": "make -sj4 dev CC=gcc",
         "run": "build/dev/arena",
         "test": "make -sj4 test CC=gcc"
@@ -42,7 +42,7 @@
       "fetch": null,
       "packages": "dpkg-query -W libcjson-dev libgmp-dev libssl-dev uthash-dev",
       "dev": {
-        "check": "make -sj4 check CC=clang",
+        "check": "make -skj4 check CC=clang",
         "build": "make -sj4 dev CC=clang",
         "run": "build/dev/arena",
         "test": "make -sj4 test CC=clang"

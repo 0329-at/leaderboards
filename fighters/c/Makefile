@@ -28,7 +28,7 @@ build/dev/check: $(patsubst %.c,build/dev/%.o,$(wildcard jobs/*.c) $(TESTS))
 	$(CC) $(DEV) $^ $(LDLIBS) -o $@
 
 # A stamp for every file that passed, so only what changed is analyzed again.
-ANALYZE.gcc = gcc $(CFLAGS) -Werror -fanalyzer -S $< -o /dev/null
+ANALYZE.gcc = gcc $(CFLAGS) -Werror -fanalyzer -fdiagnostics-text-art-charset=none -S $< -o /dev/null
 ANALYZE.clang = clang-tidy --quiet $< -- $(CFLAGS)
 check: $(patsubst %.c,build/check/%.ok,$(SOURCES) $(TESTS))
 build/check/%.ok: %.c jobs/kit.h .clang-tidy
