@@ -3,7 +3,7 @@
 Adding a kind of file here is not a new rule: it changes nothing for the languages that were there.
 `verify` counts every published language again, so a change that does touch one is noticed.
 """
-NOT_SOURCE = {"fighter.json", "look.json", "Dockerfile", ".DS_Store", "Cargo.lock", "Package.resolved", "package-lock.json", "caps.lock.cirru", "pion.lock", "pubspec.lock"}
+NOT_SOURCE = {"fighter.json", "look.json", "Dockerfile", ".DS_Store", "Cargo.lock", "Package.resolved", "package-lock.json", "caps.lock.cirru", "pion.lock", "pubspec.lock", "manifest.toml"}
 OUTPUTS = {"build", "target", "_build", ".mooncakes", ".dart_tool", "zig-out", ".zig-cache", "node_modules", "lib", "testlib", "__pycache__", ".mypy_cache", ".calcit", "changes", "broken"}
 
 SLASHES = r"//[^\n]*|/\*.*?\*/"
@@ -37,6 +37,7 @@ SYNTAX = {
     ".scala": (r"//(?!> using)[^\n]*|/\*.*?\*/", rf'""".*?"""+|{QUOTED}|{LETTER}'),  # //> using names the packages, so it is source
     ".cpp": (SLASHES, rf"{QUOTED}|{LETTER}"),
     **{end: (SLASHES, rf'""".*?"""|{QUOTED}|{LETTER}') for end in (".kt", ".kts")},
+    ".gleam": (r"//[^\n]*", r'"(?:\\.|[^"\\])*"'),  # a text may go on for many lines
     ".json": (r"(?!)", QUOTED),
     ".cirru": (r"(?!)", QUOTED),
 }
