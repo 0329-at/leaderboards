@@ -197,7 +197,7 @@ class SeasonTests(unittest.TestCase):
         def swap(d): d["order"][0].reverse()
         def rules(d): d["rules"]["engine/bench.py"] = "0" * 64
         def source(d): next(iter(d["fighters"].values()))["pins"]["commands"] = "0" * 64
-        def empty(d): next(r for r in d["runs"] if "jobs" in r)["warm"] = 0
+        def empty(d): next(r for r in d["runs"] if "jobs" in r)["loop"][3] = 0
         for act, words in ((wrong, "answers are wrong"), (short, "missing"), (swap, "order"), (rules, "other rules"), (source, "changed since"), (empty, "empty reading")):
             data = copy.deepcopy(SEASON)
             act(data)

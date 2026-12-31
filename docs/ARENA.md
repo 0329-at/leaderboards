@@ -37,10 +37,7 @@ Lower is better in all of them. Each one exists for every language, compiled or 
 | Expressiveness | **Size**: tokens in the source, comments removed, counted with the o200k tokenizer | 2 times |
 | | **Boilerplate**: how many times smaller gzip makes the source | 1.25 times |
 | | **Change**: tokens added and removed for eight change requests | 2 times |
-| Dev loop | **Run, warm**: change one number, build, get all 20 jobs right | 8 times |
-| | **Run, cold**: the same from a clean copy with no caches | 8 times |
-| | **Unit tests, warm**: change one number, get all 20 unit tests to pass | 8 times |
-| | **Unit tests, cold**: the same from a clean copy with no caches | 8 times |
+| Dev loop | **Session**: one loop from a clean copy, then ten more, each after an edit. Their times added up | 8 times |
 | Startup | **Time** from process start to the first tiny answer | 8 times |
 | | **Memory** of that process | 8 times |
 | Peak | One reading per group: the geometric mean of its four jobs, warmed up | 8 times |
@@ -52,20 +49,45 @@ Compile time is part of the dev loop, so nobody needs a compiler to be measured.
 Disk is every file that an image has and the same empty Debian doesn't, plus what grew. A season fought outside
 Docker has no Disk numbers, and that round is nobody's.
 
-### How the unit tests work
+### How the dev loop works
 
-Every language has the same 20 unit tests, one per job, written with the test tool its
-people use: `go test`, `cargo test`, `zig build test`, `hd test`, `node --test`,
-`bun test`, unittest, minitest, JUnit, and a plain `make test` for C. Each one asks its
-job for three small answers and compares them with the right ones.
+Every language has one program with all 24 jobs and chores in it, and that program has a
+CI of its own. One loop is everything a developer waits for after an edit:
 
-The clock covers all of it: the edit in the code, the edit in the test that goes with
-it, the build, and the tests. Nothing is read from the tool's output. It has to exit
-with 0.
+1. The type and safety checks.
+2. The build.
+3. 24 unit tests, one per program.
+4. The program itself, until it has given 24 right answers.
 
-A test that can't fail proves nothing. So before the first round, each of the 20 gets
-one wrong answer to expect, and has to fail. The arena also checks that all 60
-answers are in the test files. Tests don't count as source for Expressiveness.
+A session is one loop in a clean copy of the project and then ten more in the same place.
+Before each one a number changes in the code and in the unit test that goes with it. The
+reading is the sum of the eleven times, so there is one number per language.
+
+The unit tests use the tool the language's people use: `go test`, `cargo test`,
+`zig build test`, `hd test`, `node --test`, `bun test`, unittest, minitest, JUnit, and a
+plain `make test` for C. Nothing is read from a tool's output. It has to exit with 0.
+
+**Clean copy** means a project nobody has built yet, on a machine where the language has
+been used before. So an image may compile what comes with its toolchain ahead of time:
+Go's standard library, Zig's build system, Python's own modules. It may not touch the
+project or its packages.
+
+### The bar to get in
+
+**Types have to be checked before anything runs.** By the compiler, or by the checker its
+people really use: mypy for Python, Steep for Ruby, tsc for TypeScript. Otherwise a language
+could win the dev loop by not looking.
+
+**A read past the end of an array can't go unnoticed.** Most languages stop by themselves. C
+runs its unit tests with the address and undefined behaviour sanitizers, after a static analyzer.
+
+Type annotations and signature files are source code, so they count for Expressiveness.
+
+None of this is taken on trust. Before the first round:
+
+- each of the 24 unit tests gets one wrong answer to expect, and has to fail;
+- `broken/types/` puts a type mistake in, and the check has to fail before anything runs;
+- `broken/memory/` puts a read past the end in, and the loop has to fail.
 
 ### How Peak is timed
 

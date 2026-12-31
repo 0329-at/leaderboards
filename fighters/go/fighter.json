@@ -1,6 +1,10 @@
 {
   "name": "Go",
   "url": "https://go.dev/",
+  "safety": {
+    "types": "The compiler",
+    "memory": "Bounds checks and a garbage collector"
+  },
   "skins": {
     "gc": {
       "name": "gc",
@@ -13,6 +17,7 @@
       "fetch": null,
       "packages": null,
       "dev": {
+        "check": null,
         "build": "go build -o build/dev/arena .",
         "run": "build/dev/arena",
         "test": "go test ./jobs"

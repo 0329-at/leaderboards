@@ -17,7 +17,7 @@ MIB = 2**20
 # many times better counts as a full win. A full win is set once per season and never per language.
 AXES = {
     "expressiveness": (("size", "tokens", 2), ("boilerplate", "x", 1.25), ("change", "tokens", 2)),
-    "dev-loop": (("warm", "ms", 8), ("cold", "ms", 8), ("test-warm", "ms", 8), ("test-cold", "ms", 8)),
+    "dev-loop": (("session", "ms", 8),),
     "startup": (("time", "ms", 8), ("memory", "MiB", 8)),
     "peak": tuple((group.lower().replace(" ", "-"), "ms", 8) for group in bench.GROUPS),
     "memory": tuple((group.lower().replace(" ", "-"), "MiB", 8) for group in bench.GROUPS),
@@ -51,7 +51,7 @@ def rounds(season, ident, lang):
     for run in (r for r in season["runs"] if r["fighter"] == ident):
         start, held = (median(s[n] for s in run["startup"]) for n in (0, 1))
         jobs = run["jobs"]
-        parts = (size, [ns / 1e6 for ns in (run["warm"], run["cold"], *run["test"][::-1])], [start / 1e6, held / MIB],
+        parts = (size, [sum(run["loop"]) / 1e6], [start / 1e6, held / MIB],
                  [mean(jobs[j][0] / 1e6 for j in group) for group in bench.GROUPS.values()],
                  [mean(spare(jobs[j][1], held) for j in group) for group in bench.GROUPS.values()], disk)
         for row, given in zip(out, parts):

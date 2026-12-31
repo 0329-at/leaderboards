@@ -36,7 +36,11 @@ jobs:
         with:
           persist-credentials: false
       - id: list
-        run: echo "langs=$(ls fighters/*/fighter.json | cut -d/ -f2 | python3 -c 'import json, sys; print(json.dumps(sys.stdin.read().split()))')" >> "$GITHUB_OUTPUT"
+        run: |
+          # trial-python-3 tries only Python
+          only=${GITHUB_REF_NAME#trial-}; only=${only%-*}
+          if [ -f "fighters/$only/fighter.json" ]; then echo "langs=[\"$only\"]" >> "$GITHUB_OUTPUT"; exit 0; fi
+          echo "langs=$(ls fighters/*/fighter.json | cut -d/ -f2 | python3 -c 'import json, sys; print(json.dumps(sys.stdin.read().split()))')" >> "$GITHUB_OUTPUT"
   measure:
     needs: card
     strategy:

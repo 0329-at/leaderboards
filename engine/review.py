@@ -70,7 +70,7 @@ def sheet(lang, base=None):
     out += [f"- {lines[lang]} lines of source. The others have {min(rest)} to {max(rest)}, and {statistics.median(rest):.0f} in the middle", "",
             "The fight itself checks every answer.", "", "## Read this", "", "What runs on the machine:", "", "| Skin | Step | Command |", "|---|---|---|"]
     for c in cards.values():
-        steps = [("fetch, with a network", c["fetch"]), ("dev build", c["dev"]["build"]), ("dev run", c["dev"]["run"]), ("release build", c["release"]["build"]), ("release run", c["release"]["run"])]
+        steps = [("fetch, with a network", c["fetch"]), ("checks", c["dev"]["check"]), ("dev build", c["dev"]["build"]), ("unit tests", c["dev"]["test"]), ("dev run", c["dev"]["run"]), ("release build", c["release"]["build"]), ("release run", c["release"]["run"])]
         out += [f"| {c['skin']} | {step} | `{cut(command, 200)}` |" for step, command in steps if command]
     docker = [line for line in re.sub(r"\\\n\s*", " ", (folder / "Dockerfile").read_text()).splitlines() if re.match(r"(?i)\s*(FROM|RUN|ADD)\b", line)]
     out += ["", "What the `Dockerfile` downloads and runs:", "", *(f"    {line.strip()}" for line in docker), ""]

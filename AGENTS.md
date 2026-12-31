@@ -30,7 +30,8 @@ rewritten for each language, never translated word for word.
 The site and README talk like a fight promoter: short, cocky, second person.
 The hype has to be true. Count belts, vacancies and rounds from the evidence.
 Every round in roster.AXES must be measurable in CI for every language, compiled or
-not. Never add one that some language can't have, such as compile speed, GC time or LSP.
+not. The one bar to get in: types are checked before anything runs, by the compiler or the
+checker people really use. Say so openly wherever joining is explained. Never add one that some language can't have, such as compile speed, GC time or LSP.
 Never invent deadlines, view counts, scarcity or results for a real language.
 Only real languages get in. No made-up fighters.
 A new language is one folder in fighters/ (programs, fighter.json, logo.svg and look.json) and
