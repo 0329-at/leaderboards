@@ -1,0 +1,20 @@
+module jobs.sort;
+
+import std.algorithm : map, multiSort;
+
+import jobs.kit;
+
+@safe:
+
+struct Record {
+    uint key, id;
+}
+
+uint run(uint seed, uint n) {
+    auto dice = Dice(seed);
+    auto records = new Record[n];
+    foreach (i; 0 .. n)
+        records[i] = Record(dice.roll >> 20, i);
+    records.multiSort!("a.key < b.key", "a.id > b.id");
+    return records.map!(record => record.id ^ record.key).total;
+}

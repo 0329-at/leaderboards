@@ -1,0 +1,46 @@
+{
+  "color": "#d9473c",
+  "tile": "#b03931",
+  "paint": "tile",
+  "entrance": "elevator",
+  "moves": {
+    "mixin-mash": {"name": "Mixin Mash", "feature": "Text that turns into code", "icon": "patch", "script": "swell leap slamdown hopback", "fx": ["scroll text=mixin", "drop shape=braces size=1.7 > blast + stamp text=mixin!"]},
+    "scope-exit": {"name": "Scope Exit", "feature": "Cleanup runs however you leave", "icon": "turn", "script": "ponder dash uppercut backflip", "fx": ["spotlight at=them", "sweep > implode"]},
+    "static-if": {"name": "Static If", "feature": "Code picked while it compiles", "icon": "split", "script": "whistle blink flurry blinkback", "fx": ["runes text=static", "fork n=5 color=fire > shatter"]},
+    "range-chain": {"name": "Range Chain", "feature": "Lazy ranges, one after another", "icon": "link", "script": "charge drill uppercut|hammer hopback", "fx": ["aura color=blood", "chain > slash n=3 > $boom"]},
+    "dot-call": {"name": "Dot Call", "feature": "Any function reads like a method", "icon": "target", "script": "levitate aim", "fx": ["dark", "volley n=7 > shockwave"]},
+    "in-and-out": {"name": "In and Out", "feature": "Contracts on the way in and out", "icon": "checks", "script": "crouch stomp bash hopback", "fx": ["shell shape=shield", "cage + stamp text=assert color=blood"]}
+  },
+  "lines": {
+    "enter": ["I read the C manual. I had notes.", "One letter past C. Look at the view."],
+    "taunt": ["I can do this at compile time."],
+    "hit": ["mixin(\"ouch\");"],
+    "hurt": ["The collector will pick that up."],
+    "win": ["scope(success) bow();"],
+    "lose": ["scope(failure) blame({them});"]
+  },
+  "rivals": {
+    "c": {
+      "meet": [
+        "I'm what comes after you.",
+        "Everybody says that. I'm still here.",
+        "My arrays know how long they are.",
+        "Mine keep it a surprise.",
+        "I compile your headers for breakfast.",
+        "Then you know who feeds you."
+      ],
+      "me": {
+        "hit": ["Next letter, please."],
+        "hurt": ["You taught me that one."],
+        "win": ["Alphabetical order, old man."],
+        "lose": ["Should have linked against you."]
+      },
+      "them": {
+        "hit": ["Sit down, sequel."],
+        "hurt": ["That was my own pointer!"],
+        "win": ["The original. Accept no letters after it."],
+        "lose": ["Beaten by my own alphabet."]
+      }
+    }
+  }
+}

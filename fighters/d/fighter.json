@@ -1,0 +1,35 @@
+{
+  "name": "D",
+  "url": "https://dlang.org/",
+  "safety": {
+    "types": "The compiler",
+    "memory": "Bounds checks and a garbage collector. Release builds keep the checks in @safe code"
+  },
+  "skins": {
+    "ldc": {
+      "name": "LDC",
+      "how": "Compiled to machine code by LLVM, with a garbage collector",
+      "tools": [
+        "dub",
+        "ldc2"
+      ],
+      "version": "ldc2 --version",
+      "says": "LLVM D compiler",
+      "fetch": null,
+      "packages": null,
+      "dev": {
+        "check": null,
+        "build": "dub build --quiet --compiler=ldc2",
+        "run": "build/arena",
+        "test": "dub test --quiet --compiler=ldc2"
+      },
+      "release": {
+        "build": "dub build --quiet --compiler=ldc2 --build=release && strip build/arena",
+        "run": "build/arena"
+      },
+      "ships": [
+        "build/arena"
+      ]
+    }
+  }
+}
