@@ -25,6 +25,7 @@ import shlex
 import shutil
 import statistics
 import tempfile
+import time
 
 from engine import code, oracle, place
 
@@ -188,7 +189,8 @@ def answers():
 class Fighter:
     """Two places: `dev` starts over every round, `ring` holds the release build."""
 
-    def __init__(self, root, ident, card, tools, share, container, known):
+    def __init__(self, root, ident, card, tools, share, container, known, log=lambda *a, **k: None):
+        self.log, self.since = log, time.monotonic()
         self.ident, self.card, self.known, self.container = ident, card, known, container
         source = root / "source"
         home = HOME / card["lang"]
@@ -210,6 +212,13 @@ class Fighter:
             if card["fetch"]:
                 spot.shell(card["fetch"])
             spot.keep()
+        self.done("unpacked")
+
+    def done(self, step):
+        """Says how long a step took, so that a slow one is not taken for a stuck one."""
+        now = time.monotonic()
+        self.log(f"{self.ident}: {step} in {now - self.since:.0f} s", flush=True)
+        self.since = now
 
     def ask(self, spot, argv, questions, seconds=0, tree=False, answer=oracle.right, limit=LIMIT_S):
         """Runs one command on these questions. Raises when an answer is wrong or late."""
@@ -286,13 +295,18 @@ class Fighter:
             self.ring.fresh()
         self.argv = shlex.split(release["run"])
         self.ask(self.ring, self.argv, tiny(), answer=oracle.right)  # chores too
+        self.done("release builds and right answers")
         self.try_changes()
+        self.done("change requests")
         self.try_tests()
+        self.done("unit tests, each with a wrong answer once")
         cold = []
         for n in range(EXTRAS):
             self.dev.fresh()
             cold.append(self.loop(salt(n, 0), tree=True))
+        self.done("cold loops")
         out = {"release": builds, "cold_memory": cold, "disk": self.disk()}
+        self.done("disk")
         return out
 
     def try_changes(self):
@@ -396,7 +410,7 @@ def season(ids=None, rounds=15, overrides=None, container=False, log=print):
                         tools = {t: find(t, overrides.get(f"{ident}:{t}")) for t in card["tools"]}
                         missing = [t for t, path in tools.items() if not path]
                         need(not missing, f"not installed: {', '.join(missing)}")
-                    fighter = Fighter(tmp / ident, ident, card, tools, share, container, known)
+                    fighter = Fighter(tmp / ident, ident, card, tools, share, container, known, log)
                     fighters[ident] = fighter
                     version = fighter.dev.shell(f"{card['version']} 2>&1").strip().splitlines()[0][:120]
                     need(card["says"] in version, f"its version line says {version!r}, not {card['says']!r}")

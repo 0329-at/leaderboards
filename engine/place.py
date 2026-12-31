@@ -141,7 +141,10 @@ class Box:
 
 def build_image(folder, stage):
     tag = f"arena/{Path(folder).name}-{stage}"
-    must(["docker", "build", "--pull", "--target", stage, "-t", tag, folder])
+    try:
+        must(["docker", "build", "--pull", "--target", stage, "-t", tag, folder], timeout=1200)
+    except subprocess.TimeoutExpired:
+        raise ValueError(f"the image {stage} wasn't built after 20 minutes. Is a download stuck?") from None
     return tag
 
 
