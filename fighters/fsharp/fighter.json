@@ -1,0 +1,58 @@
+{
+  "name": "F#",
+  "url": "https://fsharp.org/",
+  "safety": {
+    "types": "The compiler",
+    "memory": "Bounds checks and a garbage collector"
+  },
+  "skins": {
+    "coreclr": {
+      "name": "CoreCLR",
+      "how": "Compiled to bytecode. The .NET runtime compiles hot code as it runs",
+      "tools": [
+        "dotnet"
+      ],
+      "version": "dotnet fsi --version",
+      "says": "F#",
+      "fetch": "dotnet restore tests --artifacts-path build",
+      "packages": "cd ~/.nuget/packages && ls -d */*",
+      "dev": {
+        "check": null,
+        "build": "dotnet build arena.fsproj --no-restore --artifacts-path build",
+        "run": "dotnet build/bin/arena/debug/arena.dll",
+        "test": "dotnet run --project tests --no-restore --artifacts-path build"
+      },
+      "release": {
+        "build": "dotnet publish arena.fsproj --no-restore --artifacts-path build",
+        "run": "dotnet build/publish/arena/release/arena.dll"
+      },
+      "ships": [
+        "build/publish/arena/release"
+      ]
+    },
+    "aot": {
+      "name": "Native AOT",
+      "how": "Compiled to machine code ahead of time, with a small .NET runtime linked in",
+      "tools": [
+        "dotnet"
+      ],
+      "version": "dotnet fsi --version",
+      "says": "F#",
+      "fetch": "dotnet restore tests --artifacts-path build && dotnet restore arena.fsproj -p:PublishAot=true --artifacts-path build/aot",
+      "packages": "cd ~/.nuget/packages && ls -d */*",
+      "dev": {
+        "check": null,
+        "build": "dotnet build arena.fsproj --no-restore --artifacts-path build",
+        "run": "dotnet build/bin/arena/debug/arena.dll",
+        "test": "dotnet run --project tests --no-restore --artifacts-path build"
+      },
+      "release": {
+        "build": "dotnet publish arena.fsproj -p:PublishAot=true --no-restore --artifacts-path build/aot",
+        "run": "build/aot/publish/arena/release/arena"
+      },
+      "ships": [
+        "build/aot/publish/arena/release/arena"
+      ]
+    }
+  }
+}

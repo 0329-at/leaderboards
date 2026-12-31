@@ -20,6 +20,7 @@ SYNTAX = {
     ".zig": (SLASHES, rf"{QUOTED}|{LETTER}|\\\\[^\n]*"),
     ".ts": (SLASHES, rf"{QUOTED}|{TEXTS}|`(?:\\.|[^`\\])*`|{PATTERN}"),
     ".lade": (rf"\A#![^\n]*|{SLASHES}", rf"{QUOTED}|{TEXTS}|`(?:\\.|[^`\\])*`|{PATTERN}"),
+    ".fs": (r"//[^\n]*|\(\*(?!\)).*?\*\)", rf'"""(?:\\.|[^\\])*?"""|{QUOTED}|{LETTER}'),  # (*) is a function
     ".py": (HASH, rf'"""(?:\\.|[^\\])*?"""|{QUOTED}|{TEXTS}'),
     ".rb": (UNTYPED, rf"{QUOTED}|{TEXTS}|{PATTERN}"),
     ".hd": (HASH, rf'"""(?:\\.|[^\\])*?"""|{QUOTED}|{LETTER}'),
@@ -27,6 +28,7 @@ SYNTAX = {
     "Steepfile": (HASH, rf"{QUOTED}|{TEXTS}"),
     "Makefile": (HASH, QUOTED),
     ".xml": (r"<!--.*?-->", QUOTED),
+    ".fsproj": (r"<!--.*?-->", QUOTED),
     ".json": (r"(?!)", QUOTED),
     ".cirru": (r"(?!)", QUOTED),
 }
