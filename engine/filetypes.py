@@ -17,6 +17,7 @@ UNTYPED = r"\#(?!:|\s*@)[^\n]*"  # a comment that holds types for the checker is
 SYNTAX = {
     **{end: (SLASHES, rf"{QUOTED}|{LETTER}|`[^`]*`") for end in (".c", ".h", ".go", ".java", ".rs", ".swift", ".mod", ".sdr", ".pion", ".grace")},
     **{end: (SLASHES, rf"{QUOTED}|{LETTER}|[#$]\|[^\n]*") for end in (".mbt", ".pkg")},
+    ".cs": (SLASHES, rf'""".*?"""|@"[^"]*"|{QUOTED}|{LETTER}'),
     ".zig": (SLASHES, rf"{QUOTED}|{LETTER}|\\\\[^\n]*"),
     ".ts": (SLASHES, rf"{QUOTED}|{TEXTS}|`(?:\\.|[^`\\])*`|{PATTERN}"),
     ".lade": (rf"\A#![^\n]*|{SLASHES}", rf"{QUOTED}|{TEXTS}|`(?:\\.|[^`\\])*`|{PATTERN}"),
@@ -26,7 +27,7 @@ SYNTAX = {
     **{end: (HASH, QUOTED) for end in (".toml", ".rbs", ".ini", ".clang-tidy")},
     "Steepfile": (HASH, rf"{QUOTED}|{TEXTS}"),
     "Makefile": (HASH, QUOTED),
-    ".xml": (r"<!--.*?-->", QUOTED),
+    **{end: (r"<!--.*?-->", QUOTED) for end in (".xml", ".csproj")},
     ".json": (r"(?!)", QUOTED),
     ".cirru": (r"(?!)", QUOTED),
 }
