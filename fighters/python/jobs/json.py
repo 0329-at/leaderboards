@@ -1,9 +1,19 @@
+from collections.abc import Iterator
 import json
+from typing import TypedDict
 
 from .kit import MASK, Dice
 
 
-def people(dice, n):
+class Person(TypedDict):
+    id: int
+    name: str
+    score: int
+    good: bool
+    tags: list[str]
+
+
+def people(dice: Dice, n: int) -> Iterator[Person]:
     for i in range(n):
         yield {
             "id": i,
@@ -14,9 +24,10 @@ def people(dice, n):
         }
 
 
-def run(seed, n):
+def run(seed: int, n: int) -> int:
     text, total = json.dumps(list(people(Dice(seed), n))), 0
-    for person in json.loads(text):
+    everybody: list[Person] = json.loads(text)
+    for person in everybody:
         total = total * 31 + person["id"] + len(person["name"]) + len(person["tags"]) & MASK
         if person["good"]:
             total = total + person["score"] & MASK

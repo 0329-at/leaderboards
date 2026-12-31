@@ -1,14 +1,14 @@
 from .kit import MASK, Dice, fnv
 
 
-def product(dice, n):
+def product(dice: Dice, n: int) -> int:
     value = 1
     for _ in range(n):
         value *= dice.roll() | 1
     return value
 
 
-def run(seed, n, rounds):
+def run(seed: int, n: int, rounds: int) -> int:
     dice, total = Dice(seed), 0
     for _ in range(rounds):
         a = product(dice, n)

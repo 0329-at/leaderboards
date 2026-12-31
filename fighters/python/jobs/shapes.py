@@ -4,14 +4,14 @@ from .kit import MASK, Dice
 class Shape:
     __slots__ = ("state",)
 
-    def __init__(self, state):
+    def __init__(self, state: int) -> None:
         self.state = state
 
 
 class Adder(Shape):
     __slots__ = ()
 
-    def hit(self, x):
+    def hit(self, x: int) -> int:
         self.state = self.state + x & MASK
         return self.state >> 3
 
@@ -19,7 +19,7 @@ class Adder(Shape):
 class Scaler(Shape):
     __slots__ = ()
 
-    def hit(self, x):
+    def hit(self, x: int) -> int:
         self.state = (self.state ^ x) * 31 & MASK
         return self.state >> 5
 
@@ -27,7 +27,7 @@ class Scaler(Shape):
 class Turner(Shape):
     __slots__ = ()
 
-    def hit(self, x):
+    def hit(self, x: int) -> int:
         self.state = (self.state << 5 | self.state >> 27) + x & MASK
         return self.state
 
@@ -35,7 +35,7 @@ class Turner(Shape):
 class Counter(Shape):
     __slots__ = ()
 
-    def hit(self, x):
+    def hit(self, x: int) -> int:
         self.state = self.state + 1 & MASK
         return self.state * x & MASK
 
@@ -43,7 +43,7 @@ class Counter(Shape):
 KINDS = (Adder, Scaler, Turner, Counter)
 
 
-def run(seed, steps):
+def run(seed: int, steps: int) -> int:
     dice = Dice(seed)
     shapes = [KINDS[x >> 30](x) for x in (dice.roll() for _ in range(1024))]
     x = dice.x

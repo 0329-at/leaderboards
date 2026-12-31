@@ -8,7 +8,7 @@ class Record(NamedTuple):
     id: int
 
 
-def run(seed, n):
+def run(seed: int, n: int) -> int:
     dice, total = Dice(seed), 0
     records = [Record(dice.roll() >> 20, i) for i in range(n)]
     records.sort(key=lambda record: (record.key, -record.id))

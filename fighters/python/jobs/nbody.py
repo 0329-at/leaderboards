@@ -7,13 +7,13 @@ from .kit import Dice
 class Body:
     __slots__ = ("x", "y", "z", "vx", "vy", "vz", "mass")
 
-    def __init__(self, x, z, vy, mass):
+    def __init__(self, x: float, z: float, vy: float, mass: float) -> None:
         self.x, self.y, self.z = x, 0.0, z
         self.vx, self.vy, self.vz = 0.0, vy, 0.0
         self.mass = mass
 
 
-def run(seed, steps):
+def run(seed: int, steps: int) -> int:
     dice, sun = Dice(seed), 4 * pi * pi
     bodies = [Body(0.0, 0.0, 0.0, sun)]
     for i in range(1, 5):
