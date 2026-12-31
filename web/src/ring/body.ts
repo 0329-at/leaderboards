@@ -93,6 +93,7 @@ export function createBody(scene: Object3D, corner: Corner, fighter: Fighter, si
   for (const c of wear.cloths) scene.add(c.mesh)
 
   // The limbs: joints inside joints, bending where the drawing bends.
+  const stretched = new Map<Object3D, number>()
   const joints = {} as Record<'uf' | 'lf' | 'ub' | 'lb' | 'tf' | 'sf' | 'tb' | 'sb', Group>
   const bone = (a: Vector3, b: Vector3, thick: number, thin: number) => {
     const line = b.clone().sub(a)
@@ -105,25 +106,47 @@ export function createBody(scene: Object3D, corner: Corner, fighter: Fighter, si
     l.position.copy(b).sub(a)
     u.add(l)
     rig.add(u)
-    put(u, once(upper, () => bone(a, b, r * 1.12, r * 0.86)), mat.limb)
-    put(l, once(lower, () => join([bone(b, c, r * 0.92, r * 0.8), new SphereGeometry(r * 1.02, 22, 16)])), mat.limb)
+    const thigh = put(u, once(upper, () => bone(a, b, r * 1.12, r * 0.86)), mat.limb)
+    const shin = put(l, once(lower, () => join([bone(b, c, r * 0.92, r * 0.8), new SphereGeometry(r * 1.02, 22, 16)])), mat.limb)
     // One line around the whole limb, and none at the joints.
     pen(u, 1, nextGroup())
     joints[upper] = u
     joints[lower] = l
-    return { l, end: c.clone().sub(b) }
+    const end = c.clone().sub(b)
+    const bones = [[thigh, l.position.clone().normalize(), l.position.length(), r * 0.86], [shin, end.clone().normalize(), end.length(), r * 0.8]] as const
+    const knee = l.position.clone()
+    return {
+      l, end,
+      /** Makes the bones longer and no thicker. What hangs on the end moves along and keeps its size. */
+      stretch(long: number, tip: Object3D, rest: Vector3) {
+        if (stretched.get(tip) === long || (long === 1 && !stretched.has(tip))) return
+        stretched.set(tip, long)
+        l.position.copy(knee).multiplyScalar(long)
+        tip.position.copy(rest).addScaledVector(end, long - 1)
+        for (const [mesh, { x, y, z }, size, cap] of bones) {
+          // The round end keeps its place at the joint.
+          const k = (long - 1) * size / (size + cap)
+          mesh.matrixAutoUpdate = false
+          mesh.matrix.set(1 + k * x * x, k * x * y, k * x * z, 0, k * x * y, 1 + k * y * y, k * y * z, 0, k * x * z, k * y * z, 1 + k * z * z, 0, 0, 0, 0, 1)
+          mesh.matrixWorldNeedsUpdate = true
+        }
+      },
+    }
   }
   const sink = build.squat * 100
+  const reachers: { by: Channel; to: (long: number) => void }[] = []
   const look = { leather: mat.glove, dark: mat.cuff, pale: mat.sole }
   const fists = [
     limbs('ub', 'lb', at(47, 90 + sink, -0.06), at(24, 110 + sink, -0.02), at(12, 86 + sink, 0.06), 0.068),
     limbs('uf', 'lf', at(153, 90 + sink, 0.06), at(176, 110 + sink, 0.14), at(188, 86 + sink, 0.16), 0.068),
-  ].map(({ l, end }, n) => {
+  ].map(({ l, end, stretch }, n) => {
     const fist = createGlove(look, n ? -1 : 1)
     fist.position.copy(end).multiplyScalar(0.92)
     fist.scale.setScalar(build.glove)
     fist.quaternion.setFromUnitVectors(UP, end.clone().normalize())
     l.add(fist)
+    const rest = fist.position.clone()
+    reachers.push({ by: n ? 'af' : 'ab', to: (long) => stretch(long, fist, rest) })
     return fist
   })
   const arms: Arm[] = fists.map((fist, n) => ({ upper: joints[n ? 'uf' : 'ub'], lower: joints[n ? 'lf' : 'lb'], fist }))
@@ -135,13 +158,15 @@ export function createBody(scene: Object3D, corner: Corner, fighter: Fighter, si
   const legs = [
     limbs('tb', 'sb', at(82, 134 + sink, -0.1), at(75, 159 + sink * 0.5, -0.12), at(70, 179, -0.12), 0.076),
     limbs('tf', 'sf', at(118, 134 + sink, 0.08), at(127, 158 + sink * 0.5, 0.12), at(124, 179, 0.12), 0.076),
-  ].map(({ l, end }, n): Leg => {
+  ].map(({ l, end, stretch }, n): Leg => {
     const boot = createBoot(look)
     boot.position.copy(end)
     boot.scale.setScalar(build.boot)
     // Whatever its size, it stands on the floor.
     boot.position.y -= at(0, 179).y + SOLE * build.boot
     l.add(boot)
+    const rest = boot.position.clone()
+    reachers.push({ by: 'leg', to: (long) => stretch(long, boot, rest) })
     return { upper: joints[n ? 'tf' : 'tb'], lower: l, boot }
   })
   const stand = createStance(tilt, spin, turn, rig, core, legs, arms, { at: at(100, 80 + sink), half: new Vector3(0.62, 0.61, DEEP / 2) })
@@ -179,6 +204,7 @@ export function createBody(scene: Object3D, corner: Corner, fighter: Fighter, si
       const twist = Math.max(-0.5, Math.min(0.5, (v('ub') - v('uf')) / 260))
       turn.rotation.y = (TURN + twist + v('turn') * RAD) * way
       for (const j of Object.keys(joints) as (keyof typeof joints)[]) joints[j].rotation.set(0, 0, -v(j) * RAD)
+      for (const { by, to } of reachers) to(1 + v(by))
       stand({ lean: v('lean'), rot: v('rot'), high: root.position.y, way, facing: (TURN + v('turn') * RAD) * way })
       fists[1]!.scale.setScalar(gloves[1]! * (1 + v('glove')))
       const left = 1 - v('fade')

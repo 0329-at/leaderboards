@@ -49,7 +49,7 @@ You need Python 3.11 or later, a C compiler, and the languages you want to watch
 ## The ladder
 
 <!-- LADDER: START -->
-No season yet. The ladder is empty and every belt is up for grabs.
+No numbers yet. The ladder is empty and every belt is up for grabs.
 <!-- LADDER: END -->
 
-The pictures show the preview season: 15 rounds on GitHub's own machines.
+The live ladder is on [the site](https://compilerbench.github.io/leaderboards/). Every language has 15 rounds on GitHub's own machines.

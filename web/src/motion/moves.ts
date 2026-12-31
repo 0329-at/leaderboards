@@ -217,29 +217,69 @@ export const VICTORIES: Record<string, Ending> = {
   joy: pose(to(UP, 160), seq(both(hop(4.2, 460), seq(to({ tf: -44, tb: 44 }, 200), to({ tf: 0, tb: 0 }, 220))), thump(120))),
   bow: pose(to({ uf: 40, lf: -80, ub: -100, lb: 20 }, 300), seq(to({ lean: 32, sy: -0.05 }, 520, 'both'), wait(520), to({ lean: 0, sy: 0 }, 460, 'both'), wait(700))),
 }
-/** A quick dip, a snap into place, and then it only sways. */
-const strange = (held: Pose): Ending => pose(
-  seq(to({ sy: -0.16, sx: 0.06, lean: -(held.lean ?? 0) * 0.6 }, 140, 'both'), to({ sy: 0, sx: 0, lean: 0, ...held }, 150, 'back')),
-  seq(to({ lean: (held.lean ?? 0) + 2.5 }, 900, 'both'), to({ lean: held.lean ?? 0 }, 900, 'both')),
-)
-/** Nobody stands like this. Press the radar of a language seven times to see one. */
+/** A quick dip, a snap into place on long legs, and then it only sways. */
+function strange(on: Pose): Ending {
+  const held = { leg: 0.9, ...on }
+  const lean = held.lean ?? 0
+  return pose(
+    seq(to({ sy: -0.16, sx: 0.06, lean: -lean * 0.6 }, 140, 'both'), to({ sy: 0, sx: 0, ...held, lean }, 150, 'back')),
+    seq(to({ lean: lean + 2.5 }, 900, 'both'), to({ lean }, 900, 'both')),
+  )
+}
+/**
+ * Where the arms point, seen from the front: 0 is ahead, 90 up, 180 behind, -90 down. First the upper half, then the lower
+ * half, then how much longer the arm gets. These fighters have short arms, and the people on the covers don't.
+ */
+type Reach = [upper: number, lower: number, longer: number]
+const arms = (front: Reach, back: Reach): Pose => {
+  const near = (deg: number) => ((deg + 540) % 360) - 180
+  const uf = near(-41 - front[0])
+  const ub = near(221 - back[0])
+  return { af: front[2], uf, lf: near(63 - uf - front[1]), ab: back[2], ub, lb: near(117 - ub - back[1]) }
+}
+const A_STANCE: Pose = { tf: -34, sf: 4, tb: 34, sb: 4 }
+/**
+ * Nobody stands like this. Press the radar of a language seven times to see one.
+ * Every pose is on a cover of JoJo's Bizarre Adventure by Hirohiko Araki, and was set next to it. "Volume" is the number over
+ * all parts. See them on jojowiki.com as File:Volume 24.jpg, and the magazine and chapter covers on its page JoJo Poses.
+ */
 export const BIZARRE: Record<string, Ending> = {
-  brood: strange({ lean: -19, uf: -38, lf: -68, ub: -20, lb: 117, tf: -34, sf: 14, tb: 26, sb: 6 }),
-  accuse: strange({ lean: 13, uf: -40, lf: 97, ub: 116, lb: -48, tf: -44, sf: 34, tb: 42, sb: 10, glove: 0.35 }),
-  drape: strange({ lean: -15, uf: -150, lf: 96, ub: 24, lb: -96, tf: -64, sf: 78, tb: 8 }),
-  frame: strange({ lean: 11, uf: -104, lf: 118, ub: 40, lb: 96, tf: -20, sf: 34, tb: 46, sb: 34 }),
-  arch: strange({ lean: -30, uf: -99, lf: 74, ub: 60, lb: -20, tf: -48, sf: 40, tb: 14, sb: 30 }),
-  crane: strange({ lean: 8, uf: -110, lf: -60, ub: 110, lb: 60, tf: -86, sf: 96, tb: 4 }),
-  scissors: strange({ lean: -6, uf: 20, lf: -120, ub: 99, lb: -77, tf: 34, sf: 10, tb: -34, sb: 12 }),
-  lunge: strange({ lean: 24, uf: -66, lf: 40, ub: 92, lb: 10, tf: -66, sf: 62, tb: 58, sb: 8 }),
-  statue: strange({ lean: -10, uf: -128, lf: 40, ub: -20, lb: 117, tf: -10, sf: 40, tb: 20 }),
-  shrug: strange({ lean: -12, uf: -58, lf: 110, ub: 58, lb: -110, tf: -26, sf: 6, tb: 26, sb: 6 }),
-  kneel: strange({ lean: -8, y: -1.4, uf: -40, lf: 97, ub: 30, lb: -96, tf: -84, sf: 84, tb: 24, sb: 60 }),
-  tiptoe: strange({ lean: 17, uf: 66, lf: 30, ub: 104, lb: 40, tf: 12, sf: 30, tb: -28, sb: 44 }),
-  cross: strange({ lean: -22, uf: -58, lf: -22, ub: -96, lb: 34, tf: 24, sf: 8, tb: -40, sb: 30 }),
-  sunrise: strange({ lean: 4, uf: -140, lf: 20, ub: 140, lb: -20, tf: -46, sf: 20, tb: 46, sb: 14 }),
-  runway: strange({ lean: -16, uf: 20, lf: -120, ub: 70, lb: -70, tf: -58, sf: 10, tb: 10, sb: 20 }),
-  hover: strange({ lean: -14, y: 2.4, uf: -84, lf: 30, ub: 120, lb: -40, tf: -40, sf: 96, tb: 24, sb: 40 }),
+  // Volume 4, Jonathan: one open hand before the face, the other arm wide.
+  volume4: strange({ ...arms([-125, 100, 1.1], [215, 200, 0.4]), ...A_STANCE, lean: -5 }),
+  // Volume 5, Joseph: he holds one arm out level and goes low.
+  volume5: strange({ ...arms([-55, -100, 0.4], [178, 168, 0.35]), lean: -14, y: -1.6, tf: -20, sf: 8, tb: 66, sb: -60 }),
+  // Volume 6: one arm behind the head, the other hand thrown at you, legs wide.
+  volume6: strange({ ...arms([18, 12, 1.3], [105, 35, 1.7]), lean: -12, tf: -46, sf: 6, tb: 40, sb: 4 }),
+  // Volume 7, Joseph: one hand up beside the face, one open before the belly.
+  volume7: strange({ ...arms([-85, 178, 0.6], [225, 65, 1.1]), lean: 6, tf: -14, sf: 4, tb: 22, sb: 4 }),
+  // Volume 8, Joseph: both arms folded over the head.
+  volume8: strange({ ...arms([75, 165, 1.7], [105, 15, 1.7]), lean: 7, tf: -8, sf: 6, tb: 22, sb: 10 }),
+  // Volume 24, Jotaro: both hands in the pockets, legs far apart.
+  volume24: strange({ ...arms([-35, -150, 0.5], [215, -30, 0.5]), lean: -4, tf: -40, sf: 2, tb: 40, sb: 2 }),
+  // Volume 54, Giorno: bent low over one knee, one elbow high, both hands together at the hip.
+  volume54: strange({ ...arms([15, -115, 1], [-75, 10, 0.6]), lean: -24, tf: -40, sf: 2, tb: 44, sb: -40 }),
+  // Volume 57, Trish: one leg crosses the other, a hand on the hip.
+  volume57: strange({ ...arms([-75, -100, 0.4], [212, -35, 0.7]), lean: -7, tf: 28, sf: 2, tb: -28, sb: 2 }),
+  // Volume 62, Giorno: he floats, one arm round the head, one across the chest, one leg tucked behind the other.
+  volume62: strange({ ...arms([8, 172, 1.5], [140, 25, 1.7]), lean: 5, y: 2.4, tf: 6, sf: 4, tb: -4, sb: 80 }),
+  // Volume 64, Jolyne: she sits, one cuffed hand up, one arm straight down between the knees.
+  volume64: strange({ ...arms([-95, -105, 0.1], [225, 78, 1]), lean: 3, leg: 0.6, tf: -62, sf: 56, tb: 62, sb: -56 }),
+  // Volume 70, Jolyne: one leg kicked straight up, both fists at the chin.
+  volume70: strange({ ...arms([-80, 120, 0.8], [235, 50, 1]), lean: -16, leg: 1.9, tf: -92, sf: -6, tb: 0, sb: 2 }),
+  // Volume 79, Jolyne: one hand behind the head, one knee out.
+  volume79: strange({ ...arms([28, 155, 1.7], [250, -95, 0.4]), lean: 9, tf: -46, sf: 60, tb: 12, sb: 2 }),
+  // Volume 84, Gyro: a hand on the hip, one leg out, chin up.
+  volume84: strange({ ...arms([-88, -94, 0.2], [205, -40, 0.8]), lean: 8, tf: -4, sf: 2, tb: 34, sb: 2 }),
+  // Weekly Shonen Jump 1989 issue 25, Kakyoin: one hand by the face, one across the belly.
+  jump1989: strange({ ...arms([-75, 85, 1.1], [-80, 5, 0.9]), lean: -4, tf: 16, sf: 6, tb: -12, sb: 10 }),
+  // Weekly Shonen Jump 1994 issue 1, Josuke: a hand on the forehead, both elbows high.
+  jump1994: strange({ ...arms([10, 170, 1.5], [150, 30, 1.7]), lean: 8, tf: -10, sf: 14, tb: 16, sb: 22 }),
+  // Weekly Shonen Jump 1994 issue 20, Killer Queen: one arm straight up, a wide lunge.
+  jump1994b: strange({ ...arms([75, 95, 1.3], [200, 20, 1]), lean: -20, tf: -52, sf: 66, tb: 50, sb: 2 }),
+  // Weekly Shonen Jump 1996 issue 5/6, Giorno: a fist on the heart, a hand below the belt.
+  jump1996: strange({ ...arms([-55, -140, 0.5], [175, -10, 1]), ...A_STANCE, tb: 40, lean: -8 }),
+  // Chapter 371, Rohan: one arm hangs over the head, the other at his side.
+  chapter371: strange({ ...arms([-80, -100, 0.4], [80, 5, 1.7]), lean: 6, tf: 4, sf: 4, tb: -4, sb: 4 }),
 }
 const LIMP: Pose = { uf: -60, lf: 20, ub: 40, lb: -20, tf: -26, sf: 38, tb: 16, sb: 10 }
 const fly = both(to({ x: -0.12 }, 640, 'out'), seq(to({ y: 7 }, 300, 'out'), to({ y: 0 }, 340, 'in')), to({ uf: -90, ub: 90, tf: -40, tb: 40 }, 200))

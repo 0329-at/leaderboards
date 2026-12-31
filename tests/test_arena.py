@@ -9,13 +9,13 @@ import tempfile
 import unittest
 from unittest import mock
 
-from engine import bench, ci, code, look, oracle, page, place, report, review, roster, score, season as seasons
+from engine import bench, ci, code, look, oracle, page, place, report, review, roster, score, numbers
 
 spec = importlib.util.spec_from_file_location("pretend", Path(__file__).with_name("pretend.py"))
 pretend = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(pretend)
 
-SEASON = roster.published() if bench.SEASON.exists() else pretend.season()
+MEASURED = roster.published() if numbers.FILE.exists() else pretend.measured()
 GO = bench.HOME / "go"
 
 
@@ -187,12 +187,12 @@ class ClockTests(unittest.TestCase):
         self.assertLess(int(end[1]), 10_000_000_000)
 
 
-@unittest.skipUnless(bench.SEASON.exists(), "no season yet")
-class SeasonTests(unittest.TestCase):
-    def test_the_published_season_checks_out(self):
-        self.assertEqual(seasons.verify(SEASON), len(bench.JOBS) * len(bench.SEEDS))
+@unittest.skipUnless(numbers.FILE.exists(), "no numbers here")
+class PublishedTests(unittest.TestCase):
+    def test_the_published_numbers_check_out(self):
+        self.assertEqual(numbers.verify(MEASURED), len(bench.JOBS) * len(bench.SEEDS))
 
-    def test_a_touched_season_is_refused(self):
+    def test_touched_numbers_are_refused(self):
         def wrong(d): d["answers"]["mix"][0] = "00000000"
         def short(d): d["runs"].pop()
         def swap(d): d["order"][0].reverse()
@@ -202,16 +202,16 @@ class SeasonTests(unittest.TestCase):
         def size(d): next(iter(d["code"].values()))["tokens"] -= 1
         def slow(d): next(iter(d["parts"].values()))["yardstick"] = [[2 * n for n in row] for row in next(iter(d["parts"].values()))["yardstick"]]
         for act, words in ((wrong, "answers are wrong"), (short, "missing"), (swap, "order"), (rules, "other rules"), (source, "changed since"), (empty, "empty reading"), (size, "counted differently"), (slow, "yardstick")):
-            data = copy.deepcopy(SEASON)
+            data = copy.deepcopy(MEASURED)
             act(data)
             with self.subTest(act.__name__), self.assertRaisesRegex(ValueError, words):
-                seasons.verify(data)
+                numbers.verify(data)
 
     def test_no_local_paths_or_names_are_published(self):
-        self.assertNotIn(str(Path.home()), bench.SEASON.read_text())
+        self.assertNotIn(str(Path.home()), numbers.FILE.read_text())
 
     def test_one_failure_means_no_numbers_at_all(self):
-        data = copy.deepcopy(SEASON)
+        data = copy.deepcopy(MEASURED)
         run = next(r for r in data["runs"] if "jobs" in r)
         run["error"] = "wrong answer"
         self.assertNotIn(run["fighter"], roster.results(data)["parts"])
@@ -220,45 +220,45 @@ class SeasonTests(unittest.TestCase):
 class MergeTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.whole = pretend.season()
+        cls.whole = pretend.measured()
 
     def alone(self, *langs, day=1):
-        """The pretend season as CI makes it: every language by itself."""
+        """The pretend numbers as CI makes it: every language by itself."""
         whole, cards, out = self.whole, bench.load(), []
         for lang in langs:
             mine = {k: v for k, v in whole["fighters"].items() if cards[k]["lang"] == lang}
             order = bench.order(mine, whole["rounds"])
             runs = {(r["round"], r["fighter"]): r for r in whole["runs"]}
             when = f"2000-01-0{day}T00:00:00+00:00"
-            out.append(copy.deepcopy({**whole, "schema": 2, "rules": seasons.rules(), "answers": {}, "fighters": mine, "order": order, "started": when, "finished": when,
+            out.append(copy.deepcopy({**whole, "schema": 2, "rules": numbers.rules(), "answers": {}, "fighters": mine, "order": order, "started": when, "finished": when,
                                       "machine": {**whole["machine"], "ci_run": f"run/{lang}/{day}"},
                                       "code": {lang: whole["code"][lang]}, "runs": [runs[n, i] for n, card in enumerate(order) for i in card]}))
         return out
 
     def merge(self, *args):
         self.said = []
-        return seasons.merge(*args, log=self.said.append)
+        return numbers.merge(*args, log=self.said.append)
 
-    def test_languages_measured_apart_make_one_season(self):
-        season = self.merge(self.alone("go", "c", "python"))
-        self.assertEqual(list(season["parts"]), ["c", "go", "python"])
-        self.assertEqual([(r["round"], r["fighter"]) for r in season["runs"]], [(n, i) for n, card in enumerate(season["order"]) for i in card])
-        self.assertIn("machines of the same kind", report.build(season))
-        roster.table(season)
+    def test_languages_measured_apart_join(self):
+        measured = self.merge(self.alone("go", "c", "python"))
+        self.assertEqual(list(measured["parts"]), ["c", "go", "python"])
+        self.assertEqual([(r["round"], r["fighter"]) for r in measured["runs"]], [(n, i) for n, card in enumerate(measured["order"]) for i in card])
+        self.assertIn("machines of the same kind", report.build(measured))
+        roster.table(measured)
         with mock.patch.object(bench, "answers", dict), mock.patch.object(bench, "JOBS", []):
-            season["runs"] = [{"round": r["round"], "fighter": r["fighter"], "error": "not looked at here"} for r in season["runs"]]
-            self.assertEqual(seasons.verify(season), 0)
+            measured["runs"] = [{"round": r["round"], "fighter": r["fighter"], "error": "not looked at here"} for r in measured["runs"]]
+            self.assertEqual(numbers.verify(measured), 0)
 
     def test_a_new_language_joins_without_touching_the_others(self):
         old = self.merge(self.alone("go", "c", "python"))
-        self.assertNotIn("go", seasons.due([old], self.said.append))
-        self.assertIn("zig", seasons.due([old], self.said.append))
+        self.assertNotIn("go", numbers.due([old], self.said.append))
+        self.assertIn("zig", numbers.due([old], self.said.append))
         both = self.merge(self.alone("zig", day=2), [old])
         self.assertEqual(list(both["parts"]), ["c", "go", "python", "zig"])
         self.assertEqual(both["parts"]["go"], old["parts"]["go"])
         self.assertEqual([r for r in both["runs"] if r["fighter"] != "zig-zig"], old["runs"])
         self.assertEqual((both["finished"][:10], both["parts"]["zig"]["ci_run"]), ("2000-01-02", "run/zig/2"))
-        self.assertEqual(self.merge(self.alone("go", "c", "python") + self.alone("zig", day=2)), both, "all at once or one by one, it's the same season")
+        self.assertEqual(self.merge(self.alone("go", "c", "python") + self.alone("zig", day=2)), both, "all at once or one by one, it's the same")
         self.assertEqual(self.merge([], [both]), both)
 
     def test_the_newest_numbers_of_a_language_count(self):
@@ -276,20 +276,20 @@ class MergeTests(unittest.TestCase):
             act(old)
             with self.subTest(act.__name__):
                 self.assertEqual(list(self.merge([], [old])["parts"]), ["c"])
-                self.assertRegex(self.said[0], f"old numbers of go: .*{words}")
-                self.assertIn("go", seasons.due([old], self.said.append))
+                self.assertRegex(self.said[0], f"numbers of go: .*{words}")
+                self.assertIn("go", numbers.due([old], self.said.append))
                 self.assertEqual(self.merge(self.alone("go", day=2), [old])["parts"]["go"]["ci_run"], "run/go/2")
 
     def test_other_rules_mean_everybody_again(self):
         old = self.merge(self.alone("go", "c"))
         old["rules"]["engine/clock.c"] = "0" * 64
-        self.assertEqual(seasons.due([old], lambda line: None), sorted({card["lang"] for card in bench.load().values()}))
+        self.assertEqual(numbers.due([old], lambda line: None), sorted({card["lang"] for card in bench.load().values()}))
         self.assertEqual(list(self.merge(self.alone("zig"), [old])["parts"]), ["zig"])
 
     def test_gzip_versions_differ_and_nobody_is_measured_again_for_that(self):
         old = self.merge(self.alone("go", "c"))
         old["code"]["go"]["gzip"] += 3
-        self.assertNotIn("go", seasons.due([old]))
+        self.assertNotIn("go", numbers.due([old]))
 
     def test_machines_must_be_alike_and_nobody_comes_twice(self):
         one, two = self.alone("go", "c")
@@ -319,56 +319,66 @@ class MergeTests(unittest.TestCase):
 
     def test_a_language_that_lost_a_round_is_measured_again(self):
         go, c = self.alone("go", "c")
-        self.assertNotIn("go", seasons.due([go, c], lambda line: None))
+        self.assertNotIn("go", numbers.due([go, c], lambda line: None))
         go["runs"][0] = {"round": 0, "fighter": "go-gc", "error": "wrong answer"}
         self.assertEqual(list(self.merge([], [go, c])["parts"]), ["c"])
 
-    def test_the_page_keeps_its_season_until_the_next_one_has_everybody(self):
+    def test_the_page_stays_until_there_are_numbers_for_everybody_on_it(self):
         page = self.merge(self.alone("go", "c"))
         page["rules"]["engine/clock.c"] = "0" * 64
         for part in page["parts"].values():
-            del part["yardstick"]  # a season from before the yardstick
+            del part["yardstick"]  # from before the yardstick
         said = []
-        with mock.patch.object(seasons, "verify"):
-            self.assertIs(seasons.show([page], page, said.append), page)
+        with mock.patch.object(numbers, "verify"):
+            self.assertIs(numbers.show([page], page, said.append), page)
             self.assertIn("Waiting for c, go", said[-1])
-            self.assertIs(seasons.show([page, *self.alone("go", "zig", day=2)], page, said.append), page)
+            self.assertIs(numbers.show([page, *self.alone("go", "zig", day=2)], page, said.append), page)
             self.assertIn("Waiting for c.", said[-1])
-            self.assertEqual(list(seasons.show([page, *self.alone("go", "c", "zig", day=2)], page, said.append)["parts"]), ["c", "go", "zig"])
-            self.assertEqual(list(seasons.show(self.alone("go"), None, said.append)["parts"]), ["go"])
+            self.assertEqual(list(numbers.show([page, *self.alone("go", "c", "zig", day=2)], page, said.append)["parts"]), ["c", "go", "zig"])
+            self.assertEqual(list(numbers.show(self.alone("go"), None, said.append)["parts"]), ["go"])
         self.assertIn("machines of the same kind", report.build(page))
         with self.assertRaisesRegex(ValueError, "nothing to show"):
-            seasons.show([], None, said.append)
+            numbers.show([], None, said.append)
 
     def test_every_language_has_its_workflow(self):
         self.assertFalse(ci.write(check=True))
+        # Everything a fight loads starts the checks of every language, and nothing else does. Only file types are left out.
+        loads = {"bench.py"}
+        while more := {f"{n}.py" for f in loads for line in re.findall(r"^from engine import (.+)$|^from engine\.(\w+) import", (bench.ROOT / "engine" / f).read_text(), re.M) for part in line for n in re.findall(r"\w+", part)} - loads:
+            loads |= more
+        self.assertEqual({f for f in ci.FIGHT if f.endswith(".py")}, loads - {"filetypes.py"}, "a new file type is only about the language that brings it")
+
+
+# The site is built from web/ and is not in git. arena.yml builds it before these tests, and stops when that fails.
+built = unittest.skipUnless((page.DOCS / "assets/app.js").exists(), "the site is not built: run pnpm install and pnpm build in web/")
 
 
 class PageTests(unittest.TestCase):
     def test_every_measured_stat_has_all_its_parts(self):
-        for ident, six in roster.results(SEASON)["parts"].items():
+        for ident, six in roster.results(MEASURED)["parts"].items():
             for row, (axis, parts) in zip(six, roster.AXES.items(), strict=True):
                 if row is None:  # only a container can tell how much disk a language needs
-                    self.assertEqual((axis, SEASON["machine"]["image"]), ("disk", None))
+                    self.assertEqual((axis, MEASURED["machine"]["image"]), ("disk", None))
                     continue
                 self.assertEqual(len(row), len(parts), (ident, axis))
                 self.assertTrue(all(v > 0 for v in row), (ident, axis))
 
     def test_a_belt_holder_beats_every_other_language(self):
-        found, cards = roster.results(SEASON), bench.load()
+        found, cards = roster.results(MEASURED), bench.load()
         for i, holder in enumerate(found["holders"]):
             for rival in found["parts"] if holder else ():
                 if cards[rival]["lang"] != cards[holder]["lang"]:
                     self.assertEqual(found["call"](holder, rival)[i], "a")
 
     def test_only_measured_skins_have_numbers(self):
-        data = roster.data(SEASON)
+        data = roster.data(MEASURED)
         for fighter in data["fighters"]:
             for skin in fighter["skins"]:
                 self.assertEqual("loads" in skin, skin["id"] in data["real"])
 
-    def test_without_a_season_everybody_is_listed_without_numbers(self):
-        empty = {**SEASON, "rounds": 0, "fighters": {}, "runs": [], "order": [], "absent": {}}
+    @built
+    def test_without_numbers_everybody_is_listed(self):
+        empty = {**MEASURED, "rounds": 0, "fighters": {}, "runs": [], "order": [], "absent": {}}
         data = roster.data(empty)
         self.assertEqual((data["ladder"], data["real"], set(data["holders"])), ([], [], {None}))
         self.assertEqual(sum(len(f["skins"]) for f in data["fighters"]), len(bench.load()))
@@ -381,34 +391,39 @@ class PageTests(unittest.TestCase):
         self.assertEqual(sum(g >= score.cutoff(gaps[:20], 90) for g in gaps[:20]), 10)  # mostly draws: half of the wins at most
         self.assertIsNone(score.cutoff([], 90))
 
+    @built
     def test_a_preview_leaves_the_published_pages_alone(self):
-        before = (page.DOCS / "index.html").read_bytes()
+        mine = page.DOCS / "index.html"
+        before = mine.exists() and mine.read_bytes()
         with tempfile.TemporaryDirectory() as folder:
-            mine = Path(folder) / "mine.json"
-            mine.write_text(json.dumps(pretend.season()))
-            page.preview(mine, Path(folder) / "site")
+            numbers = Path(folder) / "numbers.json"
+            numbers.write_text(json.dumps(pretend.measured()))
+            page.preview(numbers, Path(folder) / "site")
             self.assertIn("INVENTED TEST DATA", (Path(folder) / "site/index.html").read_text())
             self.assertTrue((Path(folder) / "site/assets/app.js").exists())
-        self.assertEqual(before, (page.DOCS / "index.html").read_bytes())
+        self.assertEqual(before, mine.exists() and mine.read_bytes())
 
+    @built
     def test_the_page_asks_no_other_host_for_anything(self):
-        html = page.build(SEASON)
+        html = page.build(MEASURED)
         shell = html.replace(html.split('id="arena-data">')[1].split("</script>")[0], "")
         self.assertNotIn("http", shell)
         self.assertEqual(html.count("</script>"), 3)  # the app, what runs before it, and the numbers
 
+    @built
     def test_the_page_names_every_built_file_by_its_hash(self):
-        html = page.build(SEASON)
+        html = page.build(MEASURED)
         for name in ("app.css", "app.js", "ring.js", "sound.js", "words/*.js"):
             self.assertIn(f'"{page.stamp(name)}"', html)
         self.assertIn((page.DOCS / "assets/early.js").read_text().strip(), html)
         built = {f.stem for f in (page.DOCS / "assets/words").glob("*.js")}
         self.assertEqual(built | {"english"}, {f.stem for f in (bench.ROOT / "web/src/words").glob("*.json")})
-        with self.assertRaisesRegex(FileNotFoundError, "pnpm build"):
+        with self.assertRaisesRegex(ValueError, "pnpm build"):
             page.stamp("gone.js")
 
+    @built
     def test_the_top_bar_is_there_before_the_script(self):
-        shell = page.build(SEASON).split('<div id="app">')[1].split("<script")[0]
+        shell = page.build(MEASURED).split('<div id="app">')[1].split("<script")[0]
         self.assertIn("Compiler<b>Bench</b>", shell)
         self.assertIn("<noscript><h1>", shell)
         self.assertLess(len(page.BAR), 1024)
@@ -421,33 +436,33 @@ class PageTests(unittest.TestCase):
 
 class ReportTests(unittest.TestCase):
     def test_everybody_measured_is_in_every_table(self):
-        html, facts = report.build(SEASON), report.Facts(SEASON)
+        html, facts = report.build(MEASURED), report.Facts(MEASURED)
         self.assertEqual(html.count('<table class="heat '), 3)
         for ident in facts.ids:
             self.assertGreaterEqual(html.count(f'<th scope="row">{escape(facts.name[ident])}</th>'), 7, ident)
 
     def test_scores_lie_inside_their_intervals(self):
-        facts = report.Facts(SEASON)
+        facts = report.Facts(MEASURED)
         for ident, (low, high) in facts.range.items():
             self.assertLessEqual(low, facts.score[ident])
             self.assertLessEqual(facts.score[ident], high)
 
     def test_links_to_other_sites_open_in_a_new_tab(self):
-        links = re.findall(r'<a [^>]*href="http[^>]*>', report.build(SEASON))
+        links = re.findall(r'<a [^>]*href="http[^>]*>', report.build(MEASURED))
         self.assertTrue(links)
         for link in links:
             self.assertIn('target="_blank" rel="noopener"', link)
 
-    def test_the_same_season_gives_the_same_page(self):
-        self.assertEqual(report.build(SEASON), report.build(SEASON))
+    def test_the_same_numbers_give_the_same_page(self):
+        self.assertEqual(report.build(MEASURED), report.build(MEASURED))
 
-    def test_without_a_season_it_says_so_and_shows_no_numbers(self):
-        html = report.build({**SEASON, "rounds": 0, "fighters": {}, "runs": [], "order": [], "absent": {}})
+    def test_without_numbers_it_says_so_and_shows_no_numbers(self):
+        html = report.build({**MEASURED, "rounds": 0, "fighters": {}, "runs": [], "order": [], "absent": {}})
         self.assertIn("No results yet", html)
         self.assertNotIn("<svg", html)
 
     def test_a_failure_is_named_and_has_no_numbers(self):
-        broken = json.loads(json.dumps(SEASON))
+        broken = json.loads(json.dumps(MEASURED))
         ident = broken["runs"][0]["fighter"]
         broken["runs"][0] = {"round": 0, "fighter": ident, "error": "wrong <answer>"}
         html = report.build(broken)
@@ -455,7 +470,7 @@ class ReportTests(unittest.TestCase):
         self.assertIn("round 1: wrong &lt;answer&gt;", html)
 
     def test_the_page_loads_nothing(self):
-        html = report.build(SEASON)
+        html = report.build(MEASURED)
         self.assertNotRegex(html, r'<(?:script|img|iframe|link)[^>]*(?:src|href)=|@import|url\(')
 
     def test_axes_have_a_few_round_ticks(self):
@@ -533,7 +548,7 @@ class LookTests(unittest.TestCase):
         for rivals, words in (({"gone": {}}, "not a fighter"), ({"x": {}}, "not a fighter"), ({"go": {"meet": ["Hi."]}}, "needs an answer"), ({"go": {"me": {"win": ["You are 9."]}}}, "digit")):
             self.refuse(words, {"rivals": rivals})
 
-    def test_a_new_look_needs_no_new_season(self):
+    def test_a_new_look_needs_no_new_numbers(self):
         names = {p.name for lang in look.everybody() for p in code.sources(bench.HOME / lang)}
         self.assertFalse(names & {"look.json", "logo.svg"})
 

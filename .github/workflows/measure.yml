@@ -1,58 +1,67 @@
-# Only for a season, where every language needs the same processor. GitHub hands out more than one kind, so this asks up to five times.
-name: Measure one language
+# Measures every language that has no numbers yet: a new one, or one whose programs changed. Nobody else is touched.
+# Each has a machine and a job of its own, so one that fails doesn't stop the others. Site puts them on the page.
+name: Measure
 on:
-  workflow_call:
+  push:
+    branches: [main]
+    paths: ['fighters/**', 'engine/**', '.github/workflows/measure.yml']
+  workflow_dispatch:
     inputs:
-      lang:
-        description: 'A folder in fighters/'
+      who:
+        description: 'due (new or changed), all, or the folder of one language'
         type: string
-        required: true
+        default: 'due'
       rounds:
+        description: 'Rounds. Fewer than 15 are for trying, and never get on the page'
         type: string
-        default: '1'
-      cpu:
-        description: 'Languages run on machines of their own, so those must all have this processor'
-        type: string
-        default: 'Neoverse-N2'
+        default: '15'
 permissions:
   contents: read
+# A new run on the same branch replaces the one that is still going. What it measured already is kept.
+concurrency:
+  group: measure-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
 jobs:
-  try1:
-    uses: ./.github/workflows/attempt.yml
+  who:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      langs: ${{ steps.list.outputs.langs }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: list
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          WHO: ${{ inputs.who || 'due' }}
+        run: |
+          shopt -s nullglob
+          if [ "$WHO" = due ]; then
+            .github/numbers.sh "$RUNNER_TEMP/old"
+            langs=$(python3 arena.py due "$RUNNER_TEMP"/old/*.json)
+          elif [ "$WHO" = all ]; then
+            langs=$(ls fighters/*/fighter.json | cut -d/ -f2 | python3 -c 'import json, sys; print(json.dumps(sys.stdin.read().split()))')
+          else
+            [[ "$WHO" =~ ^[a-z0-9][a-z0-9-]*$ && -f "fighters/$WHO/fighter.json" ]] || { echo "::error::There is no fighters/$WHO"; exit 1; }
+            langs="[\"$WHO\"]"
+          fi
+          echo "langs=$langs" >> "$GITHUB_OUTPUT"
+          echo "To measure: $langs" | tee -a "$GITHUB_STEP_SUMMARY"
+  measure:
+    needs: who
+    if: needs.who.outputs.langs != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        lang: ${{ fromJSON(needs.who.outputs.langs) }}
+    uses: ./.github/workflows/retry.yml
     with:
-      lang: ${{ inputs.lang }}
-      rounds: ${{ inputs.rounds }}
-      cpu: ${{ inputs.cpu }}
-  try2:
-    needs: try1
-    if: needs.try1.outputs.done == 'false'
-    uses: ./.github/workflows/attempt.yml
-    with:
-      lang: ${{ inputs.lang }}
-      rounds: ${{ inputs.rounds }}
-      cpu: ${{ inputs.cpu }}
-  try3:
-    needs: try2
-    if: needs.try2.outputs.done == 'false'
-    uses: ./.github/workflows/attempt.yml
-    with:
-      lang: ${{ inputs.lang }}
-      rounds: ${{ inputs.rounds }}
-      cpu: ${{ inputs.cpu }}
-  try4:
-    needs: try3
-    if: needs.try3.outputs.done == 'false'
-    uses: ./.github/workflows/attempt.yml
-    with:
-      lang: ${{ inputs.lang }}
-      rounds: ${{ inputs.rounds }}
-      cpu: ${{ inputs.cpu }}
-  try5:
-    needs: try4
-    if: needs.try4.outputs.done == 'false'
-    uses: ./.github/workflows/attempt.yml
-    with:
-      lang: ${{ inputs.lang }}
-      rounds: ${{ inputs.rounds }}
-      cpu: ${{ inputs.cpu }}
-      last: true
+      lang: ${{ matrix.lang }}
+      rounds: ${{ inputs.rounds || '15' }}

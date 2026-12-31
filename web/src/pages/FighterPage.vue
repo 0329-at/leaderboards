@@ -27,7 +27,7 @@ import { direct, outlines, perform as stageIt } from '../motion/show'
 /** One language. The page stays when `fighter` changes to another of its skins. */
 const props = defineProps<{ fighter: Fighter; stage: number }>()
 /** Somebody pressed a move: what lands when, and which effects go with it. */
-const emit = defineEmits<{ move: [lands: number[], cues: Cue[]] }>()
+const emit = defineEmits<{ move: [lands: number[], cues: Cue[]]; radar: [] }>()
 const { data, hotAxis, eager, seat, recolor } = useArena()
 const me = computed(() => props.fighter)
 const { lang } = props.fighter
@@ -217,7 +217,7 @@ onBeforeUnmount(() => {
         </div>
       </div>
       <div class="shape">
-        <RadarChart :key="`${me.lang}${again}`" :fighters="[me]" graded :style="{ '--one': me.color, '--wait': again ? '0s' : '.16s' }" @click="press()" />
+        <RadarChart :key="`${me.lang}${again}`" :fighters="[me]" graded :style="{ '--one': me.color, '--wait': again ? '0s' : '.16s' }" @click="press()" @enter="emit('radar')" />
         <ul v-if="belts.length" class="trophies" :aria-label="t('page.belts')">
           <li v-for="{ axis, i } in belts" :key="i"><a :href="`#/rankings/${axis.id}`" :title="headline(data, find(data, data.holders[i]!)!, i)"><BeltPlate :holder="me" /><b>{{ t(`axis.${axis.id}.belt`) }}</b></a></li>
         </ul>

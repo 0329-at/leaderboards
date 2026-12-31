@@ -150,7 +150,7 @@ export interface RawData {
   ladder: Rank[]
   /** An average lead under this is a draw. */
   draw: number
-  season: { rounds: number; date: string; system: string; arch: string; cpu: string; cpus: number; ci_run: string | null }
+  measured: { rounds: number; date: string; system: string; arch: string; cpu: string; cpus: number; ci_run: string | null }
   join: string
 }
 

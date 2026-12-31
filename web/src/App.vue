@@ -35,7 +35,7 @@ watch(fighter, (f) => { if (f) sound.meet(f) })
     <main :inert="menu">
       <RankingsPage v-if="route.page === 'rankings'" :belt="route.belt" />
       <RulesPage v-else-if="route.page === 'rules'" />
-      <FighterPage v-else-if="fighter" :key="fighter.lang" :fighter="fighter" :stage="stage" @move="(lands, cues) => sound.demo(fighter!, lands, cues)" />
+      <FighterPage v-else-if="fighter" :key="fighter.lang" :fighter="fighter" :stage="stage" @move="(lands, cues) => sound.demo(fighter!, lands, cues)" @radar="sound.radar" />
       <ArenaPage v-else :stage="stage" @stage="pick" />
     </main>
     <ToastNote />

@@ -28,7 +28,7 @@ only when neither exists.
 The program reads one question per line, such as `sieve 2774813107 1000000`, and
 answers with eight hex digits. `engine/oracle.py` works out each answer on its own.
 One wrong answer, crash or timeout (300 seconds) and that skin has no numbers for
-the season. A missing toolchain means 0 bouts, never a zero.
+the numbers. A missing toolchain means 0 bouts, never a zero.
 
 ## The six stats
 
@@ -48,7 +48,7 @@ Lower is better in all of them. Each one exists for every language, compiled or 
 | | **To work on it**: toolchain, packages and caches | 16 times |
 
 Compile time is part of the dev loop, so nobody needs a compiler to be measured.
-Disk is every file that an image has and the same empty Debian doesn't, plus what grew. A season fought outside
+Disk is every file that an image has and the same empty Debian doesn't, plus what grew. Numbers from outside
 Docker has no Disk numbers, and that round is nobody's.
 
 ### How the dev loop works
@@ -97,7 +97,7 @@ None of this is taken on trust. Before the first round:
 `engine/clock.c` starts the program, sends a question, and times the answer from
 outside. It asks for at least one second and at least five answers. The reading is
 the median of the second half, so a JIT gets its warm-up. The first answer and the
-warm-up curve are kept in the season too.
+warm-up curve are kept with the numbers too.
 
 ### Shown, but not scored
 
@@ -107,7 +107,7 @@ warm-up curve are kept in the season too.
 
 ## Who wins a round
 
-A season has 15 rounds. Every language has a machine of its own in CI, and they all run
+Everybody gets 15 rounds. Every language has a machine of its own in CI, and they all run
 at the same time. In each round every skin of that language does everything once, one at
 a time, in shuffled order. Every second round runs the order backwards.
 
@@ -121,14 +121,14 @@ reported. The readings are never corrected with it. Neighbours on a shared machi
 medians over 15 rounds take out most of that, not all of it, so read a gap of a few percent
 between two languages with care.
 
-`fight` without `merge` puts everybody on one machine and shuffles them all together.
+`arena.py fight` on your own computer puts everybody on one machine and shuffles them all together.
 
 Two skins are compared by their medians over all rounds. The better number wins the
 stat, however small the gap. Only two equal numbers are a dead heat, and count as zero.
 A belt goes to a skin that beats every skin of every other language. It is vacant only
 when nobody was measured, or when the first two are equal.
 
-A tiny gap can turn around in the next season. The results page says so: it calls a
+A tiny gap can turn around the next time. The results page says so: it calls a
 leader clear only when, over at least 8 paired rounds, the 95% interval of the median gap
 is entirely on one side and above 1% of a full win, which is about 2% in time. The
 interval is found by counting ranks, so it assumes nothing about the noise.
@@ -149,7 +149,7 @@ once, however many skins it has.
 ## What counts as a big win
 
 A round ends in one of five ways: big win, win, draw, loss or big loss. The gap that
-makes a win big is worked out from the season, separately for each stat. Every pair of
+makes a win big is worked out from the numbers, separately for each stat. Every pair of
 fighters is compared, and the widest third of those fights are big wins. If fewer fights
 had a winner at all, at most half of the wins are big, so a stat where most are equal
 doesn't hand them out for nothing.
@@ -210,7 +210,7 @@ or the ladder, and the moves are equally strong for every language.
 
 ## The results page
 
-`docs/results/index.html` shows the same season without the game: 95% intervals for every
+`docs/results/index.html` shows the same numbers without the game: 95% intervals for every
 metric, every job, every pair, the method and its limits. `engine/report.py` writes it.
 The interval of a score comes from drawing the rounds again with replacement, 200 times.
 
@@ -218,35 +218,31 @@ The interval of a score comes from drawing the rounds again with replacement, 20
 
 These are small programs on one machine. They rank these entries, not whole
 languages. Size and Change also depend on who wrote the program. Results name their
-machine. A season from someone's own computer is labelled that way on the site.
+machine. Numbers from someone's own computer are labelled that way on the site.
 
 On macOS a freshly built program is scanned on its first start. That makes the dev
 loop slower for compiled languages than it is on Linux.
 
-## Seasons
+## Where the numbers live
 
-`docs/data/season.json` holds the readings of every round, the exact versions, and
-hashes of the engine, the sources and the commands. The files in `fighters/` name
-version ranges. CI resolves them when it builds the images, and the season records
-what it got.
+Every language has numbers of its own: the readings of every round, the exact versions, and
+hashes of the engine, the sources and the commands. The files in `fighters/` name version
+ranges. CI resolves them when it builds the images and records what it got.
 
-Languages never share a machine, so they don't have to be measured on the same day either.
-A season holds the newest numbers of every language that still fit the checkout. They fit
-when they were measured with the same rules, and when the language's source, commands and
-list of skins are the same as now. So a new language is measured alone and joins the others,
-and a changed one is measured alone and replaces its old numbers. Only a change of the rules
+The page shows the newest numbers of every language that still fit the code. They fit when
+they were measured with the same rules, and when the language's source, commands and list of
+skins are the same as now. So a new language is measured alone and joins the others, and a
+changed one is measured alone and replaces its old numbers. Only a change of the rules
 (`RULES` in `engine/bench.py`) starts everybody from zero. The results page says on which day
 each skin was measured and links to that CI run.
 
-- `python3 arena.py due OLD.json` lists the languages without numbers that fit.
-- `python3 arena.py merge NEW.json --old OLD.json --out FILE` puts them together. Every new
-  file has to fit. Old numbers that don't are left out, and it says why.
-- `python3 arena.py verify` works out every answer again and refuses a season that doesn't
-  match the checkout.
+- **Measure** runs when `main` changes. `python3 arena.py due` lists the languages without
+  numbers that fit, and only those are measured, each in a job of its own.
+- **Site** runs after it, and after every other change. `python3 arena.py show` takes the newest
+  numbers of everybody, works out every answer again and refuses what doesn't match the code.
+  The page and its numbers, `data/numbers.json`, go on the `gh-pages` branch. Pull requests and
+  other branches never get there.
 
-The versions of the others get older meanwhile. Start the `Season` workflow with the name of
-a language to measure it with its newest version, or with `all` for everybody.
-
-When `main` changes or a season ends, the `Site` workflow does the same merge, builds the page
-and puts it on the `gh-pages` branch. Trials and pull requests never get there. The page keeps
-its season until every language on it has numbers that fit, also when the rules change.
+The page stays as it is until every language on it has numbers that fit, also when the rules
+change. The versions of the others get older meanwhile. Start `Measure` with the name of a
+language to measure it with its newest version, or with `all` for everybody.

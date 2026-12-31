@@ -1,6 +1,6 @@
-"""Writes docs/results/index.html: the same season as the game, told plainly, for people who came for the numbers.
+"""Writes docs/results/index.html: the same numbers as the game, told plainly, for people who came for the numbers.
 
-One file, no other host, readable without JavaScript and on paper. Every sentence is worked out from the season."""
+One file, no other host, readable without JavaScript and on paper. Every sentence is worked out from the numbers."""
 from __future__ import annotations
 from html import escape
 import json
@@ -8,7 +8,7 @@ import math
 import random
 import statistics
 
-from engine import bench, roster, score, season as seasons
+from engine import bench, numbers, roster, score
 
 ASSETS = bench.ROOT / "engine/assets"
 RESAMPLES = 200
@@ -41,8 +41,8 @@ def listed(names):
 class Facts:
     """Everything the page says, worked out once."""
 
-    def __init__(self, season):
-        self.season, self.cards, self.found = season, bench.load(), roster.results(season)
+    def __init__(self, measured):
+        self.measured, self.cards, self.found = measured, bench.load(), roster.results(measured)
         teams = {}
         for card in self.cards.values():
             teams.setdefault(card["lang"], []).append(card["skin"])
@@ -50,12 +50,12 @@ class Facts:
         self.lang = {k: c["lang"] for k, c in self.cards.items()}
         self.ids = sorted(self.found["parts"], key=lambda k: (-self.found["scores"].get(k, 50), k))
         self.axes = [a for i, a in enumerate(roster.AXES) if any(self.found["loads"][k][i] is not None for k in self.ids)]
-        self.rows = {k: roster.rounds(season, k, self.lang[k]) for k in self.ids}
+        self.rows = {k: roster.rounds(measured, k, self.lang[k]) for k in self.ids}
         self.worth = {a: statistics.fmean(math.log(full) for _, _, full in parts) for a, parts in roster.AXES.items()}
         self.scales = dict(zip(roster.AXES, roster.scales()))
         self.score = self.found["scores"]
         self.range = self.scores()
-        self.more = {k: roster.details(season, k) for k in self.ids}
+        self.more = {k: roster.details(measured, k) for k in self.ids}
 
     def index(self, axis):
         return list(roster.AXES).index(axis)
@@ -64,10 +64,10 @@ class Facts:
         return [score.load(p, self.scales[axis]) for p in self.rows[ident][self.index(axis)] if p]
 
     def scores(self):
-        """Fight the season again from rounds drawn with replacement. Every implementation gets the same rounds, as they were run together."""
+        """Fight again from rounds drawn with replacement. Every implementation gets the same rounds, as they were run together."""
         if len({self.lang[k] for k in self.ids}) < 2:
             return {}
-        dice, count = random.Random(1), self.season["rounds"]
+        dice, count = random.Random(1), self.measured["rounds"]
         table = {k: [self.loads(k, a) for a in roster.AXES] for k in self.ids}
         seen = {k: [] for k in self.ids}
         for _ in range(RESAMPLES):
@@ -89,7 +89,7 @@ class Facts:
         best = min(self.found["loads"][k][i] for k in known)
         out = []
         for k in known:
-            low, high = score.interval(self.loads(k, axis)) if self.season["rounds"] >= score.MIN_ROUNDS else (self.found["loads"][k][i],) * 2
+            low, high = score.interval(self.loads(k, axis)) if self.measured["rounds"] >= score.MIN_ROUNDS else (self.found["loads"][k][i],) * 2
             out.append((k, *(math.exp((v - best) * self.worth[axis]) for v in (self.found["loads"][k][i], low, high))))
         return sorted(out, key=lambda r: (r[1], r[0]))
 
@@ -246,9 +246,9 @@ def readings(f):
 
 def extras(f):
     rows = ""
-    bonus = roster.bonus(f.season, f.ids)["values"]
+    bonus = roster.bonus(f.measured, f.ids)["values"]
     for k in f.ids:
-        m, src = f.more[k], f.season["code"][f.lang[k]]
+        m, src = f.more[k], f.measured["code"][f.lang[k]]
         disk = [roster.shown(v, "MiB") for v in m["disk"]] if m["disk"] else ["–"] * 3
         rows += (f'<tr><th scope="row">{escape(f.name[k])}</th><td>{src["lines"]:,}</td><td>{src["tokens"]:,}</td><td>{roster.shown(bonus[k], "MiB")}</td><td>{roster.shown(m["still"], "ms")}</td>'
                  f'<td>{roster.shown(m["release"][0], "ms") if m["release"] else "no such step"}</td><td>{m["cores"]:.2f}</td>' + "".join(f"<td>{d}</td>" for d in disk) + "</tr>")
@@ -257,16 +257,16 @@ def extras(f):
 
 
 def findings(f):
-    """What a reader should take home. Each line is true for this season or it isn't here."""
+    """What a reader should take home. Each line is true for these numbers or it isn't here."""
     out = []
     one, two = f.ids[:2]
     tie = f.range[two][1] >= f.range[one][0]
-    enough = f.season["rounds"] >= score.MIN_ROUNDS
+    enough = f.measured["rounds"] >= score.MIN_ROUNDS
     if not enough:
         out.append(f"<b>{escape(f.name[one])} has the highest score so far</b>, {f.score[one]:.1f}. {escape(f.name[two])} follows with {f.score[two]:.1f}. More rounds can still change that.")
     else:
         out.append(f"<b>{escape(f.name[one])} has the highest score</b>, {f.score[one]:.1f} (95% interval {f.range[one][0]:.1f} to {f.range[one][1]:.1f}). {escape(f.name[two])} follows with {f.score[two]:.1f}. "
-                   + ("Their intervals overlap, so this season doesn't settle which of them is ahead." if tie else "Their intervals don't overlap."))
+                   + ("Their intervals overlap, so these numbers don't settle which of them is ahead." if tie else "Their intervals don't overlap."))
     held = [(a, f.found["holders"][f.index(a)]) for a in f.axes]
     clear = [f"{escape(f.name[k])} in {NAMES[a][0].lower()}" for a, k in held if k and f.sure(k, a)]
     open_ = [NAMES[a][0].lower() for a, k in held if not k or not f.sure(k, a)]
@@ -286,16 +286,16 @@ def findings(f):
     return f'<ul class="found">{"".join(f"<li>{line}</li>" for line in out)}</ul>'
 
 
-def yardstick(season):
+def yardstick(measured):
     """How alike the machines were, from the same small piece of work on each of them."""
-    parts = season["parts"]
+    parts = measured["parts"]
     if len(parts) < 2 or any("yardstick" not in part for part in parts.values()):
         return ""
-    far, wide = (max(abs(both[n]) for both in seasons.strides(parts).values()) for n in range(len(seasons.YARDSTICK)))
+    far, wide = (max(abs(both[n]) for both in numbers.strides(parts).values()) for n in range(len(numbers.YARDSTICK)))
     return f"Every machine also does the same fixed work in every round. In arithmetic, none of them was more than {far:.2%} away from the middle one. In random access to memory it was up to {wide:.0%}, and that changes from round to round on the same machine. "
 
 
-def method(season):
+def method(measured):
     link = f"{roster.REPO}/blob/main/docs/ARENA.md"
     rows = (("Programs", f"{len(bench.JOBS)} timed jobs and {len(bench.CHORES)} everyday chores, written once per language with its standard library first and its most used package second. Every answer is checked against an independent implementation."),
             ("Source size", "Tokens of the source without comments (o200k tokenizer), how far gzip shrinks it, and the tokens touched by eight change requests."),
@@ -305,12 +305,12 @@ def method(season):
             ("Memory", "The most each job needed beyond a program that just started."),
             ("Disk", "What the program and its toolchain add to the same empty Debian image."),
             ("Order", ("Every language had a machine of its own, all with the same processor and system. There, one run at a time: every round runs all of its implementations in a new shuffled order, and every second round runs it backwards. "
-                       "A language is measured again when its programs change, so the dates differ: see <a href=\"#setup\">Versions</a>. " + yardstick(season) + "How busy a shared machine was can still differ, so gaps of a few percent between languages mean little."
-                       if season.get("parts") else "One run at a time. Every round runs everybody in a new shuffled order, and every second round runs it backwards.")),
+                       "A language is measured again when its programs change, so the dates differ: see <a href=\"#setup\">Versions</a>. " + yardstick(measured) + "How busy a shared machine was can still differ, so gaps of a few percent between languages mean little."
+                       if measured.get("parts") else "One run at a time. Every round runs everybody in a new shuffled order, and every second round runs it backwards.")),
             ("Differences", f"The better median wins a metric, however small the gap. A leader is called clear only when it is ahead of every other language round by round, with the 95% interval of the median gap on one side and more than {score.BAND:.0%} of a full win."),
             ("Score", "In each metric the lead is log(ratio) / log(full win), at most 1. A full win is 8 times for time and memory, 16 times for disk, and less for source size. "
                       "A score is 50 plus 50 times the average lead over six metrics, averaged over every other language."),
-            ("Interval of a score", f"Bootstrap over rounds, {RESAMPLES} resamples, with the decisions of the season kept."))
+            ("Interval of a score", f"Bootstrap over rounds, {RESAMPLES} resamples, with the decisions kept."))
     return f'<dl class="words">{"".join(f"<dt>{a}</dt><dd>{b}</dd>" for a, b in rows)}</dl><p>The <a href="{link}" target="_blank" rel="noopener">full rules</a> are part of the repository, and so is the code that applies them.</p>'
 
 
@@ -333,22 +333,22 @@ LIMITS = """<ul class="found">
 
 
 def setup(f):
-    season = f.season
-    part = {k: p for p in season.get("parts", {}).values() for k in p["fighters"]}
+    measured = f.measured
+    part = {k: p for p in measured.get("parts", {}).values() for k in p["fighters"]}
     def day(k):
-        mine = part.get(k, {"finished": season["finished"], "ci_run": season["machine"]["ci_run"]})
+        mine = part.get(k, {"finished": measured["finished"], "ci_run": measured["machine"]["ci_run"]})
         date = escape(mine["finished"][:10])
         return f'<td class="left"><a href="{escape(mine["ci_run"])}" target="_blank" rel="noopener">{date}</a></td>' if mine["ci_run"] else f'<td class="left">{date}</td>'
-    rows = "".join(f'<tr><th scope="row">{escape(f.name[k])}</th><td class="left">{escape(season["fighters"][k]["version"])}</td><td class="left">{escape(", ".join(season["fighters"][k]["packages"]) or "none")}</td>{day(k)}</tr>' for k in f.ids)
+    rows = "".join(f'<tr><th scope="row">{escape(f.name[k])}</th><td class="left">{escape(measured["fighters"][k]["version"])}</td><td class="left">{escape(", ".join(measured["fighters"][k]["packages"]) or "none")}</td>{day(k)}</tr>' for k in f.ids)
     out = f'<div class="card scroll"><table><thead><tr><td></td><th class="left" scope="col">Version</th><th class="left" scope="col">Packages</th><th class="left" scope="col">Measured</th></tr></thead><tbody>{rows}</tbody></table></div>'
-    failed = {r["fighter"]: f"round {r['round'] + 1}: {r['error']}" for r in reversed(season["runs"]) if "error" in r} | season["absent"]
+    failed = {r["fighter"]: f"round {r['round'] + 1}: {r['error']}" for r in reversed(measured["runs"]) if "error" in r} | measured["absent"]
     if failed:
         lines = "".join(f"<li><b>{escape(f.name.get(k, k))}</b>: {escape(why)}</li>" for k, why in sorted(failed.items()))
-        out += f'<h3 style="margin-top:1.6rem">Not in this season</h3><p>One wrong answer, crash or timeout and an implementation has no numbers. A missing result is never a zero.</p><ul class="found">{lines}</ul>'
+        out += f'<h3 style="margin-top:1.6rem">Not measured</h3><p>One wrong answer, crash or timeout and an implementation has no numbers. A missing result is never a zero.</p><ul class="found">{lines}</ul>'
     return out
 
 
-def frame(title, about, body, season):
+def frame(title, about, body, measured):
     css, js = (ASSETS / "report.css").read_text(), (ASSETS / "report.js").read_text()
     return f"""<!doctype html>
 <html lang="en">
@@ -368,7 +368,7 @@ def frame(title, about, body, season):
 <div class="top"><span>CompilerBench</span><button type="button" id="theme">Light or dark</button></div>
 {body}
 </main>
-<footer><p>Code and data: <a href="{roster.REPO}" target="_blank" rel="noopener">{roster.REPO.removeprefix("https://")}</a>. The same season as a fighting game: <a href="../index.html">the arena</a>.</p></footer>
+<footer><p>Code and data: <a href="{roster.REPO}" target="_blank" rel="noopener">{roster.REPO.removeprefix("https://")}</a>. The same numbers as a fighting game: <a href="../index.html">the arena</a>.</p></footer>
 <div id="tip" aria-hidden="true"></div>
 <script>
 {js}</script>
@@ -377,26 +377,26 @@ def frame(title, about, body, season):
 """
 
 
-def build(season):
-    f = Facts(season)
+def build(measured):
+    f = Facts(measured)
     if len({f.lang[k] for k in f.ids}) < 2:
         entries = "".join(f'<tr><th scope="row">{escape(f.name[k])}</th><td class="left">{escape(c["how"])}</td></tr>' for k, c in sorted(f.cards.items(), key=lambda e: f.name[e[0]].lower()))
         return frame("CompilerBench results", "A benchmark of programming language implementations: speed, memory, startup, development loop, source size and disk.", f"""<h1>No results yet</h1>
-<p class="lead">The programs and the rules are ready. No season has been measured and published, so there are no numbers here.</p>
+<p class="lead">The programs and the rules are ready. Nobody has been measured yet, so there are no numbers here.</p>
 </header>
 <main>
 <h2>Implementations</h2><p>These will be measured.</p>
 <div class="card scroll"><table><tbody>{entries}</tbody></table></div>
-<h2>Method</h2>{method(season)}
+<h2>Method</h2>{method(measured)}
 <h2 id="checks">Checks</h2>{checks()}
-<h2>Limits</h2>{LIMITS}""", season)
-    host, langs = season["machine"], len({f.lang[k] for k in f.ids})
-    date = season["finished"][:10]
+<h2>Limits</h2>{LIMITS}""", measured)
+    host, langs = measured["machine"], len({f.lang[k] for k in f.ids})
+    date = measured["finished"][:10]
     title = f"CompilerBench: {len(f.ids)} implementations of {langs} languages, {date}"
-    about = f"{f.name[f.ids[0]]} leads with {f.score[f.ids[0]]:.1f}. Speed, memory, startup, development loop, source size and disk, with 95% intervals from {season['rounds']} rounds."
+    about = f"{f.name[f.ids[0]]} leads with {f.score[f.ids[0]]:.1f}. Speed, memory, startup, development loop, source size and disk, with 95% intervals from {measured['rounds']} rounds."
     where = f'<a href="{escape(host["ci_run"])}" target="_blank" rel="noopener">Public CI run</a>' if host["ci_run"] else "A contributor's computer"
-    facts = (("Updated", date), ("Rounds", str(season["rounds"])), ("Processor", f"{escape(host['cpu'])}, {host['cpus']} thread{'' if host['cpus'] == 1 else 's'}"), ("System", escape(host["system"] + (" in Docker" if host["image"] else ""))), ("Where", where),
-             ("Raw data", '<a href="../data/season.json">season.json</a>'))
+    facts = (("Updated", date), ("Rounds", str(measured["rounds"])), ("Processor", f"{escape(host['cpu'])}, {host['cpus']} thread{'' if host['cpus'] == 1 else 's'}"), ("System", escape(host["system"] + (" in Docker" if host["image"] else ""))), ("Where", where),
+             ("Raw data", '<a href="../data/numbers.json">numbers.json</a>'))
     peak = lambda k: roster.mean(f.found["parts"][k][f.index("peak")])
     hold = lambda k: roster.mean(f.found["parts"][k][f.index("memory")])
     size = lambda k: f.found["parts"][k][f.index("expressiveness")][0]
@@ -407,18 +407,18 @@ def build(season):
     pairs = ((("Peak speed", "ms", peak), ("Memory", "MiB", hold)), (("Development loop", "ms", warm), ("Peak speed", "ms", peak)), (("Source", "tokens", size), ("Peak speed", "ms", peak)),
              (("Startup", "ms", start), ("Size to ship", "MiB", ship)) if "disk" in f.axes else (("Startup", "ms", start), ("Peak speed", "ms", peak)))
     trades = "".join(f'<section class="card"><h3>{a[0]} and {b[0][0].lower() + b[0][1:]}</h3><p>Lower left is better.</p>{scatter(f, a, b)}</section>' for a, b in pairs)
-    away = "" if host["ci_run"] else '<p class="warn"><b>Not a CI season.</b> These numbers come from a contributor\'s own computer. Treat them as a preview.</p>'
-    if season["rounds"] < score.MIN_ROUNDS:
-        away += f'<p class="warn"><b>Trial numbers.</b> Only {season["rounds"]} round{"" if season["rounds"] == 1 else "s"} so far, too few for a 95% interval. Treat small gaps and close places as open.</p>'
+    away = "" if host["ci_run"] else '<p class="warn"><b>Not from CI.</b> These numbers come from a contributor\'s own computer. Treat them as a preview.</p>'
+    if measured["rounds"] < score.MIN_ROUNDS:
+        away += f'<p class="warn"><b>Trial numbers.</b> Only {measured["rounds"]} round{"" if measured["rounds"] == 1 else "s"} so far, too few for a 95% interval. Treat small gaps and close places as open.</p>'
     return frame(title, about, f"""<h1>How {langs} programming languages compare</h1>
-<p class="lead">{len(f.ids)} implementations ran the same {len(bench.JOBS)} jobs on {"machines of the same kind" if season.get("parts") else "the same machine"}. This page shows how fast they are, what they cost to run, and what they cost to develop with.</p>
+<p class="lead">{len(f.ids)} implementations ran the same {len(bench.JOBS)} jobs on {"machines of the same kind" if measured.get("parts") else "the same machine"}. This page shows how fast they are, what they cost to run, and what they cost to develop with.</p>
 <dl class="facts">{"".join(f"<div><dt>{a}</dt><dd>{b}</dd></div>" for a, b in facts)}</dl>{away}
 </header>
 <main>
 <h2>Main findings</h2>{findings(f)}
 <h2 id="standings">Overall</h2>{standings(f)}
 <h2 id="metrics">Metric by metric</h2>
-<p>Each dot is a median over {season['rounds']} rounds, and the line through it is its 95% interval. Where you see no line, the interval is narrower than the dot or the reading can't vary. The number on the right is the value in its own unit.</p>
+<p>Each dot is a median over {measured['rounds']} rounds, and the line through it is its 95% interval. Where you see no line, the interval is narrower than the dot or the reading can't vary. The number on the right is the value in its own unit.</p>
 <div class="six">{charts}</div>
 {readings(f)}
 <h2 id="jobs">Job by job</h2>
@@ -432,7 +432,7 @@ def build(season):
 {duels(f)}
 <h2 id="extras">Also measured, not scored</h2>
 {extras(f)}
-<h2 id="method">Method</h2>{method(season)}
+<h2 id="method">Method</h2>{method(measured)}
 <h2 id="checks">Checks</h2>{checks()}
 <h2 id="limits">Limits</h2>{LIMITS}
 <h2 id="setup">Versions</h2>{setup(f)}
@@ -440,5 +440,5 @@ def build(season):
 <pre>git clone {roster.REPO}
 cd leaderboards
 python3 arena.py verify
-python3 arena.py fight --docker --out my-season.json</pre>
-<p class="note"><code>verify</code> works out every published answer again. <code>fight</code> needs Docker and runs the programs of all entries.</p>""", season)
+python3 arena.py fight --docker --out mine.json</pre>
+<p class="note"><code>verify</code> works out every published answer again. <code>fight</code> needs Docker and runs the programs of all entries.</p>""", measured)

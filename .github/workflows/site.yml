@@ -1,12 +1,12 @@
 name: Site
-# Puts the newest season on the public page. Nobody copies a number by hand.
+# Puts the newest numbers of every language on the public page. Nobody copies a number by hand.
 on:
   workflow_run:
-    workflows: [Season]
+    workflows: [Measure]
     types: [completed]
   push:
     branches: [main]
-    paths: ['docs/**', 'engine/**', 'fighters/**', 'arena.py', '.github/workflows/site.yml']
+    paths: ['docs/**', 'web/**', 'engine/**', 'fighters/**', 'arena.py', '.github/actions/**', '.github/workflows/site.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -15,12 +15,32 @@ concurrency:
 env:
   PYTHONDONTWRITEBYTECODE: '1'
 jobs:
-  publish:
+  build:
     # Never after a pull request: its numbers come from code nobody has read yet.
     if: >-
       github.event_name != 'workflow_run' ||
-      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event != 'pull_request' &&
+      (github.event.workflow_run.event != 'pull_request' &&
       github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      sha: ${{ steps.code.outputs.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - id: code
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - uses: ./.github/actions/site
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: assets
+          path: docs/assets
+          retention-days: 1
+  publish:
+    # On its own, so that no package from npm ever runs next to a token that may write.
+    needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -31,23 +51,27 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
     steps:
-      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event.repository.default_branch }}
+          ref: ${{ needs.build.outputs.sha }}
           persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: assets
+          path: docs/assets
       - name: Take the newest numbers of every language that fit this code
-        id: season
+        id: numbers
         run: |
           shopt -s nullglob
-          .github/seasons.sh "$RUNNER_TEMP/old"
-          if python3 arena.py show "$RUNNER_TEMP"/old/*.json --page "$RUNNER_TEMP/old/page.json" --out docs/data/season.json | tee -a "$GITHUB_STEP_SUMMARY"; [ "${PIPESTATUS[0]}" = 0 ]; then
+          .github/numbers.sh "$RUNNER_TEMP/old"
+          if python3 arena.py show "$RUNNER_TEMP"/old/*.json --page "$RUNNER_TEMP/old/page.json" --out docs/data/numbers.json | tee -a "$GITHUB_STEP_SUMMARY"; [ "${PIPESTATUS[0]}" = 0 ]; then
             python3 arena.py render
             echo "found=yes" >> "$GITHUB_OUTPUT"
           else
-            echo "::warning::There is no season to show with this code, so the page stays as it is."
+            echo "::warning::There are no numbers that fit this code, so the page stays as it is."
           fi
       - name: Publish it
-        if: steps.season.outputs.found == 'yes'
+        if: steps.numbers.outputs.found == 'yes'
         run: |
           site="$RUNNER_TEMP/site"
           git clone -q --depth 1 --branch gh-pages "https://x-access-token:$GH_TOKEN@github.com/$GH_REPO.git" "$site" || { git init -q -b gh-pages "$site"; git -C "$site" remote add origin "https://x-access-token:$GH_TOKEN@github.com/$GH_REPO.git"; }
@@ -55,7 +79,7 @@ jobs:
           mkdir -p "$site/data" "$site/results"
           cp -R docs/assets docs/audio docs/index.html "$site/"
           cp docs/results/index.html "$site/results/"
-          cp docs/data/season.json "$site/data/"
+          cp docs/data/numbers.json "$site/data/"
           touch "$site/.nojekyll"
           cd "$site"; git add -A
           git diff --cached --quiet && { echo "The page is already up to date."; exit 0; }

@@ -4,7 +4,7 @@ import type { Token } from '../lib/words'
 import { t } from '../lib/words'
 
 const { data } = useArena()
-const { season } = data
+const { measured } = data
 </script>
 
 <template>
@@ -41,12 +41,12 @@ const { season } = data
         <p><a class="go" :href="data.join" target="_blank" rel="noopener">{{ t('roster.join') }}</a></p>
       </section>
       <section>
-        <h2 class="shelf-title">{{ t('rules.season') }}</h2>
+        <h2 class="shelf-title">{{ t('rules.measured') }}</h2>
         <dl>
-          <div><dt>{{ t('rules.season.date') }}</dt><dd>{{ season.date }}</dd></div>
-          <div><dt>{{ t('rules.season.machine') }}</dt><dd>{{ t('rules.season.machine.value', { cpu: season.cpu, n: season.cpus }) }}</dd></div>
-          <div><dt>{{ t('rules.season.system') }}</dt><dd>{{ season.system }}, {{ season.arch }}</dd></div>
-          <div><dt>{{ t('rules.season.where') }}</dt><dd><a v-if="season.ci_run" :href="season.ci_run" target="_blank" rel="noopener">{{ t('rules.season.ci') }}</a><template v-else>{{ t('rules.season.home') }}</template></dd></div>
+          <div><dt>{{ t('rules.measured.date') }}</dt><dd>{{ measured.date }}</dd></div>
+          <div><dt>{{ t('rules.measured.machine') }}</dt><dd>{{ t('rules.measured.machine.value', { cpu: measured.cpu, n: measured.cpus }) }}</dd></div>
+          <div><dt>{{ t('rules.measured.system') }}</dt><dd>{{ measured.system }}, {{ measured.arch }}</dd></div>
+          <div><dt>{{ t('rules.measured.where') }}</dt><dd><a v-if="measured.ci_run" :href="measured.ci_run" target="_blank" rel="noopener">{{ t('rules.measured.ci') }}</a><template v-else>{{ t('rules.measured.home') }}</template></dd></div>
         </dl>
       </section>
     </div>

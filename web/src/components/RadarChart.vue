@@ -14,7 +14,7 @@ import type { Fighter } from '../lib/types'
  */
 const props = defineProps<{ fighters: readonly Fighter[]; now?: number | null; graded?: boolean }>()
 /** The 3D stage draws the same picture behind the fighters. */
-const emit = defineEmits<{ paint: [picture: RadarPicture] }>()
+const emit = defineEmits<{ paint: [picture: RadarPicture]; enter: [] }>()
 const { data, hotAxis, colors } = useArena()
 const id = useId()
 const RINGS = [0.25, 0.5, 0.75]
@@ -122,7 +122,7 @@ onBeforeUnmount(() => eyes?.disconnect())
       <clipPath :id="`${id}hex`"><polygon :points="FULL" /></clipPath>
     </defs>
 
-    <g class="radar-bezel"><circle r="172" /><circle class="ticks" r="172" pathLength="360" /><g v-if="graded" class="radar-streaks"><path v-for="s in STREAKS" :key="s.d" :d="s.d" :stroke-width="s.wide" /></g></g>
+    <g class="radar-bezel" @animationstart="(e: AnimationEvent) => { if (e.animationName === 'radar-spin') emit('enter') }"><circle r="172" /><circle class="ticks" r="172" pathLength="360" /><g v-if="graded" class="radar-streaks"><path v-for="s in STREAKS" :key="s.d" :d="s.d" :stroke-width="s.wide" /></g></g>
     <polygon class="radar-core" :points="FULL" :fill="`url(#${id}core)`" />
     <g class="web">
       <polygon v-for="r in RINGS" :key="r" :points="outline(data.axes.map(() => r))" />

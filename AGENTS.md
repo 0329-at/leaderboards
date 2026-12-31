@@ -6,18 +6,18 @@ a round or the scoring. bench.py, compilerbench/, workloads/ and adapters/ are t
 older C pilot: leave them alone unless asked, and never let them write docs/index.html.
 
 Run python3 -m unittest discover -s tests -v and python3 arena.py verify.
-Run python3 arena.py render after changing the engine, the assets or the season.
-Never edit scores or docs/data/season.json by hand. Changing engine/bench.py, place.py,
+Run python3 arena.py render after changing the engine, the assets or the numbers.
+Never edit scores or docs/data/numbers.json by hand. Changing engine/bench.py, place.py,
 clock.c, oracle.py or code.py means everybody is measured again, so avoid it. A fighter's source or commands
-only mean that fighter is. CI does both after a merge: see engine/season.py.
+only mean that fighter is. CI does both after a merge: see engine/numbers.py.
 Fighters use the standard library first, then the package people really use, and
 handwritten code last. Manifests name version ranges and lock files stay out of git:
-CI resolves the versions and the season records them. Never run unreviewed fighters on a machine that matters, and never add
+CI resolves the versions and records them with the numbers. Never run unreviewed fighters on a machine that matters, and never add
 per-language shortcuts to a job.
 
 After changing web/, run pnpm check and pnpm build there, then python3 arena.py
-render. Commit docs/assets with the source that built it, and never edit
-docs/assets by hand. Sound stays off until the visitor turns it on. Songs in docs/audio
+render. docs/assets, docs/index.html and docs/results are built and stay out of git: CI builds them
+with .github/actions/site before it publishes. Sound stays off until the visitor turns it on. Songs in docs/audio
 come from pnpm music. Never commit a GarageBand sample, and build sound effects in code.
 Python writes the numbers into the page; web/ only shows them. The page must work
 from GitHub Pages and from disk with no request to another host.
@@ -40,10 +40,10 @@ the workflow file that python3 arena.py ci writes for it. Never edit .github/wor
 by hand: change engine/ci.py or measure.yml, the same for everybody. Keep it reviewable with python3 arena.py review <lang>: no shared file to edit,
 no drawing, sound or move code, and every mistake named by engine/look.py.
 Real languages wear their own marks from logo.svg in their folder, with the
-source noted. No season means no numbers: list them with 0 bouts.
+source noted. Nobody measured them yet? List them with 0 bouts.
 Special moves in fighters/<lang>/look.json name real language features. A big win draws one
 at random: never tie a move to a stat. They never touch a result. Fighters without numbers only spar. Reports and
 receipts stay off the game. They live on docs/results/index.html, written by engine/report.py:
-plain words, no game styling, every sentence worked out from the season. Playing by hand
+plain words, no game styling, every sentence worked out from the numbers. Playing by hand
 (web/src/play/) never touches a score, a belt or the ladder. docs/ARENA.md and error messages
 stay plain, because people read those when something is broken.

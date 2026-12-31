@@ -3,13 +3,11 @@ on:
   pull_request:
     paths:
       - 'web/**'
-      - 'docs/assets/**'
       - 'docs/audio/**'
-      - 'docs/index.html'
-      - 'docs/results/**'
       - 'engine/**'
       - 'fighters/**'
       - 'README.md'
+      - '.github/actions/**'
       - '.github/workflows/web.yml'
 permissions:
   contents: read
@@ -17,28 +15,13 @@ jobs:
   web:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
-    defaults:
-      run:
-        working-directory: web
     steps:
-      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
-        with:
-          node-version: '22'
-      - run: corepack enable pnpm
-      - run: pnpm install --frozen-lockfile
-      - name: Put the newest languages on the page
-        run: python3 ../arena.py render
+      # The page has every language in fighters/ on it, the newest too.
+      - uses: ./.github/actions/site
       - run: pnpm check
-      - run: pnpm build
-      - name: The checked-in build and page match the source
-        env:
-          BASE: ${{ github.event.pull_request.base.sha }}
-        run: |
-          # A new language only brings its folder and its workflow. The page gets it with the next season.
-          if ! git diff --name-only "$BASE...HEAD" | grep -qvE '^(fighters/|\.github/workflows/lang-)'; then exit 0; fi
-          python3 ../arena.py render
-          test -z "$(git status --porcelain -- ../docs ../README.md)" || { git status --short -- ../docs ../README.md; exit 1; }
+        working-directory: web
+      - name: The ladder in the README is the one the code writes
+        run: git diff --exit-code -- README.md
