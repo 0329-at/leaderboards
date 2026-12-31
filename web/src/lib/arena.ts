@@ -1,5 +1,6 @@
 import type { ArenaData, Fighter, Rank, RawData, Unit, Verdict } from './types'
 import type { Corner } from './types'
+import { weight } from './score'
 import { count, decimal, say, t } from './words'
 
 const SHELF = 6
@@ -91,6 +92,12 @@ export function verdict(data: ArenaData, a: Fighter, b: Fighter, axis: number): 
 export const times = (a: number, b: number) => Math.exp(Math.abs(a - b))
 /** A tiny lead gets the digits it needs. It never reads as 1.00 times better. */
 export const ratio = (n: number) => `${n >= 10 ? count(Math.round(n)) : decimal(n, n > 1 && n < 1.0005 ? 4 : n > 1 && n < 1.005 ? 3 : n < 1.1 ? 2 : 1)}×`
+/** What a round counts, in words, when these are in it. Empty while it counts like any other. One fighter alone gives the least it can be. */
+export const counts = (data: ArenaData, axis: number, ...fighters: Fighter[]) => {
+  const loads = fighters.map((f) => f.loads?.[axis] ?? null)
+  const w = loads.includes(null) ? 1 : weight(Math.max(...(loads as number[])), axis, data.wait)
+  return w < 1.05 ? '' : t(fighters.length > 1 ? 'round.counts' : 'round.counts.least', { times: ratio(w) })
+}
 export const margin = (a: Fighter, b: Fighter, axis: number) => ratio(times(a.loads![axis]!, b.loads![axis]!))
 
 /** Everybody measured in one round, best first. The holder leads. */

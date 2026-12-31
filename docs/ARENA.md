@@ -136,7 +136,8 @@ interval is found by counting ranks, so it assumes nothing about the noise.
 ## Who wins a fight
 
     points = 100 x theirs / (yours + theirs), in each stat
-    score  = the average of your six points
+    score  = the average of your six points, where the dev loop can count for more
+    weight = sqrt(1 + (the slower dev loop / the average dev loop)^2), and 1 for the other five
 
 Both numbers are the geometric mean of the stat's parts. Need half as much as your rival and
 you take 67 points, they get 33. An eighth is 89 to 11, and 1.1 times better is 52 to 48. So one
@@ -148,8 +149,15 @@ The higher score wins. Scores less than half a point from 50 show as 50 to 50, a
 The life bars follow the score. Every round costs you the points your rival took, on a scale where
 a bar runs empty exactly at a knockout. Whoever has more life is ahead on points.
 
-Only the two fighters count. Nobody chooses how much better is a lot, and no other language can
-change the result by joining or leaving. The price is that twice as good is worth the same in
+The dev loop is the only stat that somebody sits through, again and again. A split only sees how
+many times longer you take: 2 seconds against 7 and 25 seconds against 91 are both about 78 to 22.
+But the first is 5 seconds of waiting and the second is more than a minute. So the round counts for
+more when the slower of the two is slow. The average is over all languages, each with its
+quickest skin. Far below it the weight stays at 1, at the average it is 1.4, and far above it
+grows in step with the time. There is no limit where it starts.
+
+Nobody chooses how much better is a lot, or how long is too long. Other languages can move a
+fight only through the average dev loop. The price is that twice as good is worth the same in
 every stat. Languages differ far less in source size than in startup time, so Expressiveness
 moves a score less than the other stats do.
 

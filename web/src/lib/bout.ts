@@ -1,4 +1,4 @@
-import { called, headline, isBlank, margin, other, verdict } from './arena'
+import { called, counts, headline, isBlank, margin, other, verdict } from './arena'
 import { match, points } from './score'
 import type { ArenaData, Corner, Fighter, Move } from './types'
 import { say, t } from './words'
@@ -85,9 +85,9 @@ export function stage(data: ArenaData, picks: readonly [Fighter, Fighter], roll:
       ...still, special, attacker, scored: true, big, head: big ? t('round.big') : head, line, margin: lead,
       // A small win never looks like a big one, whatever it was worth.
       power: big ? Math.min(1, 0.8 + gap * 0.004) : Math.min(0.6, 0.3 + gap * 0.01),
-      log: t(special ? 'bout.hit.log.move' : 'bout.hit.log', {
+      log: [t(special ? 'bout.hit.log.move' : 'bout.hit.log', {
         ...words, name: name(attacker), move: special?.name ?? '', win: line, mine: headline(data, mine, axis), theirs: headline(data, theirs, axis),
-      }),
+      }), counts(data, axis, mine, theirs)].filter(Boolean).join(' '),
     }
   })
   return { sparring, intro: t(sparring ? 'bout.sparring.intro' : 'bout.intro'), rounds, life: result?.life ?? [], outcome: decide() }

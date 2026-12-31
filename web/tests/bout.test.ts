@@ -1,8 +1,9 @@
 import { expect, test } from 'vitest'
-import { called, field, find, headline, load, margin, ratio, reach, shelf, shown, standing, verdict } from '../src/lib/arena'
+import { called, counts, field, find, headline, load, margin, ratio, reach, shelf, shown, standing, verdict } from '../src/lib/arena'
 import { stage } from '../src/lib/bout'
 import { judge, match, points } from '../src/lib/score'
 import type { Fighter } from '../src/lib/types'
+import { t } from '../src/lib/words'
 import { published } from './page'
 
 const data = load(published())
@@ -12,7 +13,7 @@ const swap = (f: Fighter, moves: Fighter['moves']): Fighter => ({ ...f, moves })
 const mean = (list: number[]) => list.reduce((sum, n) => sum + n, 0) / list.length
 const NONE = [0, 0, 0, 0, 0, 0]
 
-const SHOW = { draw: data.draw, knockout: 70 }
+const SHOW = { draw: data.draw, knockout: 70, wait: null }
 
 test('five times faster beats 1.1 times quicker to build', () => {
   const m = judge([0, Math.log(1.1), 0, 0, 0, 0], [0, 0, 0, Math.log(5), 0, 0], SHOW)
@@ -29,13 +30,30 @@ test('half as much takes 67 points of 100, and nobody can take more than the rou
   expect(judge(NONE, NONE.map(() => 90), SHOW)).toMatchObject({ score: 100, knockout: true })
 })
 
+test('a long wait counts for more, a short one does not, and the page says so', () => {
+  const wait = { axis: 1, usual: 36_000 }
+  const row = (seconds: number) => [0, Math.log(seconds * 1000), 0, 0, 0, 0]
+  const [quick, slow] = [judge(row(7.2), row(2), { ...SHOW, wait }), judge(row(90), row(25), { ...SHOW, wait })]
+  expect(quick.rounds[1]).toBeCloseTo(slow.rounds[1]!, 6)
+  expect(quick.weights[1]).toBeCloseTo(1, 1)
+  expect(slow.weights[1]).toBeCloseTo(Math.hypot(1, 2.5), 9)
+  expect(slow.score).toBeLessThan(quick.score - 3)
+  expect(data.wait!.axis).toBe(data.axes.findIndex((a) => a.id === 'dev-loop'))
+  const [first, last] = data.ladder.map((r) => find(data, r.skin)!).toSorted((a, b) => a.loads![1]! - b.loads![1]!).filter((_, i, all) => i === 0 || i === all.length - 1) as [Fighter, Fighter]
+  const w = match(data, first, last)!.weights[1]!
+  expect(counts(data, 1, first, last)).toBe(w < 1.05 ? '' : t('round.counts', { times: ratio(w) }))
+  expect(w).toBeGreaterThan(1.05)
+  expect(stage(data, [first, last]).rounds[1]!.log).toContain(counts(data, 1, first, last))
+  expect(counts(data, 0, first, last)).toBe('')
+})
+
 test('the life bars follow the score, round by round', () => {
   for (const a of real) for (const b of real) {
     const m = match(data, a, b)!
     expect(m.life).toHaveLength(data.axes.length + 1)
     let ahead = 0
     m.life.slice(1).forEach(([mine, theirs], i) => {
-      ahead += 2 * m.rounds[i]! - 100
+      ahead += (2 * m.rounds[i]! - 100) * m.weights[i]!
       const over = i === data.axes.length - 1
       // Whoever has more life has more points so far, and nobody is out before the last round.
       if (Math.abs(mine - theirs) > 1e-6) expect(Math.sign(mine - theirs)).toBe(Math.sign(ahead))

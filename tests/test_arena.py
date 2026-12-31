@@ -70,13 +70,34 @@ class ScoreTests(unittest.TestCase):
         against_c = (score.points(0, .5) + score.points(0, .4)) / 2
         self.assertAlmostEqual(scores["x-x"], (against_c + score.points(0, 1)) / 2, places=1)
 
-    def test_nobody_else_can_change_a_fight(self):
-        found, langs = roster.results(MEASURED), {k: c["lang"] for k, c in bench.load().items()}
+    def test_a_long_wait_counts_for_more_and_a_short_one_does_not(self):
+        wait = {"axis": 1, "usual": 36_000}
+        row = lambda seconds: [0, math.log(seconds * 1000), 0, 0, 0, 0]
+        weight = lambda a, b: score.weights(row(a), row(b), wait)[1]
+        self.assertAlmostEqual(weight(2, 7), 1, delta=.03)
+        self.assertAlmostEqual(weight(36, 1), math.sqrt(2))
+        self.assertAlmostEqual(weight(1, 360), 10, delta=.1)
+        self.assertEqual(weight(5, 90), weight(90, 5))
+        steps = [weight(1, n) for n in range(1, 200)]
+        self.assertLess(max(b - a for a, b in zip(steps, steps[1:])), 1 / 36 + 1e-9)  # no edge anywhere
+        # The same ratio, so the same split. Only the wait is different.
+        self.assertLess(score.match(row(90), row(25), wait)["score"], score.match(row(7.2), row(2), wait)["score"] - 3)
+        self.assertEqual(score.weights([None] * 6, row(90), wait), [1] * 6)
+        self.assertEqual(score.match(row(90), row(25)), score.match(row(90), row(25), None))
+
+    def test_the_usual_wait_counts_every_language_once(self):
+        loads = {k: [0, math.log(v)] for k, v in {"a-slow": 90, "a-fast": 10, "b-x": 30}.items()}
+        self.assertEqual(score.patience(loads, {k: k[0] for k in loads}, 1), {"axis": 1, "usual": 20})
+        self.assertIsNone(score.patience({}, {}, 1))
+
+    def test_others_change_a_fight_only_through_the_usual_wait(self):
+        found = roster.results(MEASURED)
         one, two, *others = [row["skin"] for row in found["ladder"]]
         gone = {**MEASURED, "fighters": {k: v for k, v in MEASURED["fighters"].items() if k in (one, two)}, "runs": [r for r in MEASURED["runs"] if r["fighter"] in (one, two)]}
         alone = roster.results(gone)
         self.assertTrue(others)
-        self.assertEqual(score.match(alone["loads"][one], alone["loads"][two]), score.match(found["loads"][one], found["loads"][two]))
+        fight = lambda which: score.match(which["loads"][one], which["loads"][two], found["wait"])
+        self.assertEqual(fight(alone), fight(found))
 
 
 class OracleTests(unittest.TestCase):
@@ -408,7 +429,7 @@ class PageTests(unittest.TestCase):
         best = [found["loads"][row["skin"]] for row in found["ladder"]]
         shares = [max(p, 100 - p) for a, b in combinations(best, 2) for x, y in zip(a, b) for p in [score.points(x, y)]]
         self.assertAlmostEqual(sum(s >= found["big"] for s in shares) / len(shares), score.BIG, delta=.02)
-        ends = [max(s, 100 - s) for a, b in combinations(best, 2) for s in [score.match(a, b)["score"]]]
+        ends = [max(s, 100 - s) for a, b in combinations(best, 2) for s in [score.match(a, b, found["wait"])["score"]]]
         self.assertAlmostEqual(sum(s >= found["knockout"] for s in ends) / len(ends), score.BIG, delta=.05)
 
     @built
