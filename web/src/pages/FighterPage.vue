@@ -11,7 +11,8 @@ import SkinPicker from '../components/SkinPicker.vue'
 import SpeedLines from '../components/SpeedLines.vue'
 import { useArena } from '../composables/useArena'
 import { useTween } from '../composables/useTween'
-import { beltsOf, called, field, find, headline, howOf, kitOf, margin, place, reach, shown, team } from '../lib/arena'
+import { aboutOf, beltsOf, called, field, find, headline, kitOf, margin, place, reach, shown, team } from '../lib/arena'
+import { deliver, poster, record, tally } from '../lib/poster'
 import { match } from '../lib/score'
 import { quip } from '../lib/showtime'
 import { calm } from '../lib/storage'
@@ -28,7 +29,7 @@ import { direct, outlines, perform as stageIt } from '../motion/show'
 const props = defineProps<{ fighter: Fighter; stage: number }>()
 /** Somebody pressed a move: what lands when, and which effects go with it. */
 const emit = defineEmits<{ move: [lands: number[], cues: Cue[]]; radar: [] }>()
-const { data, hotAxis, eager, seat, recolor } = useArena()
+const { data, hotAxis, eager, seat, recolor, announce } = useArena()
 const me = computed(() => props.fighter)
 const { lang } = props.fighter
 /** How often somebody pressed the radar. */
@@ -166,6 +167,21 @@ function fight(rival: Fighter) {
   eager.value = true
   window.location.hash = '#/'
 }
+/** The picture is being drawn. */
+const drawing = ref(false)
+/** Its card as a PNG, to post somewhere. */
+async function save() {
+  drawing.value = true
+  try {
+    const file = `compilerbench-${skins.length > 1 ? me.value.id : lang}.png`
+    const done = await deliver(await poster(data, me.value, props.stage), file)
+    if (!done) throw new Error('No picture.')
+    if (done === 'saved') announce(t('page.poster.done'), t('page.poster.done.text', { file }))
+  } catch {
+    announce(t('page.poster.failed'), t('page.poster.failed.text'))
+  }
+  drawing.value = false
+}
 const dress = (skin: Fighter) => { window.location.hash = `#/fighter/${skin.id}` }
 onMounted(() => {
   if (sparks.value) show = createShow(sparks.value)
@@ -181,58 +197,57 @@ onBeforeUnmount(() => {
 
 <template>
   <article class="page dossier" :style="{ '--c': me.color, '--one': me.color }">
-    <section ref="box" class="hero" :class="{ bizarre }">
-      <PlaceShot :stage="stage" :w="1180" :h="440" />
-      <nav class="flip" :aria-label="t('page.others')">
-        <a :href="`#/fighter/${prev!.lang}`"><i aria-hidden="true">‹</i><LogoMark :fighter="prev!" :data-face="null" /><span>{{ prev!.name }}</span></a>
-        <a :href="`#/fighter/${next!.lang}`"><span>{{ next!.name }}</span><LogoMark :fighter="next!" :data-face="null" /><i aria-hidden="true">›</i></a>
-      </nav>
-      <canvas ref="sparks" class="fx" aria-hidden="true" />
-      <div class="solo">
-        <Transition name="speak"><p v-if="line" :key="line" class="bubble from1" aria-hidden="true"><span>{{ line }}</span></p></Transition>
-        <template v-if="bizarre"><SpeedLines kind="focus" /><MenaceMarks /></template>
-        <PuppetSprite ref="hero" :fighter="me" :reach="() => (box?.clientWidth ?? 700) * .3" @click="talk()" />
-      </div>
-      <div class="bill">
-        <div class="rank">
-          <b>{{ spot ? `#${spot}` : t('page.unranked') }}</b>
-          <SkinPicker :skins="skins" :on="me.id" :label="t('page.skins')" :title="t('page.skins.about')" @pick="dress" />
-          <label class="tint" :title="t('page.color')"><span class="sr">{{ t('page.color') }}</span><input type="color" :value="me.color" @input="recolor(me, ($event.target as HTMLInputElement).value)"></label>
+    <section class="hero">
+      <div ref="box" class="front" :class="{ bizarre, acting: playing >= 0 || bizarre }">
+        <PlaceShot :stage="stage" :w="1180" :h="440" />
+        <nav class="flip" :aria-label="t('page.others')">
+          <a :href="`#/fighter/${prev!.lang}`"><i aria-hidden="true">‹</i><LogoMark :fighter="prev!" :data-face="null" /><span>{{ prev!.name }}</span></a>
+          <a :href="`#/fighter/${next!.lang}`"><span>{{ next!.name }}</span><LogoMark :fighter="next!" :data-face="null" /><i aria-hidden="true">›</i></a>
+        </nav>
+        <canvas ref="sparks" class="fx" aria-hidden="true" />
+        <div class="solo">
+          <Transition name="speak"><p v-if="line" :key="line" class="bubble from1" aria-hidden="true"><span>{{ line }}</span></p></Transition>
+          <template v-if="bizarre"><SpeedLines kind="focus" /><MenaceMarks /></template>
+          <PuppetSprite ref="hero" :fighter="me" :reach="() => (box?.clientWidth ?? 700) * .3" @click="talk()" />
         </div>
-        <h1 tabindex="-1" :style="{ '--long': me.name.length }">{{ me.name }}</h1>
-        <p class="how">{{ howOf(me) }}<template v-if="me.skin.version"> · {{ me.skin.version }}</template></p>
-        <dl v-if="rank && me.loads" class="figures">
-          <div><dt>{{ t('rank.score') }}</dt><dd>{{ decimal(total[0]!, 1) }}</dd></div>
-          <template v-if="rank.skin === me.id">
-            <div><dt>{{ t('page.won') }}</dt><dd>{{ rank.wins }}</dd></div>
-            <div><dt>{{ t('page.lost') }}</dt><dd>{{ rank.losses }}</dd></div>
-            <div><dt>{{ t('page.drawn') }}</dt><dd>{{ rank.draws }}</dd></div>
-          </template>
-        </dl>
-        <p v-else class="how">{{ t('page.nobouts') }}</p>
-        <div class="acts">
-          <button v-if="duels[0]" type="button" class="go" @click="fight(duels[0].rival)">{{ t('page.fight', { name: called(duels[0].rival, me) }) }}</button>
-          <a v-if="me.code" class="go quiet" :href="me.code" target="_blank" rel="noopener">{{ t('page.source') }}</a>
-          <a v-if="me.url" class="go quiet" :href="me.url" target="_blank" rel="noopener">{{ t('page.website') }}</a>
+        <div class="bill">
+          <div class="rank">
+            <b>{{ spot ? `#${spot}` : t('page.unranked') }}</b>
+            <SkinPicker :skins="skins" :on="me.id" :label="t('page.skins')" :title="t('page.skins.about')" @pick="dress" />
+            <label class="tint" :title="t('page.color')"><span class="sr">{{ t('page.color') }}</span><input type="color" :value="me.color" @input="recolor(me, ($event.target as HTMLInputElement).value)"></label>
+          </div>
+          <h1 tabindex="-1" :style="{ '--long': me.name.length }">{{ me.name }}</h1>
+          <p class="how" :title="me.skin.version">{{ aboutOf(me) }}</p>
+          <div v-if="rank && me.loads" class="figures">
+            <p class="score"><b>{{ decimal(total[0]!, 1) }}</b>{{ t('rank.score') }}</p>
+            <div v-if="rank.skin === me.id" class="record">
+              <p class="bouts" aria-hidden="true"><i v-for="(how, n) in record(rank)" :key="n" :class="how" /></p>
+              <p><span v-for="[key, n] in tally(rank)" :key="key"><b>{{ n }}</b> {{ t(key) }}</span></p>
+            </div>
+          </div>
+          <p v-else class="how">{{ t('page.nobouts') }}</p>
+          <ul v-if="belts.length" class="trophies" :aria-label="t('page.belts')">
+            <li v-for="{ axis, i } in belts" :key="i"><a :href="`#/rankings/${axis.id}`" :title="headline(data, find(data, data.holders[i]!)!, i)"><BeltPlate :holder="me" /><b>{{ t(`axis.${axis.id}.belt`) }}</b></a></li>
+          </ul>
+          <div class="acts">
+            <button v-if="duels[0]" type="button" class="go" @click="fight(duels[0].rival)">{{ t('page.fight', { name: called(duels[0].rival, me) }) }}</button>
+            <button type="button" class="go quiet poster" :disabled="drawing" @click="save()">{{ t('page.poster') }}</button>
+          </div>
+        </div>
+        <div class="shape">
+          <RadarChart :key="`${me.lang}${again}`" :fighters="[me]" graded :style="{ '--one': me.color, '--wait': again ? '0s' : '.16s' }" @click="press()" @enter="emit('radar')" />
         </div>
       </div>
-      <div class="shape">
-        <RadarChart :key="`${me.lang}${again}`" :fighters="[me]" graded :style="{ '--one': me.color, '--wait': again ? '0s' : '.16s' }" @click="press()" @enter="emit('radar')" />
-        <ul v-if="belts.length" class="trophies" :aria-label="t('page.belts')">
-          <li v-for="{ axis, i } in belts" :key="i"><a :href="`#/rankings/${axis.id}`" :title="headline(data, find(data, data.holders[i]!)!, i)"><BeltPlate :holder="me" /><b>{{ t(`axis.${axis.id}.belt`) }}</b></a></li>
+      <div v-if="kit.length" class="arsenal">
+        <h2>{{ t('page.moves') }}</h2>
+        <p>{{ t('page.moves.about') }}</p>
+        <ul class="moveset">
+          <li v-for="(m, n) in kit" :key="m.id"><button type="button" :class="{ now: playing === n }" @click="demo(n)">
+            <MoveIcon :path="m.icon" /><b>{{ m.name }}</b><small>{{ m.feature }}</small>
+          </button></li>
         </ul>
       </div>
     </section>
-
-    <template v-if="kit.length">
-      <h2 class="shelf-title">{{ t('page.moves') }}</h2>
-      <p class="about">{{ t('page.moves.about') }}</p>
-      <ul class="moveset">
-        <li v-for="(m, n) in kit" :key="m.id"><button type="button" :class="{ now: playing === n }" @click="demo(n)">
-          <MoveIcon :path="m.icon" /><b>{{ m.name }}</b><small>{{ m.feature }}</small>
-        </button></li>
-      </ul>
-    </template>
 
     <h2 class="shelf-title">{{ t('page.rounds') }}</h2>
     <section class="sheet">
@@ -256,8 +271,14 @@ onBeforeUnmount(() => {
           </tr></tbody>
         </table>
       </div>
+    </template>
+    <template v-if="extras.length || me.code || me.url">
       <h2 class="shelf-title">{{ t('page.more') }}</h2>
-      <dl class="extras"><div v-for="[key, value] in extras" :key="key"><dt>{{ t(key) }}</dt><dd>{{ value }}</dd></div></dl>
+      <dl v-if="extras.length" class="extras"><div v-for="[key, value] in extras" :key="key"><dt>{{ t(key) }}</dt><dd>{{ value }}</dd></div></dl>
+      <p class="acts links">
+        <a v-if="me.code" class="go quiet" :href="me.code" target="_blank" rel="noopener">{{ t('page.source') }}</a>
+        <a v-if="me.url" class="go quiet" :href="me.url" target="_blank" rel="noopener">{{ t('page.website') }}</a>
+      </p>
     </template>
 
     <h2 class="shelf-title">{{ t('page.duels') }}</h2>
@@ -275,15 +296,42 @@ onBeforeUnmount(() => {
 
 <style>
 .hero {
-  position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, .92fr) minmax(0, 1.06fr) minmax(0, 1.42fr);
-  align-items: end;
-  min-height: 28.5rem;
   overflow: hidden;
   border: 1px solid color-mix(in srgb, var(--c) 60%, var(--border));
   border-radius: .9rem;
   box-shadow: 0 0 2.8rem color-mix(in srgb, var(--c) 34%, transparent);
+}
+
+/* Who it is. What it throws comes under it, in the same card. */
+.front {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, .92fr) minmax(0, 1.06fr) minmax(0, 1.42fr);
+  align-items: end;
+  min-height: 27.5rem;
+  overflow: hidden;
+}
+
+.arsenal {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  gap: .7rem 1.2rem;
+  padding: .9rem 1.1rem 1.1rem;
+  border-top: 2px solid color-mix(in srgb, var(--c) 58%, #0f0c18);
+  background: color-mix(in srgb, var(--c) 14%, #0c0a14);
+}
+
+.arsenal h2 {
+  margin: 0;
+  font-size: 1.35rem;
+}
+
+.arsenal > p {
+  margin: 0;
+  color: #cfcad8;
+  font-size: .82rem;
+  line-height: 1.35;
 }
 
 .hero .scene {
@@ -293,7 +341,7 @@ onBeforeUnmount(() => {
   height: 100%;
 }
 
-.hero::after {
+.front::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -301,13 +349,18 @@ onBeforeUnmount(() => {
 }
 
 /* The colours turn strange along with everything else. */
-.hero.bizarre .shot {
+.front.bizarre .shot {
   filter: hue-rotate(95deg) saturate(1.9) contrast(1.25) brightness(.8);
 }
 
-.hero > div {
+.front > div {
   position: relative;
   z-index: 2;
+}
+
+/* Whoever throws something stands in front of the words about it. */
+.front > .solo {
+  z-index: 3;
 }
 
 .flip {
@@ -401,20 +454,64 @@ onBeforeUnmount(() => {
 
 .figures {
   display: flex;
-  gap: 1.5rem;
+  align-items: flex-end;
+  gap: 1.3rem;
   margin: 1rem 0;
-}
-
-.figures dt {
   color: #cfcad8;
-  font-size: .8rem;
+  font-size: .82rem;
   font-weight: 600;
+  line-height: 1.3;
 }
 
-.figures dd {
+.figures p {
   margin: 0;
-  font: 900 2.1rem/1 var(--shout);
+}
+
+.score b {
+  display: block;
+  color: var(--ink);
+  font: 900 3.3rem/.9 var(--shout);
   font-variant-numeric: tabular-nums;
+}
+
+.record {
+  flex: 1;
+  min-width: 0;
+}
+
+.record span {
+  display: inline-block;
+}
+
+.record span:not(:last-child) {
+  margin-right: .8rem;
+}
+
+.record b {
+  color: var(--ink);
+}
+
+/* One bar for every other language on the ladder. */
+.bouts {
+  display: flex;
+  gap: 3px;
+  height: 1.3rem;
+  padding-bottom: .35rem;
+  box-sizing: content-box;
+}
+
+.bouts i {
+  flex: 1;
+  border-radius: 2px;
+  background: rgb(255 255 255/.16);
+}
+
+.bouts .won {
+  background: color-mix(in srgb, var(--c) 70%, #fff);
+}
+
+.bouts .drawn {
+  background: #8d86a3;
 }
 
 .acts {
@@ -430,6 +527,15 @@ onBeforeUnmount(() => {
   place-content: center;
   padding: .6rem .8rem;
   font-size: .84rem;
+}
+
+.links {
+  margin-top: .8rem;
+}
+
+.poster:disabled {
+  opacity: .6;
+  cursor: progress;
 }
 
 .go.quiet {
@@ -460,16 +566,15 @@ onBeforeUnmount(() => {
   list-style: none;
   margin: 0;
   padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: .2rem 1.2rem;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 6.6rem));
+  gap: .5rem .6rem;
 }
 
 .trophies a {
-  display: flex;
-  align-items: center;
-  gap: .5rem;
+  display: grid;
+  justify-items: center;
+  gap: .3rem;
   color: var(--ink);
   text-decoration: none;
 }
@@ -480,17 +585,16 @@ onBeforeUnmount(() => {
 }
 
 .trophies b {
-  font: 800 .74rem/1.2 var(--shout);
+  font: 800 .68rem/1.15 var(--shout);
   text-align: center;
   text-transform: uppercase;
+  text-wrap: balance;
 }
 
 /* The shape of a language, next to its name. */
 .shape {
   align-self: stretch;
-  display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
-  padding: .5rem .6rem .7rem 0;
+  padding: .5rem .6rem .5rem 0;
 }
 
 .shape .radar {
@@ -553,8 +657,9 @@ onBeforeUnmount(() => {
   margin: 0;
   padding: 0;
   display: grid;
+  grid-column: 1/-1;
   grid-template-columns: repeat(auto-fit, minmax(10.4rem, 1fr));
-  gap: .7rem;
+  gap: .6rem;
 }
 
 .moveset button {
@@ -581,10 +686,10 @@ onBeforeUnmount(() => {
   color: color-mix(in srgb, var(--c) 70%, #fff);
 }
 
-.hero > .fx {
+.front > .fx {
   position: absolute;
   inset: 0;
-  z-index: 3;
+  z-index: 4;
   width: 100%;
   height: 100%;
   pointer-events: none;
@@ -688,21 +793,17 @@ onBeforeUnmount(() => {
     width: auto;
   }
 
-  .hero {
+  .front,
+  .arsenal {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .hero::after {
+  .front::after {
     background: linear-gradient(176deg, transparent 20rem, color-mix(in srgb, var(--c) 58%, #0f0c18) 20.1rem 20.5rem, color-mix(in srgb, var(--c) 26%, #100d1a) 20.6rem);
   }
 
   .shape {
     padding: 0 .4rem 1rem;
-  }
-
-  .figures {
-    gap: .6rem 1rem;
-    flex-wrap: wrap;
   }
 
   .shape .radar {
@@ -763,6 +864,24 @@ onBeforeUnmount(() => {
 }
 
 @media (prefers-reduced-motion:no-preference) {
+  /* During a move everything else steps back, out of focus. */
+  .bill,
+  .shape {
+    transition: transform .45s cubic-bezier(.2, .8, .2, 1), filter .45s, opacity .45s;
+  }
+
+  .acting :is(.bill, .shape) {
+    transform: scale(.88);
+    filter: blur(5px);
+    opacity: .5;
+    transition-duration: .22s;
+  }
+
+  /* Nobody sees its lights now, and blurring them again for every frame is slow. */
+  .acting:not(.bizarre) .radar * {
+    animation-play-state: paused;
+  }
+
   .bill > * {
     animation: swing-in .5s cubic-bezier(.2, 1.2, .4, 1) both;
   }

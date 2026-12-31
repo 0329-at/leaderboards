@@ -196,6 +196,9 @@ test('every fighter has a page, and Fight there starts the bout in the ring', as
     await visit(`#/fighter/${f.id}`)
     expect(text('.bill h1')).toBe(f.name)
     expect(all('.stats li')).toHaveLength(6)
+    expect(all('.hero .moveset li')).toHaveLength(Object.keys(f.moves).length)
+    expect(all('.hero a[target=_blank]')).toHaveLength(0)
+    expect(all('.links a')).toHaveLength([f.code, f.url].filter(Boolean).length)
     expect(all('.radar-grade').map((g) => g.textContent).join('')).toMatch(/^[A-E]{6}$/)
     expect(all('.duels li')).toHaveLength(raw.fighters.length + f.skins.length - 2)
   }
@@ -205,6 +208,15 @@ test('every fighter has a page, and Fight there starts the bout in the ring', as
   expect(window.location.hash).toBe('#/')
   expect(text('.fight')).toBe('Skip')
   expect(all('.hud .name')[0]!.textContent).toBe(raw.fighters.find((f) => f.id === one)!.name)
+})
+
+test('during a move the words step back, and return after it', async () => {
+  open(published(), '', `#/fighter/${one}`)
+  expect($('.front').classList.contains('acting')).toBe(false)
+  await click('.moveset button')
+  expect($('.front').classList.contains('acting')).toBe(true)
+  await vi.advanceTimersByTimeAsync(8000)
+  expect($('.front').classList.contains('acting')).toBe(false)
 })
 
 test('a page for one skin opens with that skin on', async () => {
@@ -250,6 +262,14 @@ test('hundreds of languages fit in character select, and one tile each', async (
   expect($('.select')).toBeNull()
   await click('.controls .pick')
   expect(all('.tile[data-id]')).toHaveLength(data.fighters.length)
+})
+
+test('character select goes by name, whatever the ladder says, and holds nothing but languages', async () => {
+  open()
+  await click('.controls .pick')
+  const shown = all('.tile b').map((b) => b.textContent!.toLowerCase())
+  expect(shown).toEqual(raw.fighters.map((f) => f.name.toLowerCase()).toSorted())
+  expect(all('.tile')).toHaveLength(raw.fighters.length)
 })
 
 const names = () => all('.hud .name').map((e) => e.textContent)

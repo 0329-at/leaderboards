@@ -7,7 +7,7 @@ export const DARK_INK = '#1a1626'
 
 export const isHex = (text: string) => /^#[0-9a-f]{6}$/i.test(text)
 
-function rgb(hex: string): Triple {
+export function rgb(hex: string): Triple {
   return [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) as Triple
 }
 
@@ -16,8 +16,15 @@ export function mix(hex: string, other: string, share: number): string {
   return `#${rgb(hex).map((v, i) => Math.round(v * (1 - share) + b[i]! * share).toString(16).padStart(2, '0')).join('')}`
 }
 
+const linear = (v: number) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4)
+/** Towards white the way light adds up, like three.js does it. */
+export function lift(hex: string, share: number): string {
+  const lit = rgb(hex).map(linear).map((v) => v + (1 - v) * share).map((v) => (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055))
+  return `#${lit.map((v) => Math.round(v * 255).toString(16).padStart(2, '0')).join('')}`
+}
+
 export function oklab(hex: string): Triple {
-  const [r, g, b] = rgb(hex).map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4)) as Triple
+  const [r, g, b] = rgb(hex).map(linear) as Triple
   const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b)
   const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b)
   const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b)

@@ -21,9 +21,11 @@ export const isBlank = (f: Fighter) => !f.loads
 export const other = (corner: Corner): Corner => (corner === 0 ? 1 : 0)
 /** "c-clang" is that skin. "c" is the language in its best one. */
 export const find = (data: ArenaData, id: string | null) => data.skins.find((f) => f.id === id) ?? data.fighters.find((f) => f.lang === id) ?? null
-/** Its special moves, in the reader's language. */
 /** How a skin runs its code, in the reader's language. */
 export const howOf = ({ skin }: Fighter) => say(`how.${skin.id}`, skin.how)
+/** The same with its version, without the small print compilers put in brackets behind it. */
+export const aboutOf = (f: Fighter) => [howOf(f), f.skin.version?.replace(/^\[| *\(.*/g, '')].filter(Boolean).join(' · ')
+/** Its special moves, in the reader's language. */
 export const kitOf = ({ lang, moves }: Fighter) => Object.entries(moves).map(([id, m]) => ({ id, icon: m.icon, script: m.script, fx: m.fx, name: say(`move.${lang}.${id}`, m.name), feature: say(`move.${lang}.${id}.feature`, m.feature) }))
 export const team = (data: ArenaData, f: Fighter) => data.skins.filter((g) => g.lang === f.lang)
 /** Two skins of one language go by the name of the skin. */
