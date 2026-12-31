@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, provide, watch } from 'vue'
+import { computed, provide, ref, watch } from 'vue'
 import AppBar from './components/AppBar.vue'
 import ArtDefs from './components/ArtDefs.vue'
 import SoundToggle from './components/SoundToggle.vue'
@@ -20,6 +20,7 @@ const arena = createArena(props.raw)
 provide(ArenaKey, arena)
 const { stage, pick } = useTheme()
 const { route } = createRoute(arena.data)
+const menu = ref(false)
 const sound = useSound(arena, stage)
 const fighter = computed(() => (route.value.page === 'fighter' ? find(arena.data, route.value.id) : null))
 watch(fighter, (f) => { if (f) sound.meet(f) })
@@ -28,10 +29,10 @@ watch(fighter, (f) => { if (f) sound.meet(f) })
 <template>
   <ArtDefs />
   <div class="app" :style="{ '--p1': arena.colors.value[0], '--p2': arena.colors.value[1] }" @pointerover="sound.hover" @click="sound.click">
-    <AppBar :route="route">
+    <AppBar v-model:open="menu" :route="route">
       <SoundToggle v-if="sound.able" :on="sound.on.value" @toggle="sound.toggle" />
     </AppBar>
-    <main>
+    <main :inert="menu">
       <RankingsPage v-if="route.page === 'rankings'" :belt="route.belt" />
       <RulesPage v-else-if="route.page === 'rules'" />
       <FighterPage v-else-if="fighter" :key="fighter.lang" :fighter="fighter" :stage="stage" @move="(lands, cues) => sound.demo(fighter!, lands, cues)" />

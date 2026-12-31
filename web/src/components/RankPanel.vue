@@ -394,6 +394,15 @@ const tabs = computed(() => [{ at: null, name: t('rank.overall'), glyph: CUP }, 
   .ranks ol {
     max-height: 25rem;
   }
+
+  .ranks .tabs button {
+    height: 2.75rem;
+  }
+
+  .ranks :is(.all, .from) {
+    margin-block: -.3rem;
+    padding: .75rem 1rem;
+  }
 }
 
 /* These run all day, so they only move and fade: anything else is painted again for every frame. */

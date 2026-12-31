@@ -7,7 +7,7 @@ defineEmits<{ toggle: [] }>()
 
 <template>
   <button type="button" class="sound" data-key="M" aria-keyshortcuts="M" :aria-pressed="on" @click="$emit('toggle')">
-    <i aria-hidden="true"><b /><b /><b /><b /></i>{{ t('sound') }}<small aria-hidden="true">{{ t(on ? 'sound.on' : 'sound.off') }}</small>
+    <i aria-hidden="true"><b /><b /><b /><b /></i><span>{{ t('sound') }}</span><small aria-hidden="true">{{ t(on ? 'sound.on' : 'sound.off') }}</small>
   </button>
 </template>
 
@@ -63,6 +63,58 @@ defineEmits<{ toggle: [] }>()
 
 .sound[aria-pressed=true] b:nth-child(4) {
   transform: scaleY(.35);
+}
+
+/* On a phone only the bars. Silent ones stand still, grey and struck out. */
+@media (max-width:42rem) {
+  .sound :is(span, small) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .sound i {
+    position: relative;
+    width: 1.2rem;
+  }
+
+  .sound[aria-pressed=false] {
+    --tall: .8;
+  }
+
+  .sound[aria-pressed=false] b {
+    opacity: .5;
+    transform: scaleY(var(--tall));
+  }
+
+  .sound[aria-pressed=false] b:nth-child(2n) {
+    --tall: .45;
+  }
+
+  .sound[aria-pressed=false] i::after {
+    content: "";
+    position: absolute;
+    left: -.15rem;
+    right: -.15rem;
+    top: calc(50% - .1rem);
+    height: .2rem;
+    border-radius: .1rem;
+    background: var(--hot);
+    box-shadow: 0 0 0 2px var(--bg);
+    transform: rotate(-42deg);
+  }
+
+  .bar .sound[aria-pressed=true] {
+    color: var(--teal);
+  }
+
+  .bar .sound[aria-pressed=true]::before {
+    border-color: var(--teal);
+    background: color-mix(in srgb, var(--glow) 40%, var(--bg));
+    box-shadow: 0 0 .9rem color-mix(in srgb, var(--glow) 70%, transparent);
+  }
 }
 
 @media (prefers-reduced-motion:no-preference) {

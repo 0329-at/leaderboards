@@ -12,6 +12,26 @@
     z-index: 3;
   }
 
+  /* A page chosen in the phone menu: the panel leaves in one piece while the page turns behind it. */
+  ::view-transition-group(menu) {
+    z-index: 4;
+  }
+
+  ::view-transition-old(menu) {
+    animation: menu-away .24s cubic-bezier(.5, 0, .8, .4) both;
+  }
+
+  [data-move] .menu,
+  [data-move] .menu::before,
+  [data-move] .menu::after,
+  [data-move] .drawer {
+    transition: none;
+  }
+
+  @keyframes menu-away {
+    to { transform: translateX(100%); }
+  }
+
   ::view-transition-old(root),
   ::view-transition-new(root) {
     /* Longhands: the minifier turns a shorthand without a name into none. */

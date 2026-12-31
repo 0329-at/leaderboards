@@ -16,7 +16,7 @@ BAR = "@font-face{font-family:Saira;font-style:italic;font-weight:100 900;font-d
      ".boot{min-height:100vh;background:radial-gradient(60rem 34rem at 62% -8rem,#8443ee3d,#0000 72%) no-repeat,#0f0e16;color:#e4e1ee}" \
     ".boot header{box-sizing:border-box;height:3.6rem;padding:1.044rem 1.3rem;background:linear-gradient(#363440,#1b1926);border-bottom:1px solid #393450;" \
     "font:italic 900 1.45rem/1 Saira,\"Avenir Next\",\"Segoe UI\",system-ui,sans-serif;text-transform:uppercase}" \
-    ".boot b{color:#b794ff;text-shadow:0 0 1.2rem #b794ff99}@media(max-width:42rem){.boot header{height:5.76rem;padding:1rem .8rem}}"
+    ".boot b{color:#b794ff;text-shadow:0 0 1.2rem #b794ff99}@media(max-width:42rem){.boot header{height:3.25rem;padding:.869rem .8rem}}"
 
 
 def stamp(name):

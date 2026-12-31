@@ -700,6 +700,32 @@ onBeforeUnmount(() => {
     grid-column: 1/-1;
     grid-row: 2;
   }
+
+  /* Room for a thumb. A short name is no target, so its whole card is the link. */
+  .flip a,
+  .bill .skins button,
+  .duels .go {
+    min-height: 2.75rem;
+  }
+
+  .tint {
+    margin: -.5rem;
+    padding: .5rem;
+  }
+
+  .duels li {
+    position: relative;
+  }
+
+  .duels li a::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+
+  .duels .go {
+    z-index: 1;
+  }
 }
 
 @media (prefers-reduced-motion:no-preference) {

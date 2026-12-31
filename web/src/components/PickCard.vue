@@ -201,6 +201,12 @@ watch(() => props.ready, (yes) => { if (yes && !calm()) puppet.value?.act((VICTO
     align-content: center;
     overflow: hidden;
   }
+
+  .intro q {
+    height: 3.75em;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+  }
 }
 
 @media (prefers-reduced-motion:no-preference) {
