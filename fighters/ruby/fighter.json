@@ -1,18 +1,24 @@
 {
   "name": "Ruby",
   "url": "https://www.ruby-lang.org/",
+  "safety": {
+    "types": "Steep with its strict rules, against RBS signatures in sig/",
+    "memory": "Past the end is nil, and nil raises when used. A garbage collector"
+  },
   "skins": {
     "cruby": {
       "name": "CRuby",
       "how": "Interpreted",
       "tools": [
-        "ruby"
+        "ruby",
+        "steep"
       ],
       "version": "ruby --version",
       "says": "ruby",
       "fetch": null,
-      "packages": null,
+      "packages": "gem list '^(rbs|steep)$'",
       "dev": {
+        "check": "steep check",
         "build": null,
         "run": "ruby main.rb",
         "test": "ruby tests/all.rb"
@@ -30,13 +36,15 @@
       "name": "YJIT",
       "how": "CRuby with its JIT compiler switched on",
       "tools": [
-        "ruby"
+        "ruby",
+        "steep"
       ],
       "version": "ruby --yjit --version",
       "says": "+YJIT",
       "fetch": null,
-      "packages": null,
+      "packages": "gem list '^(rbs|steep)$'",
       "dev": {
+        "check": "ruby --yjit -S steep check",
         "build": null,
         "run": "ruby --yjit main.rb",
         "test": "ruby --yjit tests/all.rb"

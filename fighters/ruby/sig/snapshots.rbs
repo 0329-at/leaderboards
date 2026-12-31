@@ -1,0 +1,12 @@
+class Tree < Data
+  attr_reader key: Integer
+  attr_reader left: Tree?
+  attr_reader right: Tree?
+
+  def self.new: (Integer key, Tree? left, Tree? right) -> Tree
+  def insert: (Integer new) -> Tree
+end
+
+class Object
+  private def snapshots: (Integer seed, Integer n) -> Integer
+end

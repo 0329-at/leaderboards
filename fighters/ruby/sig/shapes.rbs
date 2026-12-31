@@ -1,0 +1,24 @@
+class Shape
+  @state: Integer
+
+  def initialize: (Integer state) -> void
+  def hit: (Integer x) -> Integer
+end
+
+class Adder < Shape
+end
+
+class Scaler < Shape
+end
+
+class Turner < Shape
+end
+
+class Counter < Shape
+end
+
+KINDS: Array[singleton(Shape)]
+
+class Object
+  private def shapes: (Integer seed, Integer steps) -> Integer
+end

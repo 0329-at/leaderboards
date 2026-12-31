@@ -52,10 +52,10 @@ def render(text)
       listed = item
     end
     if item
-      out << "<li>#{inline(line[2..])}</li>\n"
+      out << "<li>#{inline(line.delete_prefix('- '))}</li>\n"
     elsif line.start_with?('#')
-      level = line.index(' ')
-      out << "<h#{level}>#{inline(line[level + 1..])}</h#{level}>\n"
+      marks, _, title = line.partition(' ')
+      out << "<h#{marks.size}>#{inline(title)}</h#{marks.size}>\n"
     elsif !line.empty?
       out << "<p>#{inline(line)}</p>\n"
     end

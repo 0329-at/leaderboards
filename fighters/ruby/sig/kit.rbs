@@ -1,0 +1,13 @@
+MASK: Integer
+
+class Dice
+  attr_reader x: Integer
+
+  def initialize: (Integer seed) -> void
+  def roll: () -> Integer
+  def word: () -> String
+end
+
+class Object
+  private def fnv: (String text) -> Integer
+end

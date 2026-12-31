@@ -14,6 +14,6 @@ end
 
 def regex(seed, n)
   total = 0
-  letter(Dice.new(seed), n).scan(PATTERN) { total = (total * 31 + Regexp.last_match.end(0)) & MASK }
+  letter(Dice.new(seed), n).scan(PATTERN) { total = (total * 31 + Regexp.last_match&.end(0).to_i) & MASK }
   total
 end

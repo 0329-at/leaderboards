@@ -1,0 +1,8 @@
+type person = { id: Integer, name: String, score: Integer, good: bool, tags: Array[String] }
+
+class Object
+  private
+
+  def people: (Dice dice, Integer n) -> Array[person]
+  def json: (Integer seed, Integer n) -> Integer
+end

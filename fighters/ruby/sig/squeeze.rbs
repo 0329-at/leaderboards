@@ -1,0 +1,19 @@
+class Twig < Struct[Integer | Array[Twig]]
+  attr_accessor count: Integer
+  attr_accessor id: Integer
+  attr_accessor kids: Array[Twig]
+
+  def self.new: (Integer count, Integer id, Array[Twig] kids) -> Twig
+end
+
+type table = Hash[Integer, [Integer, Integer]]
+
+class Object
+  private
+
+  def plant: (Array[Integer] data) -> Twig
+  def codes: (Twig node, ?Integer bits, ?Integer size, ?table table) -> table
+  def pack: (Array[Integer] data, table table) -> [Array[Integer], Integer]
+  def unpack: (Array[Integer] packed, Integer total, Twig tree) -> Array[Integer]
+  def squeeze: (Integer seed, Integer n) -> Integer
+end

@@ -1,32 +1,27 @@
 require_relative 'kit'
 
-Twig = Struct.new(:count, :id, :left, :right)
+Twig = Struct.new(:count, :id, :kids)
 
 def plant(data)
-  nodes = data.tally.map { |byte, count| Twig.new(count, byte) }
+  nodes = data.tally.map { |byte, count| Twig.new(count, byte, []) }
   made = 256
   while nodes.size > 1
-    nodes.sort_by! { |node| [-node.count, -node.id] }
-    left = nodes.pop
-    right = nodes.pop
-    nodes << Twig.new(left.count + right.count, made, left, right)
+    nodes.sort_by! { |node| [node.count, node.id] }
+    kids = nodes.shift(2)
+    nodes << Twig.new(kids.sum(&:count), made, kids)
     made += 1
   end
   nodes.first
 end
 
 def codes(node, bits = 0, size = 0, table = {})
-  if node.left
-    codes(node.left, bits << 1, size + 1, table)
-    codes(node.right, bits << 1 | 1, size + 1, table)
-  else
-    table[node.id] = [bits, size]
-  end
+  table[node.id] = [bits, size] if node.kids.empty?
+  node.kids.each_with_index { |kid, bit| codes(kid, bits << 1 | bit, size + 1, table) }
   table
 end
 
 def pack(data, table)
-  out = []
+  out = [] #: Array[Integer]
   hold = held = total = 0
   data.each do |byte|
     bits, size = table[byte]
@@ -44,11 +39,11 @@ def pack(data, table)
 end
 
 def unpack(packed, total, tree)
-  out = []
+  out = [] #: Array[Integer]
   node = tree
   total.times do |i|
-    node = packed[i >> 3][7 - (i & 7)] == 1 ? node.right : node.left
-    next if node.left
+    node = node.kids[packed[i >> 3][7 - (i & 7)]]
+    next unless node.kids.empty?
 
     out << node.id
     node = tree

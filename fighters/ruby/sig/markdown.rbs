@@ -1,0 +1,9 @@
+class Object
+  private
+
+  def phrase: (Dice dice) -> String
+  def document: (Dice dice, Integer blocks) -> String
+  def inline: (String text) -> String
+  def render: (String text) -> String
+  def markdown: (Integer seed, Integer blocks) -> Integer
+end

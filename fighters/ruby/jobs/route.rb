@@ -23,7 +23,7 @@ class Heap
     first = @items[0]
     last = @items.pop
     size = @items.size
-    return first if size.zero?
+    return first if last.nil? || size.zero?
 
     i = 0
     while (down = 2 * i + 1) < size
@@ -40,8 +40,8 @@ end
 
 def route(seed, n)
   dice = Dice.new(seed)
-  roads = Array.new(n) { |i| Array.new(4) { [dice.roll % n, 1 + (dice.roll >> 24)] } << [(i + 1) % n, 200] }
-  best = Array.new(n, Float::INFINITY)
+  roads = Array.new(n) { |i| Array.new(4) { [dice.roll % n, 1 + (dice.roll >> 24)] } << [(i + 1) % n, 200] } #: Array[Array[[Integer, Integer]]]
+  best = Array.new(n, MASK) # farther than any road goes
   best[0] = 0
   queue = Heap.new
   queue.push([0, 0])

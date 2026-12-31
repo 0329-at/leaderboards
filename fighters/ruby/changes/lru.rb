@@ -8,10 +8,13 @@ class Cache
   end
 
   def get(key, now)
-    value, since = @entries.delete(key)
-    return if value.nil? || now - since >= @room
+    entry = @entries.delete(key)
+    return unless entry
 
-    @entries[key] = [value, since]
+    value, since = entry
+    return if now - since >= @room
+
+    @entries[key] = entry
     value
   end
 

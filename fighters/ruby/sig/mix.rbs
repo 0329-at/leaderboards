@@ -1,0 +1,3 @@
+class Object
+  private def mix: (Integer x, Integer steps) -> Integer
+end
