@@ -10,6 +10,14 @@ from engine import bench, report, roster
 DOCS = bench.SEASON.parent.parent
 FONTS = ("chakra-petch-latin-500-normal", "saira-latin-wght-italic")
 
+# What is on the screen until the script runs: the top bar as AppBar.vue draws it, on the first stage's colours. Every page has it.
+BAR = "@font-face{font-family:Saira;font-style:italic;font-weight:100 900;font-display:swap;src:url(assets/saira-latin-wght-italic.woff2) format(\"woff2\")}" \
+     "html{background:#25232d;color-scheme:dark}body{margin:0}" \
+     ".boot{min-height:100vh;background:radial-gradient(60rem 34rem at 62% -8rem,#8443ee3d,#0000 72%) no-repeat,#0f0e16;color:#e4e1ee}" \
+    ".boot header{box-sizing:border-box;height:3.6rem;padding:1.044rem 1.3rem;background:linear-gradient(#363440,#1b1926);border-bottom:1px solid #393450;" \
+    "font:italic 900 1.45rem/1 Saira,\"Avenir Next\",\"Segoe UI\",system-ui,sans-serif;text-transform:uppercase}" \
+    ".boot b{color:#b794ff;text-shadow:0 0 1.2rem #b794ff99}@media(max-width:42rem){.boot header{height:5.76rem;padding:1rem .8rem}}"
+
 
 def stamp(name):
     """The file's own hash in its address, so nobody keeps an old copy. A star stands for all files like it, and they share one."""
@@ -42,14 +50,14 @@ def build(season):
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>CompilerBench | The programming language arena</title>
 <meta name="description" content="{len(data['ladder'])} languages, six rounds, {held} belts taken. Pick your fighter.">
-<style>html{{background:#25232d;color-scheme:dark}}</style>
+<style>{BAR}</style>
 <link rel="preload" href="{css}" as="style">
 {fonts}
 <script defer src="{stamp('app.js')}" data-ring="{stamp('ring.js')}" data-sound="{stamp('sound.js')}" data-words="{stamp('words/*.js')}"></script>
 <script>{(DOCS / "assets/early.js").read_text().strip()}</script>
 </head>
 <body>
-<div id="app"><noscript>{plain(data)}</noscript></div>
+<div id="app"><div class="boot"><header>Compiler<b>Bench</b></header><noscript>{plain(data)}</noscript></div></div>
 <link rel="stylesheet" href="{css}">
 <script type="application/json" id="arena-data">{blob}</script>
 </body>

@@ -60,6 +60,10 @@ export function useRing(arena: Arena, { lines, balloons }: ReturnType<typeof use
     ring.mood(mood.value)
     if (picture) ring.chart(picture)
     fit()
+    if (bout.outcome.value) { // It ended before the stage was ready.
+      ring.result(bout.outcome.value.winner)
+      for (const n of CORNERS) ring.surrender(n, bout.pose(n) === 'ko' && bout.styles.ko === 'flag')
+    }
     watcher?.observe(cam.value!)
     window.addEventListener('pointermove', point, { passive: true })
   })

@@ -28,7 +28,8 @@ export function loadKit(): Promise<Kit | null> {
     // Reading the file was one piece of work. What comes next is another.
     tag.onload = () => setTimeout(() => done((window as { CompilerBench3D?: Kit }).CompilerBench3D ?? null))
     tag.onerror = () => done(null)
-    document.head.append(tag)
+    // Reading it blocks the page for a moment, so the first picture goes up before that.
+    requestAnimationFrame(() => setTimeout(() => document.head.append(tag)))
   }))
 }
 

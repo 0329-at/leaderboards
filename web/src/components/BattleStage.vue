@@ -16,6 +16,7 @@ import SkillTag from './SkillTag.vue'
 import SpecialBanner from './SpecialBanner.vue'
 import SpeechBubble from './SpeechBubble.vue'
 import StageFighter from './StageFighter.vue'
+import StageLoader from './StageLoader.vue'
 
 const props = defineProps<{ stage: number }>()
 const arena = useArena()
@@ -51,6 +52,7 @@ onMounted(() => CORNERS.forEach(enter))
     <div ref="cam" class="cam">
       <Transition name="curtain"><SceneArt :key="stage" :stage="stage" /></Transition>
       <canvas ref="solid" class="solid" aria-hidden="true" />
+      <StageLoader />
       <div class="hud"><FighterHud v-for="n in CORNERS" :key="n" :corner="n" /></div>
       <p v-if="playing" class="count" :class="{ gone: play.status.value === 'done' }"><b :aria-label="t('play.clock')" :class="{ late: play.clock.value <= 10 }">{{ play.clock.value }}</b><small>{{ t(`play.level.${play.level.value}` as 'play.level.0') }}</small></p>
       <p v-else class="call" role="status"><b :key="bout.call.value.head">{{ bout.call.value.head }}</b> <small :key="bout.call.value.line">{{ bout.call.value.line }}</small></p>

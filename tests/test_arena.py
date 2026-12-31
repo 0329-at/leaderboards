@@ -308,6 +308,17 @@ class PageTests(unittest.TestCase):
         with self.assertRaisesRegex(FileNotFoundError, "pnpm build"):
             page.stamp("gone.js")
 
+    def test_the_top_bar_is_there_before_the_script(self):
+        shell = page.build(SEASON).split('<div id="app">')[1].split("<script")[0]
+        self.assertIn("Compiler<b>Bench</b>", shell)
+        self.assertIn("<noscript><h1>", shell)
+        self.assertLess(len(page.BAR), 1024)
+        self.assertEqual(re.findall(r"url\((.*?)\)", page.BAR), [f"assets/{page.FONTS[1]}.woff2"])
+        # It wears the first stage, so the real bar takes over without a flash.
+        stage = (bench.ROOT / "web/src/styles/arena.css").read_text().split(':root[data-stage="0"] {')[1].split("}")[0]
+        for color in ("bg", "card", "ink", "border", "teal", "glow"):
+            self.assertIn(re.search(rf"--{color}: (#\w+);", stage)[1], page.BAR)
+
 
 class ReportTests(unittest.TestCase):
     def test_everybody_measured_is_in_every_table(self):
