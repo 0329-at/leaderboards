@@ -16,12 +16,6 @@ const fighter = computed(() => picks[props.corner])
 const kit = computed(() => kitOf(fighter.value))
 const life = computed(() => (playing.value ? play.life : bout.life.value)[props.corner])
 const lit = (id: string) => (playing.value ? meter.value >= 100 && play.next[props.corner]?.id === id : bout.round.value?.attacker === props.corner && bout.round.value.special?.id === id)
-/** One mark per round, seen from this corner. */
-const marks = computed(() => (bout.sparring.value ? [] : data.axes.map((axis, i) => {
-  const r = bout.rounds.value[i]
-  const how = !r || i >= bout.landed.value ? 'open' : r.attacker === null ? 'draw' : r.attacker === props.corner ? (r.big ? 'bigwin' : 'win') : r.big ? 'bigloss' : 'loss'
-  return { id: axis.id, how, title: how === 'open' ? t(`axis.${axis.id}`) : `${t(`axis.${axis.id}`)}: ${t(`result.${how}`)}` } as const
-})))
 </script>
 
 <template>
@@ -42,10 +36,7 @@ const marks = computed(() => (bout.sparring.value ? [] : data.axes.map((axis, i)
       <i class="cost" :style="{ width: `${life}%` }" /><i class="left" :style="{ width: `${life}%` }" /><b>{{ Math.round(life) }}</b>
     </p>
     <p v-if="playing" class="meter" :class="{ full: meter >= 100 }" role="meter" aria-valuemin="0" aria-valuemax="100" :aria-valuenow="Math.round(meter)" :aria-label="t('play.meter', { name: fighter.name })"><i :style="{ transform: `scaleX(${meter / 100})` }" /></p>
-    <ol v-if="marks.length && bout.status.value !== 'idle'" class="marks">
-      <li v-for="m in marks" :key="m.id" :class="m.how" :title="m.title"><span>{{ m.title }}</span></li>
-    </ol>
-    <ul :key="fighter.lang" class="kit" :class="{ many: kit.length > 3 }">
+    <ul :key="fighter.lang" class="kit">
       <li v-for="m in kit" :key="m.id" :class="{ now: lit(m.id) }" :title="`${m.name}: ${m.feature}`">
         <MoveIcon :path="m.icon" /><span>{{ m.name }}</span>
       </li>
@@ -64,9 +55,22 @@ const marks = computed(() => (bout.sparring.value ? [] : data.axes.map((axis, i)
 .hud > div {
   background: rgb(13 11 21/.78);
   border-radius: .6rem;
-  padding: .55rem .65rem .6rem;
+  padding: .25rem .5rem .35rem;
   min-width: 0;
+  display: grid;
+  grid-template: "who kit" auto "life life" auto "meter meter" auto / auto minmax(0, 1fr);
+  gap: .22rem .6rem;
+  align-items: center;
 }
+
+.hud > .p2 {
+  grid-template: "kit who" auto "life life" auto "meter meter" auto / minmax(0, 1fr) auto;
+}
+
+.hud .who { grid-area: who; }
+.hud .kit { grid-area: kit; }
+.hud .life { grid-area: life; }
+.hud .meter { grid-area: meter; }
 
 .hud h2 {
   margin: 0 0 .4rem;
@@ -79,7 +83,7 @@ const marks = computed(() => (bout.sparring.value ? [] : data.axes.map((axis, i)
 .meter {
   height: .5rem;
   width: 62%;
-  margin: .35rem 0 0;
+  margin: 0;
   overflow: hidden;
   border-radius: .15rem;
   background: rgb(255 255 255/.1);
@@ -142,53 +146,6 @@ const marks = computed(() => (bout.sparring.value ? [] : data.axes.map((axis, i)
   box-shadow: 0 0 .7rem #ffc648;
 }
 
-.marks {
-  list-style: none;
-  display: flex;
-  gap: .28rem;
-  margin: .35rem 0 0;
-  padding: 0;
-}
-
-.p2 .marks {
-  justify-content: flex-end;
-}
-
-.marks li {
-  width: 1.5rem;
-  height: .5rem;
-  border-radius: .12rem;
-  background: rgb(255 255 255/.12);
-  transform: skewX(-16deg);
-}
-
-.marks span {
-  position: absolute;
-  clip-path: inset(50%);
-}
-
-.marks .win {
-  background: color-mix(in srgb, var(--side) 72%, #000);
-}
-
-.marks .bigwin {
-  background: linear-gradient(180deg, #fff3c4, #ffc648);
-  box-shadow: 0 0 .7rem #ffc648;
-}
-
-.marks .draw {
-  background: rgb(255 255 255/.34);
-}
-
-.marks .loss {
-  background: none;
-  box-shadow: inset 0 0 0 .1rem rgb(255 255 255/.3);
-}
-
-.marks .bigloss {
-  background: repeating-linear-gradient(135deg, #ff5a4e 0 .16rem, transparent .16rem .34rem);
-}
-
 .hud .p1 h2 {
   color: var(--one);
 }
@@ -203,24 +160,29 @@ const marks = computed(() => (bout.sparring.value ? [] : data.axes.map((axis, i)
 
 
 
+/* As many as fit between the name and the middle. The rest wrap out of sight. */
 .kit {
   list-style: none;
   display: flex;
-  gap: .3rem;
-  margin: .5rem 0 0;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 1rem .2rem;
+  height: 1.55rem;
+  overflow: hidden;
+  margin: 0;
   padding: 0;
-  min-height: 1.5rem;
 }
 
 .p2 .kit {
-  justify-content: flex-end;
+  justify-content: flex-start;
 }
 
 .kit li {
   display: flex;
   align-items: center;
   gap: .3rem;
-  padding: .2rem .45rem;
+  height: 1.55rem;
+  padding: 0 .22rem;
   border: 1px solid rgb(255 255 255/.14);
   border-radius: .3rem;
   background: rgb(255 255 255/.05);
@@ -230,9 +192,19 @@ const marks = computed(() => (bout.sparring.value ? [] : data.axes.map((axis, i)
   white-space: nowrap;
 }
 
-.many li:not(.now) span {
+/* Only icons: the stage calls a move by name. When you play, the loaded one says its name here. */
+.kit span {
   position: absolute;
   clip-path: inset(50%);
+}
+
+.playing .kit .now {
+  order: -1;
+}
+
+.playing .kit .now span {
+  position: static;
+  clip-path: none;
 }
 
 .kit li.now {
@@ -251,19 +223,6 @@ const marks = computed(() => (bout.sparring.value ? [] : data.axes.map((axis, i)
 }
 
 @media (max-width:54rem) {
-  .kit {
-    flex-wrap: wrap;
-    gap: .25rem;
-  }
-
-  .kit span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-
   .hud {
     gap: .5rem;
   }
@@ -273,17 +232,10 @@ const marks = computed(() => (bout.sparring.value ? [] : data.axes.map((axis, i)
   }
 
   /* Thumbs are busy: only what a fight needs. */
-  .hud .playing .paint,
-  .hud .playing .kit li:not(.now) {
+  .hud .playing .paint {
     display: none;
   }
 
-  .hud .playing .kit span {
-    position: static;
-    width: auto;
-    height: auto;
-    clip-path: none;
-  }
 }
 
 .hud > div {
@@ -297,7 +249,6 @@ const marks = computed(() => (bout.sparring.value ? [] : data.axes.map((axis, i)
   display: flex;
   align-items: center;
   gap: .5rem;
-  margin-bottom: .4rem;
 }
 
 .who h2 {
@@ -391,7 +342,7 @@ const marks = computed(() => (bout.sparring.value ? [] : data.axes.map((axis, i)
 
 .life {
   position: relative;
-  height: 1.05rem;
+  height: .85rem;
   margin: 0;
   overflow: hidden;
   border-radius: .2rem;
@@ -433,7 +384,7 @@ const marks = computed(() => (bout.sparring.value ? [] : data.axes.map((axis, i)
 .life b {
   position: absolute;
   inset: 0 .55rem;
-  font: 800 .78rem/1.05rem var(--shout);
+  font: 800 .74rem/.85rem var(--shout);
   font-variant-numeric: tabular-nums;
   color: #fff;
   text-shadow: 0 0 .25rem #000, 0 0 .25rem #000;
@@ -474,10 +425,6 @@ const marks = computed(() => (bout.sparring.value ? [] : data.axes.map((axis, i)
   .kit li:nth-child(2) { animation-delay: .06s; }
   .kit li:nth-child(3) { animation-delay: .12s; }
   .kit li:nth-child(n+4) { animation-delay: .18s; }
-
-  .kit li.now {
-    scale: 1.03;
-  }
 
   @keyframes low {
     to { filter: brightness(1.35) saturate(1.2); }
