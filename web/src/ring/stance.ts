@@ -77,10 +77,11 @@ export function hull(part: Object3D): Vector3[] {
 
 export interface Arm { upper: Group; lower: Group; fist: Object3D }
 export function createStance(tilt: Group, spin: Group, turn: Group, rig: Group, core: Group, legs: Leg[], arms: Arm[], block: Block) {
-  const bones = legs.map(({ upper, lower, boot }) => ({
+  const measure = () => legs.map(({ upper, lower, boot }) => ({
     hip: upper.position.clone(), one: lower.position.length(), two: boot.position.length(),
     thigh: lower.position.clone().normalize(), shin: boot.position.clone().normalize(), knee: lower.position.clone(), ankle: boot.position.clone(),
   }))
+  const usual = measure()
   const spots = hull(core)
   const soles = legs.map(({ boot }) => hull(boot))
   const fists = arms.map(({ fist }) => hull(fist))
@@ -91,7 +92,7 @@ export function createStance(tilt: Group, spin: Group, turn: Group, rig: Group, 
   const [chain, back, m] = [new Matrix4(), new Matrix4(), new Matrix4()]
   const probe = new Vector3()
   const rest = tilt.position.y
-  const hips = (bones[0]!.hip.y + bones[1]!.hip.y) / 2
+  const hips = (usual[0]!.hip.y + usual[1]!.hip.y) / 2
 
   /** From the rig to the place where the fighter stands. */
   function link(to: Matrix4, last: Group) {
@@ -100,12 +101,16 @@ export function createStance(tilt: Group, spin: Group, turn: Group, rig: Group, 
   }
 
   return function stand({ lean, rot, high, way, facing }: Stand) {
+    // Some poses have longer legs, and stand higher on them.
+    const bones = measure()
+    const taller = usual[0]!.knee.y + usual[0]!.ankle.y - bones[0]!.knee.y - bones[0]!.ankle.y
+    const long = (bones[0]!.one + bones[0]!.two) / (usual[0]!.one + usual[0]!.two)
     // Some walk on from below the floor. That is not a crouch.
     const near = high < 0 ? 1 - ramp(0.5, 0.8, -high) : 1 - ramp(0, 0.1, high)
     const upright = (1 - ramp(66, 86, Math.abs(lean))) * (1 - ramp(28, 58, wrap(rot)))
     // Whoever stands bends at the hips: they stay as high as they were.
     const angle = -tilt.rotation.z - spin.rotation.z
-    tilt.position.y = rest + hips * (1 - Math.cos(angle)) * near * upright
+    tilt.position.y = rest + taller + hips * (1 - Math.cos(angle)) * near * upright
     const stood = tilt.position.y
     // A deep lean takes a step, or the fighter would fall over.
     const step = Math.sign(angle) * Math.max(0, Math.abs(Math.sin(angle)) - 0.2) * hips * 0.8
@@ -126,24 +131,24 @@ export function createStance(tilt: Group, spin: Group, turn: Group, rig: Group, 
     const plans = swung.map(({ foot, flat, up }, i) => {
       const b = bones[i]!
       const lifted = up - least * near
-      const hold = near * upright * (1 - ramp(0.12, 0.27, up))
-      foot.y = flat + lifted
+      const hold = near * upright * (1 - ramp(0.12 * long, 0.27 * long, up))
+      foot.y = flat + taller + lifted
       foot.x *= way
       foot.applyAxisAngle(Y, facing).multiply(size)
       foot.y -= Math.min(0, high)
       foot.x += step
       if (!hold) return { hold, foot }
       const hip = b.hip.clone().applyMatrix4(chain)
-      const long = (b.one + b.two) * size.y * 0.998
+      const whole = (b.one + b.two) * size.y * 0.998
       const [dx, dz] = [foot.x - hip.x, foot.z - hip.z]
       const wide = Math.hypot(dx, dz)
-      const most = long * (0.94 - 0.5 * ramp(0.12, 0.5, Math.abs(Math.sin(angle))))
+      const most = whole * (0.94 - 0.5 * ramp(0.12, 0.5, Math.abs(Math.sin(angle))))
       // Too far away for the leg: the foot follows.
       if (wide > most) {
         foot.x = hip.x + dx / wide * most
         foot.z = hip.z + dz / wide * most
       }
-      drop = Math.max(drop, hold * (hip.y - foot.y - Math.sqrt(long ** 2 - Math.min(wide, most) ** 2)))
+      drop = Math.max(drop, hold * (hip.y - foot.y - Math.sqrt(whole ** 2 - Math.min(wide, most) ** 2)))
       return { hold, foot }
     })
     // The body only comes down until it touches the floor.

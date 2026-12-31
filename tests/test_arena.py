@@ -3,6 +3,7 @@ from html import escape
 import importlib.util
 import json
 import math
+import os
 import re
 from pathlib import Path
 import tempfile
@@ -342,6 +343,15 @@ class MergeTests(unittest.TestCase):
 
     def test_every_language_has_its_workflow(self):
         self.assertFalse(ci.write(check=True))
+        # Everything a fight loads starts the checks of every language, and nothing else does.
+        loads = {"bench.py"}
+        while more := {f"{n}.py" for f in loads for line in re.findall(r"^from engine import (.+)$|^from engine\.(\w+) import", (bench.ROOT / "engine" / f).read_text(), re.M) for part in line for n in re.findall(r"\w+", part)} - loads:
+            loads |= more
+        self.assertEqual({f for f in ci.FIGHT if f.endswith(".py")}, loads)
+
+
+# The site is built from web/ and is not in git. CI builds it first, so nothing is skipped there.
+built = unittest.skipUnless((page.DOCS / "assets/app.js").exists() or os.environ.get("CI"), "the site is not built: run pnpm install and pnpm build in web/")
 
 
 class PageTests(unittest.TestCase):
@@ -367,6 +377,7 @@ class PageTests(unittest.TestCase):
             for skin in fighter["skins"]:
                 self.assertEqual("loads" in skin, skin["id"] in data["real"])
 
+    @built
     def test_without_a_season_everybody_is_listed_without_numbers(self):
         empty = {**SEASON, "rounds": 0, "fighters": {}, "runs": [], "order": [], "absent": {}}
         data = roster.data(empty)
@@ -381,22 +392,26 @@ class PageTests(unittest.TestCase):
         self.assertEqual(sum(g >= score.cutoff(gaps[:20], 90) for g in gaps[:20]), 10)  # mostly draws: half of the wins at most
         self.assertIsNone(score.cutoff([], 90))
 
+    @built
     def test_a_preview_leaves_the_published_pages_alone(self):
-        before = (page.DOCS / "index.html").read_bytes()
+        mine = page.DOCS / "index.html"
+        before = mine.exists() and mine.read_bytes()
         with tempfile.TemporaryDirectory() as folder:
-            mine = Path(folder) / "mine.json"
-            mine.write_text(json.dumps(pretend.season()))
-            page.preview(mine, Path(folder) / "site")
+            numbers = Path(folder) / "numbers.json"
+            numbers.write_text(json.dumps(pretend.season()))
+            page.preview(numbers, Path(folder) / "site")
             self.assertIn("INVENTED TEST DATA", (Path(folder) / "site/index.html").read_text())
             self.assertTrue((Path(folder) / "site/assets/app.js").exists())
-        self.assertEqual(before, (page.DOCS / "index.html").read_bytes())
+        self.assertEqual(before, mine.exists() and mine.read_bytes())
 
+    @built
     def test_the_page_asks_no_other_host_for_anything(self):
         html = page.build(SEASON)
         shell = html.replace(html.split('id="arena-data">')[1].split("</script>")[0], "")
         self.assertNotIn("http", shell)
         self.assertEqual(html.count("</script>"), 3)  # the app, what runs before it, and the numbers
 
+    @built
     def test_the_page_names_every_built_file_by_its_hash(self):
         html = page.build(SEASON)
         for name in ("app.css", "app.js", "ring.js", "sound.js", "words/*.js"):
@@ -404,9 +419,10 @@ class PageTests(unittest.TestCase):
         self.assertIn((page.DOCS / "assets/early.js").read_text().strip(), html)
         built = {f.stem for f in (page.DOCS / "assets/words").glob("*.js")}
         self.assertEqual(built | {"english"}, {f.stem for f in (bench.ROOT / "web/src/words").glob("*.json")})
-        with self.assertRaisesRegex(FileNotFoundError, "pnpm build"):
+        with self.assertRaisesRegex(ValueError, "pnpm build"):
             page.stamp("gone.js")
 
+    @built
     def test_the_top_bar_is_there_before_the_script(self):
         shell = page.build(SEASON).split('<div id="app">')[1].split("<script")[0]
         self.assertIn("Compiler<b>Bench</b>", shell)

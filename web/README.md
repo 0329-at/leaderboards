@@ -4,13 +4,13 @@ Vue 3, TypeScript and Vite. It draws everything: the ring, the rankings and a pa
 for every fighter.
 
     pnpm install
-    pnpm dev      # serves ../docs/index.html with live source
-    pnpm check    # types, lint, tests
-    pnpm build    # writes ../docs/assets
+    pnpm build                    # writes ../docs/assets
+    python3 ../arena.py render    # writes ../docs/index.html, with a hash on each asset link
+    pnpm dev                      # serves ../docs/index.html with live source
+    pnpm check                    # types, lint, tests
 
-After a build, run `python3 arena.py render` from the repository root. It puts a
-content hash on each asset link, so browsers pick up the new files. Commit
-`docs/assets` and `docs/index.html` with your change.
+The first time, build and render before the rest: both read the real page. None of what they write is
+in git. CI does the same in `.github/actions/site`, and `site.yml` publishes it.
 
 ## Who owns what
 
