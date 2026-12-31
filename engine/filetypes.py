@@ -31,6 +31,7 @@ SYNTAX = {
     "Steepfile": (HASH, rf"{QUOTED}|{TEXTS}"),
     "Makefile": (HASH, QUOTED),
     **{end: (r"<!--.*?-->", QUOTED) for end in (".xml", ".csproj")},
+    ".d": (rf"{SLASHES}|/\+.*?\+/", rf"{QUOTED}|{LETTER}|`[^`]*`"),
     ".json": (r"(?!)", QUOTED),
     ".cirru": (r"(?!)", QUOTED),
 }
