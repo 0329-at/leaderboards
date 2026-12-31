@@ -26,8 +26,7 @@ async function fetchSong(ctx: AudioContext, file: string): Promise<AudioBuffer> 
  * One music deck and one box of effects.
  * Each song is two recordings that run in step: the song, and what gets added while people fight.
  */
-export function createEngine() {
-  const ctx = new AudioContext()
+export function createEngine(ctx: AudioContext) {
   const out = new DynamicsCompressorNode(ctx, { threshold: -5, ratio: 12, attack: 0.002, release: 0.12, knee: 4 })
   const master = new GainNode(ctx, { gain: 0.8 })
   const music = new GainNode(ctx, { gain: QUIET })
@@ -205,8 +204,5 @@ export function createEngine() {
     else deck.bout.gain.setTargetAtTime(0, ctx.currentTime, 0.25)
   }
 
-  const wake = () => ctx.resume()
-  const sleep = () => ctx.suspend()
-  return { ctx, play, speak, duck, introduce, song, fight, wake, sleep, warm: (more: [Sound, number][]) => warm([...NEEDED, ...more]) }
+  return { play, speak, duck, introduce, song, fight, warm: (more: [Sound, number][]) => warm([...NEEDED, ...more]) }
 }
-export type Engine = ReturnType<typeof createEngine>

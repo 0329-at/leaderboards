@@ -12,8 +12,11 @@ FONTS = ("chakra-petch-latin-500-normal", "saira-latin-wght-italic")
 
 
 def stamp(name):
-    """The file's own hash in its address, so nobody keeps an old copy."""
-    return f"assets/{name}?v={sha256((DOCS / 'assets' / name).read_bytes()).hexdigest()[:10]}"
+    """The file's own hash in its address, so nobody keeps an old copy. A star stands for all files like it, and they share one."""
+    files = sorted((DOCS / "assets").glob(name))
+    if not files:
+        raise FileNotFoundError(f"docs/assets/{name} is missing. Run pnpm build in web/.")
+    return f"assets/{name}?v={sha256(b''.join(f.read_bytes() for f in files)).hexdigest()[:10]}"
 
 
 def plain(data):
@@ -31,6 +34,7 @@ def build(season):
     blob = json.dumps(data, separators=(",", ":"), ensure_ascii=False).replace("<", "\\u003c")
     held = sum(h is not None for h in data["holders"])
     fonts = "\n".join(f'<link rel="preload" href="assets/{f}.woff2" as="font" type="font/woff2" crossorigin>' for f in FONTS)
+    css = stamp("app.css")
     return f"""<!doctype html>
 <html lang="en" data-stage="0">
 <head>
@@ -38,13 +42,16 @@ def build(season):
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>CompilerBench | The programming language arena</title>
 <meta name="description" content="{len(data['ladder'])} languages, six rounds, {held} belts taken. Pick your fighter.">
+<style>html{{background:#25232d;color-scheme:dark}}</style>
+<link rel="preload" href="{css}" as="style">
 {fonts}
-<link rel="stylesheet" href="{stamp('app.css')}">
+<script defer src="{stamp('app.js')}" data-ring="{stamp('ring.js')}" data-sound="{stamp('sound.js')}" data-words="{stamp('words/*.js')}"></script>
+<script>{(DOCS / "assets/early.js").read_text().strip()}</script>
 </head>
 <body>
-<script type="application/json" id="arena-data">{blob}</script>
 <div id="app"><noscript>{plain(data)}</noscript></div>
-<script src="{stamp('app.js')}" data-ring="{stamp('ring.js')}"></script>
+<link rel="stylesheet" href="{css}">
+<script type="application/json" id="arena-data">{blob}</script>
 </body>
 </html>
 """

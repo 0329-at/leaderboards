@@ -247,6 +247,7 @@
 "sound.playing": "再生中",
 "sound.failed": "今夜はバンド不在",
 "sound.failed.text": "音楽を読み込めませんでした。パンチの音は鳴ります。",
+"sound.failed.all": "音を読み込めませんでした。もう一度スイッチを押してください。",
 "bout.shelf": "実測値",
 "bout.shelf.mirror": "同じ言語、ふたつのスキン",
 "sound": "サウンド",

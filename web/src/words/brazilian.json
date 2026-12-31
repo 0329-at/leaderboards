@@ -247,6 +247,7 @@
 "sound.playing": "Tocando agora",
 "sound.failed": "Hoje não tem banda",
 "sound.failed.text": "A música não carregou. As pancadas continuam.",
+"sound.failed.all": "O som não carregou. Aperte o botão de novo.",
 "bout.shelf": "Números medidos",
 "bout.shelf.mirror": "Mesma linguagem, duas skins",
 "sound": "Som",

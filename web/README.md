@@ -74,7 +74,7 @@ the rankings come down from above, and the ring opens from the middle.
 ## Sound
 
 Sound is off until a visitor turns it on. Before that the page creates no audio
-and loads no recording. Each stage has one song in two files that run in step:
+and loads no recording. The code that makes the noise is a file of its own, `docs/assets/sound.js`. Each stage has one song in two files that run in step:
 the song, and the extra players who join during a fight.
 
     pnpm music                  # record all four songs
@@ -91,7 +91,10 @@ commit a sample, and build every sound effect in `src/audio/instruments.ts`.
 ## Languages
 
 It works the way Steam does it. Each language is a file of tokens. A missing token
-falls back to English. `?l=japanese` picks a language for one link, the menu remembers
+falls back to English. English is part of `app.js`. The build turns every other file into a
+script in `docs/assets/words`, and a visitor downloads only the one they read. `src/early.ts` runs
+inside the page and starts that download before `app.js` is there. If it can't be
+had, the page stays in English. `?l=japanese` picks a language for one link, the menu remembers
 yours, and a first visit follows the browser. Three kinds of tokens are extra, and only
 in translations: `how.<skin>`, `move.<language>.<id>` with `move.<language>.<id>.feature`, and `talk.<mood>` or
 `talk.<fighter>.<mood>`, which hold lists of lines. Old rivals use
@@ -106,4 +109,5 @@ stats from `english.json`.
 - Motion runs only when the visitor hasn't asked for reduced motion.
 - Fonts are bundled: Chakra Petch for text, Saira for headlines. Their licences
   ship in `docs/assets/FONT-LICENSES.txt`. Nothing loads from another host.
-- The build is one classic script, so `docs/index.html` also opens from disk.
+- The build is classic scripts only, so `docs/index.html` also opens from disk. `app.js` starts the page.
+  `ring.js`, `sound.js` and the languages come when somebody needs them.

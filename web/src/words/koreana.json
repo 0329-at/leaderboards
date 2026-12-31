@@ -247,6 +247,7 @@
 "sound.playing": "재생 중",
 "sound.failed": "오늘 밴드는 쉽니다",
 "sound.failed.text": "음악을 불러오지 못했습니다. 주먹 소리는 납니다.",
+"sound.failed.all": "소리를 불러오지 못했습니다. 스위치를 다시 눌러 보세요.",
 "bout.shelf": "실측 기록",
 "bout.shelf.mirror": "같은 언어, 두 가지 스킨",
 "sound": "소리",

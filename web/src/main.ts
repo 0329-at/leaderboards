@@ -9,7 +9,8 @@ import type { RawData } from './lib/types'
 import { start } from './lib/words'
 import { followPointer } from './page/pointer'
 
-start()
-const data = document.getElementById('arena-data')
-if (data?.textContent) createApp(App, { raw: JSON.parse(data.textContent) as RawData }).mount('#app')
+void start().then(() => {
+  const data = document.getElementById('arena-data')
+  if (data?.textContent) createApp(App, { raw: JSON.parse(data.textContent) as RawData }).mount('#app')
+})
 followPointer()

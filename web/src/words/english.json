@@ -247,6 +247,7 @@
 "sound.playing": "Now playing",
 "sound.failed": "No band tonight",
 "sound.failed.text": "The music did not load. You still get the punches.",
+"sound.failed.all": "The sound did not load. Hit the switch again.",
 "bout.shelf": "Measured numbers",
 "bout.shelf.mirror": "Same language, two skins",
 "sound": "Sound",
