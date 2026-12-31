@@ -1,5 +1,7 @@
 FROM ghcr.io/gleam-lang/gleam:v1.20.0-scratch AS compiler
 FROM erlang:slim AS beam-dev
+# gleam fetches packages over HTTPS, and this image has no root certificates.
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates && rm -rf /var/lib/apt/lists/*
 COPY --from=compiler /bin/gleam /usr/local/bin/gleam
 
 # The runtime a real deployment ships: the virtual machine without its debug symbols, and only the libraries this program uses.
