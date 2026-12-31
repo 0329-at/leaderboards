@@ -10,12 +10,6 @@ const list = (points: readonly (readonly [number, number])[]) => points.map((p) 
 /** Six reaches as an SVG point list. */
 export const outline = (reaches: readonly number[]) => list(reaches.map((r, i) => point(i, r)))
 
-/** One axis's share of the rim: its corner, and halfway along both sides. */
-export function territory(axis: number): string {
-  const [a, b, c] = [axis - 1, axis, axis + 1].map((i) => point(i, 1)) as [[number, number], [number, number], [number, number]]
-  return list([[(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], b, [(b[0] + c[0]) / 2, (b[1] + c[1]) / 2]])
-}
-
 /** Strokes laid over each other, wide and faint to thin and strong. Together they fade out like light. */
 export const GLOW = [[26, 0.05], [19, 0.06], [13, 0.09], [8, 0.13]] as const
 /** The same for the spotlight: slices of a circle around the same direction, in degrees to each side. */

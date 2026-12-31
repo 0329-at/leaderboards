@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useArena } from '../composables/useArena'
-import { other, standing } from '../lib/arena'
+import { standing } from '../lib/arena'
 import type { Corner } from '../lib/types'
 import { t } from '../lib/words'
 import LogoMark from './LogoMark.vue'
@@ -10,6 +10,8 @@ import PickCard from './PickCard.vue'
 /** Character select: everybody in the middle, and on each side whoever that corner is looking at. */
 const { data, corner, picking, aim, choose, back, cancel } = useArena()
 const CORNERS: Corner[] = [0, 1]
+/** By name, so everybody finds theirs. The ranking is a list of its own. */
+const roster = computed(() => data.fighters.toSorted((a, b) => a.name.localeCompare(b.name, 'en', { sensitivity: 'base' })))
 const list = ref<HTMLUListElement>()
 const cursors = reactive([{ x: 0, y: 0, w: 0, h: 0 }, { x: 0, y: 0, w: 0, h: 0 }])
 const pair = computed(() => picking.value!.pair)
@@ -17,11 +19,6 @@ const ready = computed(() => picking.value!.ready)
 const over = computed(() => ready.value.every(Boolean))
 const tileOf = (n: Corner) => list.value?.querySelector<HTMLElement>(`[data-id="${CSS.escape(pair.value[n].lang)}"]`)
 
-function random() {
-  const pool = data.fighters.filter((f) => f.lang !== pair.value[other(corner.value)].lang)
-  const f = pool[Math.floor(Math.random() * pool.length)]
-  if (f) choose(f)
-}
 /** Arrow keys move the cursor. Up and down skip a whole row. */
 function walk(e: KeyboardEvent) {
   if (e.key === 'Escape') {
@@ -67,13 +64,12 @@ onBeforeUnmount(() => watcher?.disconnect())
     </header>
     <PickCard :class="{ on: corner === 0 }" :fighter="pair[0]" :rival="pair[1]" :corner="0" :ready="ready[0]" />
     <ul ref="list" class="tiles" :inert="over">
-      <li v-for="(f, i) in data.fighters" :key="f.lang" :style="{ '--i': Math.min(i, 24), '--c': f.color }">
+      <li v-for="(f, i) in roster" :key="f.lang" :style="{ '--i': Math.min(i, 24), '--c': f.color }">
         <!-- The second click of a double click is not the other player's choice. -->
         <button type="button" class="tile" :data-id="f.lang" :aria-label="f.name" @pointerenter="$event.pointerType === 'touch' || aim(f)" @focus="aim(f)" @click="$event.detail > 1 || choose(f)">
           <LogoMark :fighter="f" /><b>{{ f.name }}</b><small v-if="f.loads">{{ standing(data, f) }}</small>
         </button>
       </li>
-      <li :style="{ '--i': Math.min(data.fighters.length, 24) }"><button type="button" class="tile dice" @click="$event.detail > 1 || random()"><i>?</i><b>{{ t('controls.random') }}</b></button></li>
       <li v-for="n in CORNERS" v-show="cursors[n]!.w" :key="`c${n}`" class="cursor" :class="[`p${n + 1}`, { on: corner === n && !over, locked: ready[n] }]" :style="{ width: `${cursors[n]!.w}px`, height: `${cursors[n]!.h}px`, translate: `${cursors[n]!.x}px ${cursors[n]!.y}px` }" aria-hidden="true"><b>P{{ n + 1 }}<template v-if="ready[n]"> ✓</template></b></li>
     </ul>
     <PickCard :class="{ on: corner === 1 }" :fighter="pair[1]" :rival="pair[0]" :corner="1" :ready="ready[1]" />
@@ -192,14 +188,6 @@ onBeforeUnmount(() => watcher?.disconnect())
   top: .25rem;
   font: 700 .6rem/1 var(--shout);
   color: #d6d0e4;
-}
-
-.tile i {
-  display: grid;
-  place-items: center;
-  height: 2.5rem;
-  font: italic 900 2.1rem/1 var(--shout);
-  color: var(--teal);
 }
 
 .tile:focus-visible {
