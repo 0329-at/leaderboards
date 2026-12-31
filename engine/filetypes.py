@@ -33,6 +33,7 @@ SYNTAX = {
     **{end: (r"<!--.*?-->", QUOTED) for end in (".xml", ".csproj")},
     ".d": (rf"{SLASHES}|/\+.*?\+/", rf"{QUOTED}|{LETTER}|`[^`]*`"),
     ".cr": (HASH, rf"{QUOTED}|{LETTER}|{PATTERN}"),
+    ".v": (SLASHES, rf"\br(?:'[^']*'|\"[^\"]*\")|'(?:\\.|[^'\\])*'|\"(?:\\.|[^\"\\])*\"|`(?:\\.|[^`\\])*`"),  # a text may span lines
     ".json": (r"(?!)", QUOTED),
     ".cirru": (r"(?!)", QUOTED),
 }

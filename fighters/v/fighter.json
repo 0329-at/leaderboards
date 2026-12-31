@@ -1,0 +1,35 @@
+{
+  "name": "V",
+  "url": "https://vlang.io/",
+  "safety": {
+    "types": "The compiler",
+    "memory": "Bounds checks and a garbage collector"
+  },
+  "skins": {
+    "gcc": {
+      "name": "GCC",
+      "how": "Compiled to C, then to machine code by GCC. Debug builds use TCC",
+      "tools": [
+        "v",
+        "gcc"
+      ],
+      "version": "v version",
+      "says": "V 0.",
+      "fetch": null,
+      "packages": null,
+      "dev": {
+        "check": null,
+        "build": "mkdir -p build/dev && v -o build/dev/arena .",
+        "run": "build/dev/arena",
+        "test": "v test ."
+      },
+      "release": {
+        "build": "mkdir -p build/release && v -prod -o build/release/arena .",
+        "run": "build/release/arena"
+      },
+      "ships": [
+        "build/release/arena"
+      ]
+    }
+  }
+}
