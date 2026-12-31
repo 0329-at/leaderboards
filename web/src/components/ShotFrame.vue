@@ -47,6 +47,8 @@ watch(() => props.id, load)
   position: absolute;
   inset: 0;
   overflow: hidden;
+  /* Off screen there is nothing to draw, and nothing in it moves. */
+  content-visibility: auto;
 }
 
 .shot canvas {

@@ -56,7 +56,7 @@ onMounted(() => CORNERS.forEach(enter))
       <p v-else class="call" role="status"><b :key="bout.call.value.head">{{ bout.call.value.head }}</b> <small :key="bout.call.value.line">{{ bout.call.value.line }}</small></p>
       <!-- Clicking a fighter swaps that one. The button below does the same for keyboards. -->
       <StageFighter
-        v-for="n in CORNERS" :key="n" :corner="n" :fighter="picks[n]" :entrance="entrances[n]" :walk="walks[n]" :reach="reach" :body="bodies[n]"
+        v-for="n in CORNERS" :key="n" :corner="n" :fighter="picks[n]" :entrance="entrances[n]" :walk="walks[n]" :reach="reach" :body="bodies[n]" :solid="deep"
         :clip="bout.scene.value?.clips[n]" :pose="bout.pose(n)" :drive="playing ? drives[n] : null" :look="bout.pose(n) ? bout.styles[bout.pose(n)!] : ''"
         @click="playing || select(n, false)" @pointerenter="picking || (corner = n); poke(n)"
       >
