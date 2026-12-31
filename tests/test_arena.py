@@ -122,7 +122,7 @@ class CardTests(unittest.TestCase):
     def test_every_job_has_its_own_unit_test(self):
         for card in sorted(bench.HOME.glob("*/fighter.json")):
             homes = bench.check_tests(card.parent.name, card.parent)
-            self.assertEqual(len({home for home, _ in homes.values()}), 20, card.parent.name)
+            self.assertEqual(len({home for home, _ in homes.values()}), 24, card.parent.name)
         with tempfile.TemporaryDirectory() as tmp:
             for test in code.tests(GO):
                 into = Path(tmp) / test.relative_to(GO)
