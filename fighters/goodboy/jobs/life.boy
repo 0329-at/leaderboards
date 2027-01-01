@@ -1,9 +1,12 @@
-job life(seed, n, rounds) {
-    if ((Z)n * n > UINT32_MAX) fail("grid too large");
-    U size = n * n, total = 0;
-    vec B cells(size);
-    each i in size { cells[i] = (roll(&seed) >> 30) == 0; }
-    rc_moore(cells, n, n, rounds, 1 << 3, (1 << 2) | (1 << 3));
-    each i in size { total = fold(total, cells[i]); }
+job life(seed: u32, n: u32, rounds: u32) -> u32 {
+    if n > 65535u { panic("grid too large"); }
+    let size = n * n;
+    let cells = new bool[size];
+    each i in size {
+        seed = draw(seed);
+        cells[i] = seed >> 30u == 0u;
+    }
+    moore(cells, n, n, rounds, 1u << 3u, (1u << 2u) | (1u << 3u));
+    fold total by i in size times 31u { yield u32(cells[i]); }
     return total;
 }

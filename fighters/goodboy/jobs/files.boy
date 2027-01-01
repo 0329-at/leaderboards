@@ -1,14 +1,14 @@
-job files(x, n) {
-    FILE *file = tmpfile();
-    if (!file) fail("temporary file");
-    each i in n {
-        if (fprintf(file, "%s\n", word(&x)) < 0) fail("write");
+job files(seed: u32, n: u32) -> u32 {
+    let dice = rng(seed);
+    let file = temp_file();
+    each i in n { file_write(file, word(dice) + "\n"); }
+    file_rewind(file);
+    var total = 0u;
+    while true {
+        let line = file_read_line(file);
+        if file_eof(file) { break; }
+        total = checksum(total, fnv1a(line));
     }
-    if (fseek(file, 0, SEEK_SET)) fail("rewind");
-    char line[32];
-    U total = 0;
-    while (fgets(line, sizeof line, file))
-        total = fold(total, fnv(line, strcspn(line, "\n")));
-    if (ferror(file) || fclose(file)) fail("read or close");
+    file_close(file);
     return total;
 }

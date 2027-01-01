@@ -1,57 +1,85 @@
-typedef struct { const char *p; U x; bool zero; } Formula;
+// The first character after a nested expression is its closing parenthesis.
+// Return the position following it so callers never rescan a substring.
+struct Parsed { value: u32, at: u32, zero: bool }
 
-// Parentheses recurse. A signed sum of products keeps precedence explicit.
-static U expression(Formula *f) {
-    U sum = 0;
-    char sign = '+';
-    do {
-        U term = 1;
-        char op = '*';
-        do {
-            while (*f->p == ' ') f->p++;
-            U v = 0;
-            if (*f->p == '(') {
-                f->p++;
-                v = expression(f);
-            } else if (*f->p == 'x') {
-                f->p++;
-                v = f->x;
+fn expression(text: str, i: u32, x: u32) -> Parsed {
+    var sum = 0u;
+    var zero = false;
+    var sign = 43u;
+    while true {
+        var term = 1u;
+        var op = 42u;
+        while true {
+            while text[i] == 32u { i = i + 1u; }
+            var v = 0u;
+            if text[i] == 40u {
+                let part = expression(text, i + 1u, x);
+                v = part.value;
+                i = part.at;
+                zero = zero || part.zero;
+            } else if text[i] == 120u {
+                i = i + 1u;
+                v = x;
             } else {
-                while ((U)(*f->p - '0') < 10) v = v * 10 + *f->p++ - '0';
+                if len(text) - i >= 4u {
+                    let a = text[i] - 48u;
+                    let b = text[i + 1u] - 48u;
+                    let c = text[i + 2u] - 48u;
+                    let d = text[i + 3u] - 48u;
+                    if a < 10u && b < 10u && c < 10u && d < 10u {
+                        v = (a * 10u + b) * 100u + c * 10u + d;
+                        i = i + 4u;
+                    }
+                }
+                while text[i] - 48u < 10u {
+                    v = v * 10u + text[i] - 48u;
+                    i = i + 1u;
+                }
             }
-            if (op == '*') term *= v;
-            else if (v) term /= v;
-            else f->zero = true;
-            while (*f->p == ' ') f->p++;
-            op = *f->p;
-            if (op) f->p++;
-        } while (op == '*' || op == '/');
-        sum = sign == '+' ? sum + term : sum - term;
+            if op == 42u { term = term * v; }
+            else if v != 0u { term = term / v; }
+            else { zero = true; }
+            while text[i] == 32u { i = i + 1u; }
+            op = text[i];
+            i = i + 1u;
+            if op != 42u && op != 47u { break; }
+        }
+        if sign == 43u { sum = sum + term; }
+        else { sum = sum - term; }
+        if op != 43u && op != 45u { break; }
         sign = op;
-    } while (sign == '+' || sign == '-');
-    return sum;
+    }
+    if zero { sum = 57005u; }
+    return Parsed(sum, i, zero);
 }
 
-job parse(seed, terms, rounds) {
-    Buf text = {0};
-    U x = seed, depth = 0, total = 0;
+job parse(seed: u32, terms: u32, rounds: u32) -> u32 {
+    let r = rng(seed);
+    let b = buffer(terms * 10u + 1u);
+    var depth = 0u;
     each i in terms {
-        if (i) {
-            put(&text, ' ');
-            put(&text, "+-*/"[roll(&x) >> 28 & 3]);
-            put(&text, ' ');
+        if i != 0u {
+            append_byte(b, 32u);
+            append_byte(b, "+-*/"[(roll(r) >> 28u) & 3u]);
+            append_byte(b, 32u);
         }
-        if (!(roll(&x) >> 30) && depth < 8) { put(&text, '('); depth++; }
-        U v = roll(&x);
-        if (v >> 28) number(&text, v >> 8 & 65535);
-        else put(&text, 'x');
-        if (!(roll(&x) >> 30) && depth) { put(&text, ')'); depth--; }
+        if roll(r) >> 30u == 0u && depth < 8u {
+            append_byte(b, 40u);
+            depth = depth + 1u;
+        }
+        let v = roll(r);
+        if v >> 28u != 0u { append_number(b, (v >> 8u) & 65535u); }
+        else { append_byte(b, 120u); }
+        if roll(r) >> 30u == 0u && depth != 0u {
+            append_byte(b, 41u);
+            depth = depth - 1u;
+        }
     }
-    each j in depth { put(&text, ')'); }
-    each r in rounds {
-        Formula f = {.p = text.s ? text.s : "", .x = seed + r};
-        U value = expression(&f);
-        total = total * 33 + (f.zero ? 57005 : value);
+    each j in depth { append_byte(b, 41u); }
+    append_byte(b, 0u);
+    let text = contents(b);
+    fold total by j in rounds times 33u {
+        yield expression(text, 0u, seed + j).value;
     }
     return total;
 }

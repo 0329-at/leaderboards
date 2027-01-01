@@ -1,12 +1,17 @@
-job matrix(seed, n) {
-    if ((Z)n * n > UINT32_MAX) fail("matrix too large");
-    U size = n * n, total = 0;
-    vec F a(size);
-    vec F b(size);
-    vec F c(size);
-    each i in size { a[i] = (roll(&seed) >> 8) % 1000; }
-    each i in size { b[i] = (roll(&seed) >> 8) % 1000; }
-    rc_mm(c, a, b, n, n, n);
-    each i in size { total = fold(total, (Z)c[i]); }
+job matrix(seed: u32, n: u32) -> u32 {
+    if n > 65535u { panic("matrix too large"); }
+    let size = n * n;
+    let a = new f64[size];
+    let b = new f64[size];
+    each i in size {
+        seed = draw(seed);
+        a[i] = f64((seed >> 8u) % 1000u);
+    }
+    each i in size {
+        seed = draw(seed);
+        b[i] = f64((seed >> 8u) % 1000u);
+    }
+    let product = matmul(a, b, n, n, n);
+    fold total by i in size times 31u { yield u32(int(product[i])); }
     return total;
 }

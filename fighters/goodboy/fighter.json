@@ -2,13 +2,13 @@
   "name": "Goodboy",
   "url": "https://github.com/catoncat/goodboy",
   "safety": {
-    "types": "Goodboy frontend for typed code, C backend for compatibility code",
-    "memory": "Array, string and direct vec indexing checked. Native pointers unchecked."
+    "types": "Static Goodboy type checking for all jobs and shared helpers",
+    "memory": "Array and string bounds checked. Native library internals use C."
   },
   "skins": {
     "native": {
       "name": "native",
-      "how": "Goodboy 0.3 with libtcc for development and GCC for release",
+      "how": "Goodboy 0.4.1 with incremental libtcc for development and GCC for release",
       "tools": [
         "goodboy"
       ],

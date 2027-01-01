@@ -1,9 +1,10 @@
-job squeeze(seed, n) {
-    B *stream = lcg_bytes(&seed, 2ull*n, 1664525u, 1013904223u);
-    vec B data(n);
-    each i in n { data[i] = (stream[2ull*i] & stream[2ull*i+1]) >> 4; }
-    RcHuff packed = rc_huff_pack(data, n);
-    vec B decoded(n);
-    if (rc_huff_unpack(packed, decoded, n) != n || memcmp(data, decoded, n)) return 0;
-    return fnv(packed.data, (packed.bits + 7) / 8) ^ (U)packed.bits;
+job squeeze(seed: u32, n: u32) -> u32 {
+    bytes data by i in n {
+        let first = draw(seed);
+        seed = draw(first);
+        yield (first & seed) >> 28u;
+    }
+    let packed = huffman_pack(data);
+    if huffman_unpack(packed, n) != data { return 0u; }
+    return fnv1a(huffman_data(packed)) ^ u32(huffman_bits(packed));
 }

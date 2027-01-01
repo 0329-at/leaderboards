@@ -1,89 +1,94 @@
-static char *md(char *p, const char *s) {
-    while (*s) *p++ = *s++;
-    return p;
-}
+struct Container { open: str, close: str, tag: str, skip: u32 }
 
-static char *md_phrase(char *p, U *x) {
-    each i in 3 + (roll(x) >> 29) {
-        if (i) *p++ = ' ';
-        U d = roll(x) >> 28;
-        if (d == 2 || d == 3) *p++ = "<&"[d-2];
+fn md_phrase(b: Buffer, r: [u32]) {
+    each i in 3u + (roll(r) >> 29u) {
+        if i != 0u { append_byte(b, 32u); }
+        let d = roll(r) >> 28u;
+        if d == 2u || d == 3u { append_byte(b, "<&"[d - 2u]); }
         else {
-            const char *m = !d ? "**" : d == 1 ? "`" : "";
-            p = md(word_into(x, md(p, m)), m);
+            if d == 0u { append_text(b, "**"); }
+            if d == 1u { append_byte(b, 96u); }
+            spell(r, b);
+            if d == 0u { append_text(b, "**"); }
+            if d == 1u { append_byte(b, 96u); }
         }
     }
-    return p;
 }
 
-static char *md_element(char *p, const char *tag, const char *s) {
-    *p++ = '<'; p = md(p, tag); *p++ = '>';
-    bool bold = false, code = false;
-    for (; *s; s++) switch (*s) {
-    case '*':
-        if (s[1] != '*') { *p++ = *s; break; }
-        s++; p = md(p, (bold = !bold) ? "<b>" : "</b>"); break;
-    case '`': p = md(p, (code = !code) ? "<code>" : "</code>"); break;
-    // A table cell starts with "| " and ends just before " |".
-    case '|':
-        if (s[1]) { s++; p = md(p, "<td>"); }
-        break;
-    case ' ':
-        if (s[1] == '|') p = md(p, "</td>");
-        else *p++ = ' ';
-        break;
-    case '<': p = md(p, "&lt;"); break;
-    case '&': p = md(p, "&amp;"); break;
-    default: *p++ = *s;
+fn md_element(b: Buffer, tag: str, line: str, i: u32) {
+    append_byte(b, 60u); append_text(b, tag); append_byte(b, 62u);
+    var bold = false;
+    var code = false;
+    while i < len(line) {
+        let c = line[i];
+        i = i + 1u;
+        if c == 42u && i < len(line) && line[i] == 42u {
+            i = i + 1u;
+            bold = !bold;
+            if bold { append_text(b, "<b>"); } else { append_text(b, "</b>"); }
+        } else if c == 96u {
+            code = !code;
+            if code { append_text(b, "<code>"); } else { append_text(b, "</code>"); }
+        } else if c == 60u { append_text(b, "&lt;"); }
+        else if c == 38u { append_text(b, "&amp;"); }
+        else if c == 124u {
+            if i < len(line) { i = i + 1u; append_text(b, "<td>"); }
+        } else if c == 32u && i < len(line) && line[i] == 124u { append_text(b, "</td>"); }
+        else { append_byte(b, c); }
     }
-    p = md(md(p, "</"), tag); *p++ = '>';
-    return p;
+    append_text(b, "</"); append_text(b, tag); append_text(b, ">\n");
 }
 
-job markdown(seed, blocks) {
-    // At most ten six-letter words with two ** markers and nine spaces.
-    // A three-cell row takes 3 * 109 + 10 delimiters + one newline.
-    char *doc = alloc((Z)blocks * 338 + 1), *p = doc;
+job markdown(seed: u32, blocks: u32) -> u32 {
+    let r = rng(seed);
+    let doc = buffer(338u * blocks);
     each i in blocks {
-        if (i) *p++ = '\n';
-        U kind = roll(&seed) >> 29;
-        if (!kind) p = md(p, &"### "[2 - (roll(&seed) >> 30) % 3]);
-        else if (kind < 4) p = md(p, "- ");
-        else if (kind == 5) {
-            each j in 2 + (roll(&seed) >> 31) {
-                p = md_phrase(md(p, "| "), &seed);
-                *p++ = ' ';
+        if i != 0u { append_byte(doc, 10u); }
+        let kind = roll(r) >> 29u;
+        if kind == 0u { append_text(doc, slice("### ", 2u - (roll(r) >> 30u) % 3u, 4u)); }
+        else if kind < 4u { append_text(doc, "- "); }
+        else if kind == 5u {
+            each j in 2u + (roll(r) >> 31u) {
+                append_text(doc, "| ");
+                md_phrase(doc, r);
+                append_byte(doc, 32u);
             }
-            *p++ = '|';
+            append_byte(doc, 124u);
             continue;
         }
-        if (kind != 4) p = md_phrase(p, &seed);
+        if kind != 4u { md_phrase(doc, r); }
     }
-    *p = 0;
 
-    // A row with three cells needs at most 3 * (199 + 9) bytes for its
-    // contents, 10 for the row tags and 17 for the surrounding table.
-    char *html = alloc((Z)blocks * 656 + 1);
-    p = html;
-
-    const char *begin[] = {"", "<ul>\n", "<table>\n"}, *end[] = {"", "</ul>\n", "</table>\n"};
-    const char *blocks_by_kind[] = {"p", "li", "tr"};
-    U group = 0;
-    for (char *line = doc, *next; line; line = next) {
-        next = strchr(line, '\n');
-        if (next) *next++ = 0;
-        U kind = *line == '|' ? 2 : *line == '-';
-        if (kind != group) {
-            p = md(md(p, end[group]), begin[kind]);
+    let text = contents(doc);
+    let out = buffer(656u * blocks);
+    // Each block marker names its enclosing element and individual row style.
+    let style = new Container[3u];
+    style[1u] = Container("<ul>\n", "</ul>\n", "li", 2u);
+    style[2u] = Container("<table>\n", "</table>\n", "tr", 0u);
+    let headings = fields("h1 h2 h3");
+    var group = 0u;
+    var start = 0u;
+    while start < len(text) {
+        let end = find_byte(text, 10u, start);
+        let line = slice(text, start, end);
+        start = end + 1u;
+        var kind = 0u;
+        if len(line) != 0u {
+            if line[0u] == 45u { kind = 1u; }
+            else if line[0u] == 124u { kind = 2u; }
+        }
+        if kind != group {
+            append_text(out, style[group].close);
+            append_text(out, style[kind].open);
             group = kind;
         }
-        if (!*line) continue;
-        const char *tags[] = {blocks_by_kind[kind], "h1", "h2", "h3"};
-        U n = 0;
-        while (*line == '#') { n++; line++; }
-        p = md_element(p, tags[n], line + (kind == 1 ? 2 : n != 0));
-        *p++ = '\n';
+        if len(line) == 0u { continue; }
+        if kind != 0u { md_element(out, style[kind].tag, line, style[kind].skip); }
+        else if line[0u] == 35u {
+            let level = find_byte(line, 32u, 0u);
+            md_element(out, headings[level - 1u], line, level + 1u);
+        } else { md_element(out, "p", line, 0u); }
     }
-    p = md(p, end[group]);
-    return fnv(html, p-html);
+    append_text(out, style[group].close);
+    return fnv1a(contents(out));
 }

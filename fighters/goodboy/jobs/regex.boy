@@ -1,21 +1,27 @@
-job regex(x,n) {
-    Buf b = buf_capacity((size_t)n*21+1);
-    char w[7];
-    const char *tlds[] = {"com","org","net"};
+job regex(seed: u32, n: u32) -> u32 {
+    let r = rng(seed);
+    let b = buffer(n * 21u + 1u);
     each i in n {
-        U k = roll(&x)>>30;
-        if (i) put(&b,' ');
-        word_into(&x,w); add(&b,w);
-        if (!(k&1)) number(&b,roll(&x)>>20 & 255);
-        if (k<3) {
-            put(&b,'@');
-            word_into(&x,w); add(&b,w);
-            put(&b,'.');
-            add(&b,k==2 ? "xyz" : tlds[roll(&x)%3]);
+        let kind = roll(r) >> 30u;
+        if i != 0u { append_text(b, " "); }
+        spell(r, b);
+        if (kind & 1u) == 0u { append_number(b, (roll(r) >> 20u) & 255u); }
+        if kind < 3u {
+            append_text(b, "@"); spell(r, b); append_text(b, ".");
+            if kind == 2u { append_text(b, "xyz"); }
+            else {
+                let offset = (roll(r) % 3u) * 3u;
+                append_text(b, slice("comorgnet", offset, offset + 3u));
+            }
         }
     }
-    RegExp *re = re_compile("[a-z]+[0-9]+@[a-z]+\\.(com|org|net)");
-    U total=0, end=0;
-    while ((end=re_find_end(re,b.s,b.n,end))) total=fold(total,end);
+    let re = pattern("[a-z]+[0-9]+@[a-z]+\\.(com|org|net)");
+    let text = contents(b);
+    var total = 0u;
+    var end = match_end(re, text, 0u);
+    while end != 0u {
+        total = checksum(total, end);
+        end = match_end(re, text, end);
+    }
     return total;
 }

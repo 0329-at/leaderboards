@@ -1,29 +1,37 @@
-job csv(x, n) {
-    const char *cities[] = {"cairo","lima","oslo","tokyo"};
-    Buf table = {0};
-    rc_csv_row(&table, 3, (const char *[]){"city","note","amount"});
+job csv(seed: u32, n: u32) -> u32 {
+    let dice = rng(seed);
+    let cities = fields("cairo lima oslo tokyo");
+    let table = buffer(0u);
+    let row = fields("city note amount");
+    csv_write(table, row);
     each i in n {
-        const char *city = cities[roll(&x) >> 30];
-        U quoted = roll(&x) >> 31;
-        char note[20], amount[16];
-        char *tail = word_into(&x, note);
-        if (quoted) snprintf(tail, sizeof note - (tail - note), ", \"%s\"", word(&x));
-        snprintf(amount, sizeof amount, "%u", roll(&x) >> 20);
-        if (!(roll(&x) >> 29)) strcpy(amount, "n/a");
-        rc_csv_row(&table, 3, (const char *[]){city, note, amount});
+        row[0u] = cities[roll(dice) >> 30u];
+        let quoted = roll(dice) >> 31u;
+        row[1u] = word(dice);
+        if quoted != 0u { row[1u] = row[1u] + ", \"" + word(dice) + "\""; }
+        row[2u] = show(roll(dice) >> 20u);
+        if roll(dice) >> 29u == 0u { row[2u] = "n/a"; }
+        csv_write(table, row);
     }
-    char *p = table.s, *row[3];
-    rc_csv_read(&p, 3, row);
-    // Four city sums followed by the row numbers of missing amounts.
-    U used = 4, sum = 0;
-    vec U totals((Z)used + n);
+    let reader = csv_reader(contents(table));
+    let header = csv_read(reader, 3u);
+    let totals = new u32[len(cities)];
+    // Missing row numbers form a suffix of the rolling checksum.
+    var scale = 1u;
+    var missing = 0u;
     each i in n {
-        if (rc_csv_read(&p, 3, row) != 3) fail("CSV row");
-        if (!strcmp(row[2],"n/a")) { totals[used++] = i + 1; continue; }
-        each j in 4 {
-            if (!strcmp(cities[j],row[0])) totals[j] += atoi(row[2]) + strlen(row[1]);
+        let data = csv_read(reader, 3u);
+        if data[2u] == "n/a" {
+            missing = checksum(missing, i + 1u);
+            scale = scale * 31u;
+            continue;
+        }
+        each j in len(cities) {
+            if data[0u] == cities[j] {
+                totals[j] = totals[j] + u32(parse(data[2u])) + len(data[1u]);
+            }
         }
     }
-    each i in used { sum = fold(sum, totals[i]); }
-    return sum;
+    fold total by i in len(cities) times 31u { yield totals[i]; }
+    return total * scale + missing;
 }

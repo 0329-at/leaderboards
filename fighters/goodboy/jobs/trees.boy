@@ -1,27 +1,33 @@
-// A complete tree has a compact heap layout. Node zero is unused.
-static void grow_tree(U *tree, U leaves, U seed) {
-    tree[1] = seed;
-    for (U i = 1; i < leaves; ++i) {
-        U x = tree[i];
-        tree[2*i] = roll(&x);
-        tree[2*i+1] = x + 1;
+// A complete binary tree in heap order, rooted at one.
+fn plant(tree: [u32], leaves: u32, seed: u32) {
+    tree[1u] = seed;
+    each k in leaves - 1u {
+        let i = k + 1u;
+        let left = draw(tree[i]);
+        tree[2u*i] = left;
+        tree[2u*i + 1u] = left + 1u;
     }
 }
 
-static U tree_sum(const U *tree, U leaves, U i) {
-    if (i >= leaves) return tree[i];
-    return tree[i] + (tree_sum(tree, leaves, 2*i) * 31 ^ tree_sum(tree, leaves, 2*i+1));
+// A node can be replaced by its subtree sum once both children are done.
+fn collapse(tree: [u32], leaves: u32) -> u32 {
+    each k in leaves - 1u {
+        let i = leaves - 1u - k;
+        tree[i] = tree[i] + (tree[2u*i] * 31u ^ tree[2u*i + 1u]);
+    }
+    return tree[1u];
 }
 
-job trees(seed, depth, rounds) {
-    if (depth >= 31) fail("tree too deep");
-    U leaves = 1u << depth, total = 0;
-    vec U kept(2 * leaves);
-    vec U work(2 * leaves);
-    grow_tree(kept, leaves, seed);
+job trees(seed: u32, depth: u32, rounds: u32) -> u32 {
+    if depth >= 31u { panic("tree too deep"); }
+    let leaves = 1u << depth;
+    let kept = new u32[2u * leaves];
+    let work = new u32[2u * leaves];
+    plant(kept, leaves, seed);
+    var total = 0u;
     each r in rounds {
-        grow_tree(work, leaves, seed + r);
-        total = total * 33 + tree_sum(work, leaves, 1);
+        plant(work, leaves, seed + r);
+        total = total * 33u + collapse(work, leaves);
     }
-    return total ^ tree_sum(kept, leaves, 1);
+    return total ^ collapse(kept, leaves);
 }

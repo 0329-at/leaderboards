@@ -1,13 +1,34 @@
-job sieve(seed, n) {
-    if (n > UINT32_MAX - seed % 1000) fail("sieve too large");
-    U top = n + seed % 1000;
-    if (top < 2) return 0;
-    U total = (Buf){0};
-    vec B crossed(top / 2 + 1);
-    for (Z p = 3; p <= top; p += 2) {
-        if (crossed[p / 2]) continue;
-        total = fold(total, p);
-        for (Z k = p * p; k <= top; k += 2 * p) crossed[k / 2] = 1;
+job sieve(seed: u32, n: u32) -> u32 {
+    let top = n + seed % 1000u;
+    if top < n { panic("sieve too large"); }
+    if top < 2u { return 0u; }
+    if top == 2u { return 2u; }
+    var total = checksum(2u, false);
+
+    // The only remaining candidates are 6k-1 and 6k+1. Their slot is p/3.
+    let pairs = (top - 1u) / 6u;
+    var last = 2u * pairs;
+    if top - 6u*pairs >= 5u { last = last + 1u; }
+    let crossed = new bool[last + 1u];
+    each k in last {
+        let i = k + 1u;
+        let p = 3u*i + 1u + (i & 1u);
+        if p > 65535u || p*p > top { break; }
+        if !crossed[i] {
+            // For p*p and the next admissible multiple, step by 6*p each.
+            var gap = (2u*p + 1u) / 3u;
+            if (i & 1u) == 0u { gap = (4u*p + 1u) / 3u; }
+            var j = p*p / 3u;
+            while j <= last {
+                crossed[j] = true;
+                if j + gap <= last { crossed[j + gap] = true; }
+                j = j + 2u*p;
+            }
+        }
+    }
+    each k in last {
+        let i = k + 1u;
+        if !crossed[i] { total = checksum(total, 3u*i + 1u + (i & 1u)); }
     }
     return total;
 }

@@ -1,13 +1,13 @@
-job bigint(x,n,rounds) {
-    vec U factors(n);
-    U total=0;
+job bigint(seed: u32, n: u32, rounds: u32) -> u32 {
+    let factors = new u32[n];
+    var total = 0u;
     each r in rounds {
-        each i in n { factors[i]=roll(&x)|1; }
-        Big a=big_product(factors,n);
-        each j in n { factors[j]=roll(&x)|1; }
-        Big b=big_product(factors,n);
-        char *s=big_decimal(big_mul(a,big_inc(b)));
-        total=fold(total,fnv(s,strlen(s)));
+        each i in n { seed = draw(seed); factors[i] = seed | 1u; }
+        let a = big_product(factors);
+        each i in n { seed = draw(seed); factors[i] = seed | 1u; }
+        let b = big_product(factors);
+        let text = big_decimal(big_mul(a, big_inc(b)));
+        total = checksum(total, fnv1a(text));
     }
     return total;
 }
