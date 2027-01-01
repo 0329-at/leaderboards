@@ -5,22 +5,29 @@ type shape_t = struct {
     num kind
 }
 
-// The value for this kind. Every one is worked out, because that costs less than a jump nobody can foresee.
-fn pick(num kind, num a, num b, num c, num d, num e):num {
-    num low = kind == 0 ? a : b
-    num high = kind == 2 ? c : d
-    return kind < 2 ? low : kind < 4 ? high : e
-}
-
 fn shape_t.hit(*self, num x):num {
-    num s = self.state
-    num a = s + x
-    num b = (s ^ x) * 31
-    num c = (s << 5 | s >> 27) + x
-    num d = s + 1
-    num e = s + x ^ s >> 7
-    self.state = pick(self.kind, a, b, c, d, e)
-    return pick(self.kind, a >> 3, b >> 5, c, d * x, e >> 1)
+    match self.kind {
+        0 -> {
+            self.state += x
+            return self.state >> 3
+        }
+        1 -> {
+            self.state = (self.state ^ x) * 31
+            return self.state >> 5
+        }
+        2 -> {
+            self.state = (self.state << 5 | self.state >> 27) + x
+            return self.state
+        }
+        3 -> {
+            self.state += 1
+            return self.state * x
+        }
+        _ -> {
+            self.state = self.state + x ^ self.state >> 7
+            return self.state >> 1
+        }
+    }
 }
 
 fn shapes(num x, num steps, num _):num {

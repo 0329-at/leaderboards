@@ -14,23 +14,24 @@ fn spell(u64 word):num {
 }
 
 fn words(num dice, num n, num _):num {
-    // A hash table that always has free places. Which one a word gets is up to the top half of the product. An entry is
-    // how often the word came, and behind it in 48 bits its letters, the first one on top.
+    // A hash table that always has free places. Which one a word gets is up to the top half of the product. A word is its
+    // letters in 48 bits, the first one on top.
     int size = 1
     for size <= n as int { size *= 2 }
     var table = list<u64>(0, size as num)
+    var counts = list<num>(0, size as num)
     for i in 0..n {
         u64 word = flip(dice.word()) >> 16
         int at = (word * 0x9e3779b97f4a7c15 >> 32) as int & size - 1
-        for table[at] > 0 && table[at] << 16 != word << 16 { at = at + 1 & size - 1 }
-        table[at] = (table[at] | word) + (1 << 48)
+        for table[at] > 0 && table[at] != word { at = at + 1 & size - 1 }
+        table[at] = word
+        counts[at] += 1
     }
     num different = 0
     num total = 0
-    for entry in table {
-        num count = (entry >> 48) as num
+    for i, count in counts {
         different += count > 0 ? 1 : 0
-        total += spell(entry) * count * count
+        total += spell(table[i]) * count * count
     }
     return total ^ different
 }
