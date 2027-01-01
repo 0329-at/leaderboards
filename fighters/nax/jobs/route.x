@@ -11,14 +11,18 @@ type stop_t = struct {
 }
 
 fn route(num dice, num n, num _):num {
-    var roads = room<road_t>(road_t{}, (n * 5))
-    for i in 0..(n * 5) {
-        roads[i] = i % 5 < 4 ? (road_t{to: dice.roll() % n, cost: 1 + (dice.roll() >> 24)}) : (road_t{to: (i / 5 + 1) % n, cost: 200})
+    // Five roads from every place, one behind the other.
+    var roads = list(road_t{}, n * 5)
+    for place in 0..n {
+        for i in (place * 5)..(place * 5 + 4) {
+            roads[i] = road_t{to: dice.roll() % n, cost: 1 + (dice.roll() >> 24)}
+        }
+        roads[place * 5 + 4] = road_t{to: (place + 1) % n, cost: 200}
     }
-    var best = room<num>(0xffffffff, n)
+    var best = list<num>(0xffffffff, n)
     best[0] = 0
     // The queue: a road costs 256 at most, so a ring of that many lists has one for every distance that can be waiting.
-    var stops = room<stop_t>(stop_t{}, 1)
+    var stops = list<stop_t>(stop_t{}, 1)
     [num;512] ring = []
     ring[0] = 1
     stops.push(stop_t{})

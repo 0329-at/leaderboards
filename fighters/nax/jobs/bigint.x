@@ -1,20 +1,19 @@
 mod jobs
 
+import arch.simd
+
 // A number is a row of digits, the lowest first, and every digit stands for eight decimal ones.
 const BASE = 100000000
 
-#target arm64
-inst UMULL(vreg a, vreg b, imm high):(vreg d) -> { return 0x2ea0c000 | (high.val as u32 << 30) | (b.id << 16) | (a.id << 5) | d.id }
-
 // sums += digits * x, four digits at once, until there are no more than zeros behind them.
 asm add(ptr<u64> sums, ptr<num> digits, i64 count, num x) {
-    u32x4 xs = SPLAT x
+    u32x4 xs = simd.SPLAT32 x
 loop:
     u32x4 four = VLD [digits]
     u64x2 a = VLD [sums]
     u64x2 b = VLD [sums + 16]
-    u64x2 low = UMULL four, xs, 0
-    u64x2 high = UMULL four, xs, 1
+    u64x2 low = simd.EXTMULLOU32 four, xs
+    u64x2 high = simd.EXTMULHIU32 four, xs
     a = VADD a, low
     b = VADD b, high
     [sums] = VST a
@@ -28,7 +27,7 @@ loop:
 
 // The digits from what is to be added up in each place. Zeros in front are none of them.
 fn carry([u64] sums):[num] {
-    var out = room<num>(0, sums.len() as num)
+    var out = list<num>(0, sums.len() as num)
     int count = 0
     u64 rest = 0
     for i in 0..sums.len() {
@@ -42,7 +41,7 @@ fn carry([u64] sums):[num] {
 
 fn multiply([num] a, [num] b):[num] {
     // 1800 products fit into one sum. Whole vectors need some room behind them.
-    var sums = room<u64>(0, (a.len() + b.len() + 3) as num)
+    var sums = list<u64>(0, (a.len() + b.len() + 3) as num)
     for i in 0..a.len() { add(&sums[i], &b[0], b.len(), a[i]) }
     return carry(sums)
 }
@@ -52,7 +51,7 @@ fn product(ptr<num> dice, num n):[num] {
         var half = product(dice, n / 2)
         return multiply(half, product(dice, n - n / 2))
     }
-    var sums = room<u64>(0, 13)
+    var sums = list<u64>(0, 13)
     sums[0] = 1
     for i in 0..n {
         num x = dice.roll() | 1

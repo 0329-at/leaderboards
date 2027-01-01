@@ -1,30 +1,26 @@
 mod jobs
 
-// A regular expression as a machine: it reads a byte and is in another state. A state stands for a set of places in the
-// pattern, one bit for each place where the text read so far can end.
+const CLASS = 91
+const ESCAPE = 92
+
+// A place in the pattern that reads one byte: the bytes that fit, from first to last, and a bit for every place that
+// can stand in front of it.
+type spot_t = struct {
+    u8 first
+    u8 last
+    u64 before
+}
+
+// A pattern as a machine: it is in a state, reads a byte and is in the next one.
 type regex_t = struct {
     string pattern
     int at
-    u64 places
-    u64 last
-    [u64;64] follow
-    [u64;128] fits
+    [spot_t] spots
+    // The places that end a match.
+    u64 ends
+    // The places where the text read so far can be.
     [u64;64] states
     [[u8;128];64] next
-}
-
-type piece_t = struct {
-    u64 first
-    u64 last
-}
-
-fn has(u64 set, int place):bool { return (set >> place as u64 & 1) > 0 }
-
-// What b starts with can come behind what a ends with.
-fn regex_t.link(*self, u64 a, u64 b) {
-    for i in 0..64 {
-        if has(a, i) { self.follow[i] |= b }
-    }
 }
 
 fn regex_t.take(*self):u8 {
@@ -32,52 +28,57 @@ fn regex_t.take(*self):u8 {
     return self.pattern[self.at - 1]
 }
 
-// What stands between two brackets: rows of pieces with a bar between them. A piece is a class, one byte or such a group, and maybe a plus.
-fn regex_t.group(*self):piece_t {
-    var all = piece_t{}
-    var row = piece_t{}
+// Reads up to the closing bracket: rows of places with a bar between them. A place is a byte or a class such as [a-z],
+// maybe with a plus. Takes the places in front of the group and gives the ones that can end it.
+fn regex_t.group(*self, u64 before):u64 {
+    u64 ends = 0
+    u64 now = before
     for true {
-        u8 c = self.take()
-        if c == 124 || c == 41 {
-            all.first |= row.first
-            all.last |= row.last
-            row = piece_t{}
-            if c == 41 { return all }
-            continue
-        }
-        self.places *= 2
-        var piece = piece_t{first: self.places, last: self.places}
-        if c == 40 { piece = self.group() } else if c == 91 {
-            for b in self.take()..(self.pattern[self.at + 1] + 1) { self.fits[b] |= piece.first }
-            self.at += 3
+        u8 first = self.take()
+        if first == CLOSE { return ends | now }
+        if first == OPEN {
+            now = self.group(now)
+        } else if first == BAR {
+            ends |= now
+            now = before
         } else {
-            if c == 92 { c = self.take() }
-            self.fits[c] |= piece.first
+            if first == CLASS || first == ESCAPE { first = self.take() }
+            u8 last = first
+            if self.pattern[self.at] == DASH {
+                last = self.pattern[self.at + 1]
+                self.at += 3
+            }
+            u64 spot = 1 << self.spots.len() as u64
+            if self.pattern[self.at] == PLUS {
+                now |= spot
+                self.at += 1
+            }
+            self.spots.push(spot_t{first: first, last: last, before: now})
+            now = spot
         }
-        if self.pattern[self.at] == 43 {
-            self.link(piece.last, piece.first)
-            self.at += 1
-        }
-        self.link(row.last, piece.first)
-        if row.first == 0 { row.first = piece.first }
-        row.last = piece.last
     }
-    return all
+    return 0
 }
 
-fn compile(string pattern):ptr<regex_t> {
-    var regex = pool.new(regex_t{pattern: pattern, at: 1, places: 1})
-    var all = regex.group()
-    regex.last = all.last
+// The machine for a pattern that stands in brackets.
+fn compile(string pattern):regex_t {
+    // Place 0 is the start, which reads nothing.
+    var regex = regex_t{pattern: pattern, at: 1, spots: list<spot_t>(spot_t{}, 1), states: [1]}
+    regex.ends = regex.group(1)
     int count = 1
     for int state = 0; state < count; state += 1 {
-        u64 follow = all.first
-        for i in 0..64 {
-            // Behind a match everything starts over.
-            if has(regex.states[state], i) && (regex.states[state] & all.last) == 0 { follow |= regex.follow[i] }
+        // Behind a match everything starts over.
+        u64 before = (regex.states[state] & regex.ends) > 0 ? 1 : regex.states[state]
+        [u64;128] after = []
+        for i in 1..regex.spots.len() {
+            var spot = regex.spots[i]
+            if (spot.before & before) > 0 {
+                for c in spot.first..(spot.last + 1) { after[c] |= 1 << i as u64 }
+            }
         }
         for c in 0..128 {
-            regex.states[count] = follow & regex.fits[c]
+            // A match can start anywhere.
+            regex.states[count] = after[c] | 1
             int to = 0
             for regex.states[to] != regex.states[count] { to += 1 }
             regex.next[state][c] = to as u8
@@ -91,12 +92,12 @@ fn letter(num dice, num n):text_t {
     [string;3] ends = ['.com', '.org', '.net']
     var out = text(n * 24)
     for i in 0..n {
-        if i > 0 { out.byte(32) }
+        if i > 0 { out.byte(SPACE) }
         num kind = dice.roll() >> 30
         out.word(dice.word())
         if kind % 2 == 0 { out.number(dice.roll() >> 20 & 255) }
         if kind < 3 {
-            out.byte(64)
+            out.put('@')
             out.word(dice.word())
             out.put(kind == 2 ? '.xyz' : ends[dice.roll() % 3])
         }
@@ -110,8 +111,8 @@ fn regex(num seed, num n, num _):num {
     num total = 0
     num state = 0
     for i in 0..out.len {
-        state = regex.next[state][out.at[i]] as num
-        if (regex.states[state] & regex.last) > 0 { total = fold(total, i + 1) }
+        state = regex.next[state][out.bytes[i]] as num
+        if (regex.states[state] & regex.ends) > 0 { total = fold(total, i + 1) }
     }
     return total
 }

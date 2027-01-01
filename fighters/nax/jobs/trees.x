@@ -31,7 +31,7 @@ fn grove_t.sum(*self, num at):num {
 }
 
 fn trees(num seed, num depth, num rounds):num {
-    var grove = grove_t{trees: room<tree_t>(tree_t{}, 4 << depth)}
+    var grove = grove_t{trees: list<tree_t>(tree_t{}, 4 << depth)}
     num kept = grove.plant(depth, seed)
     num total = 0
     for r in 0..rounds {

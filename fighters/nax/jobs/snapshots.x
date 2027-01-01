@@ -8,9 +8,9 @@ type node_t = struct {
 
 fn snapshots(num dice, num n, num _):num {
     // Every version is a number: where its root is. 0 is the empty tree.
-    var nodes = pool.alloc((n * 480) as int) as ptr<[node_t;400000]>
+    var nodes = blank<node_t>(n * 40)
     nodes[0] = node_t{}
-    var versions = room<num>(0, n + 1)
+    var versions = list<num>(0, n + 1)
     num used = 1
     for i in 0..n {
         num key = dice.roll() >> 12

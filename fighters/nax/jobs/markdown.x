@@ -1,87 +1,111 @@
 mod jobs
 
+const HASH = 35
+const AND = 38
+const LESS = 60
+const MORE = 62
+const TICK = 96
+
+fn text_t.marked(*self, string mark, u64 word) {
+    self.put(mark)
+    self.word(word)
+    self.put(mark)
+}
+
 fn text_t.phrase(*self, ptr<num> dice) {
     for i in 0..(3 + (dice.roll() >> 29)) {
-        if i > 0 { self.byte(32) }
-        num dress = dice.roll() >> 28
-        string mark = match dress {
-            0 -> '**'
-            1 -> '`'
-            2 -> '<'
-            3 -> '&'
-            _ -> ''
+        if i > 0 { self.byte(SPACE) }
+        match dice.roll() >> 28 {
+            0 -> self.marked('**', dice.word())
+            1 -> self.marked('`', dice.word())
+            2 -> self.byte(LESS)
+            3 -> self.byte(AND)
+            _ -> self.word(dice.word())
         }
-        self.put(mark)
-        if dress < 2 || dress > 3 { self.word(dice.word()) }
-        if dress < 2 { self.put(mark) }
     }
 }
 
 fn document(num dice, num blocks):text_t {
     var out = text(blocks * 128)
     for i in 0..blocks {
-        if i > 0 { out.byte(10) }
         num kind = dice.roll() >> 29
         if kind == 0 {
-            for level in 0..(1 + (dice.roll() >> 30) % 3) { out.byte(35) }
-            out.byte(32)
-        } else if kind < 4 { out.put('- ') }
+            for level in 0..(1 + (dice.roll() >> 30) % 3) { out.byte(HASH) }
+            out.byte(SPACE)
+        } else if kind < 4 {
+            out.put('- ')
+        }
         if kind != 4 { out.phrase(&dice) }
+        out.byte(NEWLINE)
     }
-    // The empty line at the end closes what is still open.
-    out.put('\n\n')
     return out
 }
 
-// A line with its tag around it, which has the closing bracket already.
-fn text_t.element(*self, string tag, [u8] line) {
+fn text_t.tag(*self, string start, string name) {
+    self.put(start)
+    self.put(name)
+    self.byte(MORE)
+}
+
+// A line of the page, with its tag around it.
+fn text_t.element(*self, string name, [u8] line) {
+    self.tag('<', name)
     bool bold = false
     bool code = false
-    self.byte(60)
-    self.put(tag)
     for int i = 0; i < line.len(); i += 1 {
         u8 c = line[i]
-        if c == 42 && line[i + 1] == 42 {
+        if c == STAR && line[i + 1] == STAR {
             bold = !bold
             self.put(bold ? '<b>' : '</b>')
             i += 1
-        } else if c == 96 {
+        } else if c == TICK {
             code = !code
             self.put(code ? '<code>' : '</code>')
-        } else if c == 60 { self.put('&lt;') } else if c == 38 { self.put('&amp;') } else { self.byte(c) }
+        } else if c == LESS {
+            self.put('&lt;')
+        } else if c == AND {
+            self.put('&amp;')
+        } else {
+            self.byte(c)
+        }
     }
-    self.put('</')
-    self.put(tag)
+    self.tag('</', name)
 }
 
 fn render(text_t page):text_t {
+    // One more empty line closes the list that is still open at the end.
+    page.byte(NEWLINE)
     var out = text(page.len * 4)
     string inside = ''
-    num at = 0
-    for at < page.len {
-        num end = at
-        for page.at[end] != 10 { end += 1 }
-        u8 first = page.at[at]
-        string around = first == 45 ? 'ul>\n' : ''
+    num start = 0
+    for start < page.len {
+        num end = start
+        for page.bytes[end] != NEWLINE { end += 1 }
+        u8 first = page.bytes[start]
+        string around = first == DASH ? 'ul' : ''
         if around != inside {
             if inside != '' {
-                out.put('</')
-                out.put(inside)
+                out.tag('</', inside)
+                out.byte(NEWLINE)
             }
             if around != '' {
-                out.byte(60)
-                out.put(around)
+                out.tag('<', around)
+                out.byte(NEWLINE)
             }
             inside = around
         }
-        if first == 45 { out.element('li>', page.at[(at + 2)..end]) } else if first == 35 {
-            [string;3] tags = ['h1>', 'h2>', 'h3>']
+        if first == DASH {
+            out.element('li', page.bytes[(start + 2)..end])
+        } else if first == HASH {
+            [string;3] names = ['h1', 'h2', 'h3']
             num level = 0
-            for page.at[at + level + 1] == 35 { level += 1 }
-            out.element(tags[level], page.at[(at + level + 2)..end])
-        } else if end > at { out.element('p>', page.at[at..end]) }
-        if end > at { out.byte(10) }
-        at = end + 1
+            for page.bytes[start + level + 1] == HASH { level += 1 }
+            out.element(names[level], page.bytes[(start + level + 2)..end])
+        } else if end > start {
+            out.element('p', page.bytes[start..end])
+        }
+        if end > start { out.byte(NEWLINE) }
+        start = end + 1
     }
     return out
 }

@@ -20,56 +20,52 @@ fn text_t.person(*self, num id, ptr<num> dice) {
     self.put(', "tags": [')
     for i in 0..(dice.roll() >> 30) {
         if i > 0 { self.put(', ') }
-        self.byte(34)
+        self.byte(QUOTE)
         self.word(dice.word())
-        self.byte(34)
+        self.byte(QUOTE)
     }
     self.put(']}')
 }
 
-// Goes past the next byte that is no blank, comma or colon, and gives it. The length of the text is where the reader is.
-fn text_t.next(*self):u8 {
+// The next byte that says something: no blank, no comma and no colon.
+fn reader_t.next(*self):u8 {
     for true {
-        u8 c = self.at[self.len]
-        self.len += 1
-        if c != 32 && c != 44 && c != 58 { return c }
+        u8 c = self.take()
+        if c != SPACE && c != COMMA && c != COLON { return c }
     }
     return 0
 }
 
-// The rest of a string, without its quotes.
-fn text_t.quoted(*self):string {
-    num start = self.len
-    for self.at[self.len] != 34 { self.len += 1 }
-    self.len += 1
-    return view(self.at[start..(self.len - 1)])
+// What is left of a string when its first quote is read. Nothing in here has a backslash.
+fn reader_t.quoted(*self):string {
+    int start = self.at
+    for self.take() != QUOTE {}
+    return self.text[start..(self.at - 1)]
 }
 
-fn text_t.count(*self):num {
-    num value = self.next() as num - 48
-    for self.at[self.len] >= 48 && self.at[self.len] < 58 {
-        value = value * 10 + self.at[self.len] as num - 48
-        self.len += 1
-    }
-    return value
-}
-
-fn text_t.read_person(*self):person_t {
+fn reader_t.person(*self):person_t {
     var person = person_t{}
-    for self.next() == 34 {
-        var key = self.quoted()
-        if key == 'id' { person.id = self.count() } else if key == 'score' { person.score = self.count() } else if key == 'name' {
-            self.next()
-            person.name = self.quoted().len() as num
-        } else if key == 'good' {
-            person.good = self.next() == 116
-            self.len += person.good ? 3 : 4
-        } else if key == 'tags' {
-            self.next()
-            for self.next() == 34 {
-                self.quoted()
-                person.tags += 1
+    for self.next() == QUOTE {
+        match self.quoted() {
+            'id' -> { person.id = self.number(self.next()) }
+            'name' -> {
+                self.next()
+                person.name = self.quoted().len() as num
             }
+            'score' -> { person.score = self.number(self.next()) }
+            'good' -> {
+                // The t of true. What is left of the word has 3 letters, or 4 after an f.
+                person.good = self.next() == 116
+                self.at += person.good ? 3 : 4
+            }
+            'tags' -> {
+                self.next()
+                for self.next() == QUOTE {
+                    self.quoted()
+                    person.tags += 1
+                }
+            }
+            _ -> {}
         }
     }
     return person
@@ -77,16 +73,17 @@ fn text_t.read_person(*self):person_t {
 
 fn json(num dice, num n, num _):num {
     var out = text(n * 110 + 2)
-    out.byte(91)
+    out.put('[')
     for id in 0..n {
         if id > 0 { out.put(', ') }
         out.person(id, &dice)
     }
-    out.byte(93)
-    out.len = 1
+    out.put(']')
+    var reader = reader_t{text: out.view(), at: 1}
     num total = 0
-    for out.next() == 123 {
-        var person = out.read_person()
+    // A brace for each of them, and the bracket at the end.
+    for reader.next() == 123 {
+        var person = reader.person()
         total = fold(total, person.id + person.name + person.tags)
         if person.good { total += person.score }
     }

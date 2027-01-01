@@ -6,10 +6,10 @@ type record_t = struct {
 }
 
 fn sort(num dice, num n, num _):num {
-    var records = room<record_t>(record_t{}, n)
-    var sorted = room<record_t>(record_t{}, n)
+    var records = list(record_t{}, n)
+    var sorted = list(record_t{}, n)
     // Keys have twelve bits: count them, then every record knows its place.
-    var ends = room<num>(0, 4097)
+    var ends = list<num>(0, 4097)
     for id in 0..n {
         dice = roll(dice)
         num key = dice >> 20

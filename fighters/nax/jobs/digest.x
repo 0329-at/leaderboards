@@ -1,41 +1,58 @@
 mod jobs
 
+import arch.arm64
+import arch.simd
 import libc
 
-// 64 bytes at data go into the state at h. k is where the 64 constants are.
-#target arm64
-inst SHA256(reg64 h, reg64 data, reg64 k):(arm64.V0 _, arm64.V1 _, arm64.V2 _, arm64.V3 _, arm64.V4 _, arm64.V5 _, arm64.V6 _, arm64.V7 _, arm64.V16 _, arm64.V17 _) -> {
-    [u32] code = [
-        0x4c40a800 | (h.id << 5),                       // ld1 {v0.4s-v1.4s}, [h]
-        0x4c402804 | (data.id << 5),                    // ld1 {v4.4s-v7.4s}, [data]
-        0x4ea01c02,                                     // mov v2, v0
-        0x4ea11c23,                                     // mov v3, v1
-    ]
-    for u32 i = 4; i < 8; i += 1 { code.push(0x6e200800 | (i << 5) | i) }           // rev32 vi.16b
-    for u32 i = 0; i < 16; i += 1 {
-        u32 w = 4 + (i & 3)
-        code.push(0x3dc00010 | (i << 10) | (k.id << 5))                             // ldr q16, [k, i * 16]
-        code.push(0x4eb08410 | (w << 5) | (16 << 16))                               // add v16.4s, w, v16.4s
-        code.push(0x4ea01c11)                                                       // mov v17, v0
-        code.push(0x5e104020)                                                       // sha256h q0, q1, v16.4s
-        code.push(0x5e105221)                                                       // sha256h2 q1, q17, v16.4s
-        if i < 12 {
-            code.push(0x5e282800 | ((4 + (i + 1 & 3)) << 5) | w)                                    // sha256su0 w, w1
-            code.push(0x5e006000 | ((4 + (i + 3 & 3)) << 16) | ((4 + (i + 2 & 3)) << 5) | w)        // sha256su1 w, w2, w3
-        }
-    }
-    code.push(0x4ea28400)                               // add v0.4s, v0.4s, v2.4s
-    code.push(0x4ea38421)                               // add v1.4s, v1.4s, v3.4s
-    code.push(0x4c00a800 | (h.id << 5))                 // st1 {v0.4s-v1.4s}, [h]
-    return code
+// Four rounds, with four words of the block and a constant for each.
+macro four(reg abcd, reg efgh, reg words, reg k, imm at) -> quote {
+    u32x4 sum = VLD [$k + $at]
+    sum = VADD sum, $words
+    u32x4 old = $abcd
+    $abcd = arm64.SHA256H $abcd, $efgh, sum
+    $efgh = arm64.SHA256H2 $efgh, old, sum
 }
 
+// The 64 rounds over the block in w. All but the last 16 turn the words they used into the ones that come sixteen later.
+macro rounds(reg abcd, reg efgh, reg k, ...[ident] w) -> {
+    [syntax_t] lines = []
+    for i in 0..16 {
+        var now = w[i % 4]
+        lines.push(quote { @four($abcd, $efgh, $now, $k, $(i * 16)) })
+        if i < 12 {
+            lines.push(quote {
+                $now = arm64.SHA256SU0 $now, $(w[(i + 1) % 4])
+                $now = arm64.SHA256SU1 $now, $(w[(i + 2) % 4]), $(w[(i + 3) % 4])
+            })
+        }
+    }
+    return lines
+}
+
+macro words(reg to, reg data, imm at) -> quote {
+    u32x4 $to = VLD [$data + $at]
+    $to = simd.BSWAP32 $to
+}
+
+// Blocks of 64 bytes at data go into the state at h. k is where the 64 constants are.
 asm hash(anyptr h, anyptr data, i64 count, anyptr k) {
+    u32x4 abcd = VLD [h]
+    u32x4 efgh = VLD [h + 16]
 loop:
-    SHA256 h, data, k
+    u32x4 abcd_before = abcd
+    u32x4 efgh_before = efgh
+    @words(a, data, 0)
+    @words(b, data, 16)
+    @words(c, data, 32)
+    @words(d, data, 48)
+    @rounds(abcd, efgh, k, a, b, c, d)
+    abcd = VADD abcd, abcd_before
+    efgh = VADD efgh, efgh_before
     data = ADD data, 64
     count = SUB count, 1
     BGT count, 0, loop
+    [h] = VST abcd
+    [h + 16] = VST efgh
     RET
 }
 
@@ -62,16 +79,17 @@ fn sha256():sha256_t {
     return sha
 }
 
-// The hash of the first n bytes. There is room for 72 more behind them: a 1 bit, zeros up to the end of a block and the length in bits.
-fn sha256_t.sum(*self, anyptr data, num n):[num;8] {
+// Puts the hash of the n bytes at data into their place and gives its first number. There is room for 72 more behind them:
+// a 1 bit, zeros up to the end of a block and the length in bits.
+fn sha256_t.sum(*self, anyptr data, num n):num {
     var h = self.start
     num end = (n + 72) / 64 * 64
     libc.memset(data + n as anyptr, 0, (end - n) as u64)
     store<u8>(data, n, 128)
-    store<num>(data, end - 4, turned(n * 8))
+    store<num>(data, end - 4, big_endian(n * 8))
     hash(&h as anyptr, data, (end / 64) as int, &self.k as anyptr)
-    for i in 0..8 { h[i] = turned(h[i]) }
-    return h
+    for i in 0..8 { store<num>(data, i as num * 4, big_endian(h[i])) }
+    return h[0]
 }
 
 fn digest(num dice, num n, num rounds):num {
@@ -81,10 +99,7 @@ fn digest(num dice, num n, num rounds):num {
         dice = leap(dice, 8)
     }
     var sha = sha256()
-    var h = sha.sum(data, n)
-    for round in 0..rounds {
-        store<[num;8]>(data, 0, h)
-        h = sha.sum(data, 32)
-    }
-    return turned(h[0])
+    num first = sha.sum(data, n)
+    for round in 0..rounds { first = sha.sum(data, 32) }
+    return first
 }

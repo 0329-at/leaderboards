@@ -2,6 +2,7 @@ mod jobs
 
 import allocator.arena
 import allocator.types.{vec_header_t}
+import arch.simd
 import libc
 
 // All numbers here wrap around at 32 bits.
@@ -10,14 +11,22 @@ pub type num = u32
 // Everything a question needs comes from here, and is given back at once when the next one arrives.
 ptr<arena.arena_t> pool = null
 
-fn room<T>(T start, num count):[T] { return vec<T>.alloc(pool, start, count as int) }
+// A list of count values that all start as the given one.
+fn list<T>(T value, num count):[T] { return vec<T>.alloc(pool, value, count as int) }
+
+// The same, but not cleared: for what is written before it is read.
+fn blank<T>(num count):[T] {
+    var header = vec_header_t{data: pool.alloc(count as int * @sizeof(T)), length: count as int, allocator: pool}
+    return header as anyptr as [T]
+}
 
 // Writes a value of any type at a byte of the memory at p.
 fn store<T>(anyptr p, num at, T value) { *((p + at as anyptr) as ptr<T>) = value }
 
-// The dice: x is the last roll, at first the seed.
-fn roll(num x):num { return x * 1664525 + 1013904223 }
+// The dice: a number that is the last roll, at first the seed. This is the roll after it.
+fn roll(num dice):num { return dice * 1664525 + 1013904223 }
 
+// Rolls, and remembers it.
 fn num.roll(*self):num {
     *self = roll(*self)
     return *self
@@ -25,25 +34,16 @@ fn num.roll(*self):num {
 
 fn fold(num total, num x):num { return total * 31 + x }
 
-// Going i + 1 rolls ahead at once is x * leaps[i] + leaps[i + 8].
+// A roll has to wait for the one before it, unless it leaps there: k rolls ahead of x, for k from 1 to 8, is
+// x * leaps[k - 1] + leaps[k + 7].
 [num;16] leaps = []
 
 fn leap(num x, num rolls):num { return x * leaps[rolls - 1] + leaps[rolls + 7] }
 
-#target arm64
-inst SPLAT(reg32 a):(vreg d) -> { return 0x4e040c00 | (a.id << 5) | d.id }                                  // dup d.4s, a
-
-// The odd lanes of a and then those of b. Lanes have 8 bits, or 16 with wide 1.
-#target arm64
-inst ODD(vreg a, vreg b, imm wide):(vreg d) -> { return 0x4e005800 | (wide.val as u32 << 22) | (b.id << 16) | (a.id << 5) | d.id }     // uzp2
-
-#target arm64
-inst LOW(vreg a):(reg64 d) -> { return 0x4e083c00 | (a.id << 5) | d.id }                                    // mov d, a.d[0]
-
-// The top bytes of the next eight rolls, the first in the lowest one.
+// The top bytes of the next eight rolls, the first in the lowest one. Leaps to all of them side by side.
 #inline always
 asm tops(num x, ptr<num> leaps):u64 {
-    u32x4 rolls = SPLAT x
+    u32x4 rolls = simd.SPLAT32 x
     u32x4 a = VLD [leaps]
     u32x4 b = VLD [leaps + 16]
     u32x4 c = VLD [leaps + 32]
@@ -52,59 +52,60 @@ asm tops(num x, ptr<num> leaps):u64 {
     b = VMUL b, rolls
     a = VADD a, c
     b = VADD b, d
-    a = ODD a, b, 1
-    a = ODD a, a, 0
-    u64 all = LOW a
+    a = simd.UNZIPODD16 a, b
+    a = simd.UNZIPODD8 a, a
+    u64 all = simd.GET64 a
     RET all
 }
 
-// A made-up word, the first letter in the lowest byte and the number of letters in the highest one.
+// A made-up word of 3 to 6 letters from a to p, the first in the lowest byte and their number in the highest one. Every
+// letter is a roll, so they are all made at once and the ones that are too many are cut off.
 fn num.word(*self):u64 {
-    num x = roll(*self)
+    num x = self.roll()
     num size = 3 + (x >> 30)
     u64 letters = (tops(x, &leaps[0]) & 0x0f0f0f0f0f0f0f0f) + 0x6161616161616161
     *self = leap(x, size)
     return letters & ((1 << size as u64 * 8) - 1) | size as u64 << 56
 }
 
-#target arm64
-inst REV(reg32 a):(reg32 d) -> { return 0x5ac00800 | (a.id << 5) | d.id }
+// Files and networks keep the highest byte of a number in front. This turns one around, into that order or back.
+fn big_endian(num x):num { return x << 24 | (x & 0xff00) << 8 | x >> 8 & 0xff00 | x >> 24 }
 
-// The bytes in the other order, for those who want the highest one first.
-#inline always
-asm turned(num a):num {
-    a = REV a
-    RET a
-}
+// Bytes that more than one job looks for.
+const NEWLINE = 10
+const SPACE = 32
+const QUOTE = 34
+const OPEN = 40
+const CLOSE = 41
+const STAR = 42
+const PLUS = 43
+const COMMA = 44
+const DASH = 45
+const ZERO = 48
+const COLON = 58
+const BAR = 124
 
-fn fnv(num h, u8 c):num { return (h ^ c as num) * 16777619 }
-
-const FNV = 2166136261
-
-// Text with room for all that is written to it.
+// Text that is written from front to back.
 type text_t = struct {
-    [u8] at
+    [u8] bytes
     num len
 }
 
-fn text(num room):text_t {
-    var bytes = vec_header_t{data: pool.alloc((room + 8) as int), length: (room + 8) as int, allocator: pool}
-    var at = bytes as anyptr as [u8]
-    return text_t{at: at}
-}
+// Empty text with room for so many bytes, and the 8 that text_t.word writes at once.
+fn text(num room):text_t { return text_t{bytes: blank<u8>(room + 8)} }
 
 fn text_t.byte(*self, u8 c) {
-    self.at[self.len] = c
+    self.bytes[self.len] = c
     self.len += 1
 }
 
 fn text_t.put(*self, string s) {
-    libc.memcpy(&self.at[self.len] as anyptr, s.to_cstr() as anyptr, s.len() as u64)
+    libc.memcpy(&self.bytes[self.len] as anyptr, s.ref(), s.len() as u64)
     self.len += s.len() as num
 }
 
 fn text_t.word(*self, u64 word) {
-    store<u64>(&self.at[0] as anyptr, self.len, word)
+    store<u64>(&self.bytes[0] as anyptr, self.len, word)
     self.len += (word >> 56) as num
 }
 
@@ -118,20 +119,41 @@ fn text_t.number(*self, num n) {
 fn text_t.digits(*self, num n, num size) {
     self.len += size
     for i in 1..(size + 1) {
-        self.at[self.len - i] = (48 + n % 10) as u8
+        self.bytes[self.len - i] = (ZERO + n % 10) as u8
         n /= 10
     }
 }
 
-fn text_t.view(*self):string { return view(self.at[0..self.len]) }
+// The text as a string, with a 0 behind it, as the functions of C want it.
+fn text_t.view(*self):string {
+    self.bytes[self.len] = 0
+    var bytes = self.bytes[0..self.len]
+    return *(&bytes as anyptr as ptr<string>)
+}
 
-// The same bytes read as a string.
-fn view([u8] bytes):string { return *(&bytes as anyptr as ptr<string>) }
-
+// FNV-1a.
 fn text_t.hash(*self):num {
-    num h = FNV
-    for i in 0..self.len { h = fnv(h, self.at[i]) }
-    return h
+    num hash = 2166136261
+    for i in 0..self.len { hash = (hash ^ self.bytes[i] as num) * 16777619 }
+    return hash
+}
+
+// Text that is read from front to back.
+type reader_t = struct {
+    string text
+    int at
+}
+
+fn reader_t.take(*self):u8 {
+    self.at += 1
+    return self.text[self.at - 1]
+}
+
+// A number. Its first digit is read already.
+fn reader_t.number(*self, u8 first):num {
+    num value = first as num - ZERO
+    for self.text[self.at] >= ZERO && self.text[self.at] < COLON { value = value * 10 + self.take() as num - ZERO }
+    return value
 }
 
 // Runs the one of these jobs that the question names.
@@ -156,10 +178,9 @@ pub fn answer(libc.cstr line):num {
         }
     }
     pool.reset()
-    var name = libc.strtok(line, ' '.to_cstr())
-    var rest = libc.strtok(null, '\n'.to_cstr())
+    var name = libc.strsep(&line, ' '.to_cstr())
     [num;3] n = []
-    for i in 0..3 { n[i] = libc.strtoul(rest, &rest as anyptr, 10) as num }
+    for i in 0..3 { n[i] = libc.strtoul(line, &line as anyptr, 10) as num }
     @run(name, n, mix, nbody, matrix, sieve, sort, words, route, life, trees, shapes, lru, snapshots, parse, vm, markdown, squeeze, regex, json, digest, csv, dates, files, base64, bigint)
     return 0
 }
@@ -173,7 +194,7 @@ pub fn main() {
             line[i] = '0123456789abcdef'[value >> 28]
             value <<= 4
         }
-        line[8] = 10
+        line[8] = NEWLINE
         libc.write(1, &line as anyptr, 9)
     }
 }

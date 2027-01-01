@@ -32,7 +32,7 @@ fn mixer(ptr<shape_t> self, num x):num {
 
 fn shapes(num x, num steps, num _):num {
     [fn(ptr<shape_t>, num):num;5] kinds = [adder, scaler, turner, counter, mixer]
-    var all = room<shape_t>(shape_t{hit: adder}, 1024)
+    var all = list<shape_t>(shape_t{hit: adder}, 1024)
     for i in 0..1024 {
         x = roll(x)
         all[i] = shape_t{state: x, hit: kinds[x % 5]}

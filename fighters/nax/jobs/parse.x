@@ -1,5 +1,6 @@
 mod jobs
 
+// A sum such as (3 + x) * 7, with a 0 at the end.
 fn sheet(num dice, num terms):text_t {
     var out = text(terms * 11 + 9)
     [string;4] signs = [' + ', ' - ', ' * ', ' + ']
@@ -7,17 +8,17 @@ fn sheet(num dice, num terms):text_t {
     for i in 0..terms {
         if i > 0 { out.put(signs[dice.roll() >> 28 & 3]) }
         if dice.roll() >> 30 == 0 && depth < 8 {
-            out.byte(40)
+            out.byte(OPEN)
             depth += 1
         }
         num value = dice.roll()
-        if value >> 28 > 0 { out.number(value >> 8 & 65535) } else { out.byte(120) }
+        if value >> 28 > 0 { out.number(value >> 8 & 65535) } else { out.put('x') }
         if dice.roll() >> 30 == 0 && depth > 0 {
-            out.byte(41)
+            out.byte(CLOSE)
             depth -= 1
         }
     }
-    for i in 0..depth { out.byte(41) }
+    for i in 0..depth { out.byte(CLOSE) }
     out.byte(0)
     return out
 }
@@ -30,36 +31,43 @@ type sum_t = struct {
     u8 op
 }
 
-fn value(anyptr at, num x):num {
+fn value(string sheet, num x):num {
+    int at = 0
+    // The sums around the brackets that are open.
     [sum_t;9] outside = []
     int depth = 0
-    var now = sum_t{op: 43}
+    var now = sum_t{op: PLUS}
     for true {
-        u8 c = *(at as ptr<u8>)
+        u8 c = sheet[at]
         at += 1
         num number = x
-        if c == 32 { continue } else if c == 40 {
+        if c == SPACE { continue }
+        if c == OPEN {
             outside[depth] = now
             depth += 1
-            now = sum_t{op: 43}
+            now = sum_t{op: PLUS}
             continue
-        } else if c == 41 || c == 0 {
+        }
+        if c == CLOSE || c == 0 {
             number = now.sum + now.sign * now.product
             if c == 0 { return number }
             depth -= 1
             now = outside[depth]
-        } else if c < 48 {
+        } else if c < ZERO {
             now.op = c
             continue
-        } else if c < 120 {
-            number = c as num - 48
-            for *(at as ptr<u8>) >= 48 {
-                number = number * 10 + *(at as ptr<u8>) as num - 48
+        } else if c < COLON {
+            number = c as num - ZERO
+            for c = sheet[at]; c >= ZERO; c = sheet[at] {
+                number = number * 10 + c as num - ZERO
                 at += 1
             }
         }
-        if now.op == 42 { now.product *= number } else {
+        if now.op == STAR {
+            now.product *= number
+        } else {
             now.sum += now.sign * now.product
+            // Plus is 43 and minus is 45, which makes 1 and -1.
             now.sign = 44 - now.op as num
             now.product = number
         }
@@ -68,8 +76,8 @@ fn value(anyptr at, num x):num {
 }
 
 fn parse(num seed, num terms, num rounds):num {
-    var out = sheet(seed, terms)
+    string sheet = sheet(seed, terms).view()
     num total = 0
-    for r in 0..rounds { total = total * 33 + value(&out.at[0] as anyptr, seed + r) }
+    for round in 0..rounds { total = total * 33 + value(sheet, seed + round) }
     return total
 }

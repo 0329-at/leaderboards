@@ -1,18 +1,11 @@
 mod jobs
 
-#target arm64
-inst FMLA(vreg sum, vreg a, vreg b):(vreg d) -> {
-    @assert(d.id == sum.id, 'the sum stays where it is')
-    return 0x4e60cc00 | (b.id << 16) | (a.id << 5) | d.id
-}
-
-#target arm64
-inst FADDP(vreg a):(freg64 d) -> { return 0x7e70d800 | (a.id << 5) | d.id }
+import arch.simd
 
 macro step(reg sum, reg a, reg b, imm at) -> quote {
     f64x2 x = VLD [$a + $at]
     f64x2 y = VLD [$b + $at]
-    $sum = FMLA $sum, x, y
+    $sum = simd.MULADDF64 x, y, $sum
 }
 
 // The sum of all a[i] * b[i], eight at once.
@@ -33,32 +26,28 @@ loop:
     s0 = VADD s0, s1
     s2 = VADD s2, s3
     s0 = VADD s0, s2
-    f64 sum = FADDP s0
+    f64 sum = simd.HSUMF64 s0
     RET sum
 }
 
-fn cell(num x):f64 { return ((x >> 8) % 1000) as f64 }
+// A square of dice rolls. From one cell of a row to the next it is right places, and down places to the next row.
+fn square(ptr<num> dice, num n, num right, num down):[f64] {
+    var cells = list<f64>(0.0, n * (right + down))
+    for i in 0..n {
+        for j in 0..n { cells[i * down + j * right] = ((dice.roll() >> 8) % 1000) as f64 }
+    }
+    return cells
+}
 
 fn matrix(num dice, num n, num _):num {
-    // The second one is turned, so that both are read row by row. Rows have zeros behind them, up to a number that eight divides.
+    // Rows have zeros behind them, up to a number that eight divides.
     num row = (n + 7) / 8 * 8
-    var a = room<f64>(0.0, n * row)
-    var turned = room<f64>(0.0, n * row)
-    for i in 0..n {
-        for j in 0..n {
-            dice = roll(dice)
-            a[i * row + j] = cell(dice)
-        }
-    }
-    for i in 0..n {
-        for j in 0..n {
-            dice = roll(dice)
-            turned[j * row + i] = cell(dice)
-        }
-    }
+    var a = square(&dice, n, 1, row)
+    // This one is turned, so that its columns are read as rows.
+    var b = square(&dice, n, row, 1)
     num total = 0
     for i in 0..n {
-        for j in 0..n { total = fold(total, dot(&a[i * row], &turned[j * row], row as int) as num) }
+        for j in 0..n { total = fold(total, dot(&a[i * row], &b[j * row], row as int) as num) }
     }
     return total
 }
