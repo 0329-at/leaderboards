@@ -13,7 +13,7 @@ job words(seed, n) {
     }
     U total = 0;
     qsort(counts.entries, counts.len, sizeof(RcFrequency), by_frequency);
-    for (U i = 0; i < 10 && i < counts.len; ++i) {
+    each i in counts.len < 10 ? counts.len : 10 {
         RcFrequency item = counts.entries[i];
         total = fold(total, item.hash + item.count);
     }

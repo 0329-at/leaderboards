@@ -1,9 +1,9 @@
 FROM debian:trixie-slim AS toolchain
-ARG REV=b534068e1083b3119bee12e0c837695cb7acd0cd
-ARG SHA256=14d38529b479857af8bf92f566fe776a4d77007edce65e51a3a6ca48fa20dd82
+ARG REV=0e8d44e83761afd2d81afb4fb260c7828ee7f71f
+ARG SHA256=8ec509680a976dd8d63de0152679d9dbdbc547a1fffd1cb600df34cf1d1eb5a9
 WORKDIR /src
 RUN apt-get update && apt-get install -y --no-install-recommends \
-        ca-certificates curl gcc libc6-dev binutils musl-tools musl-dev tcc \
+        ca-certificates curl gcc libc6-dev binutils musl-tools musl-dev tcc libtcc-dev xz-utils xzdec \
     && curl -fsSL --retry 3 "https://codeload.github.com/catoncat/goodboy/tar.gz/${REV}" -o /tmp/goodboy.tar.gz \
     && echo "${SHA256}  /tmp/goodboy.tar.gz" | sha256sum -c - \
     && tar -xzf /tmp/goodboy.tar.gz --strip-components=1 \

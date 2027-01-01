@@ -1,8 +1,5 @@
 job sort(seed, n) {
-    vec U keys(n);
-    vec U ids(n);
-    each i in n { keys[i] = roll(&seed) >> 20; }
-    rc_order(keys, n, ids, 0, RC_ORDER_AUTO);
+    rank keys, ids by i in (n) using ((U)(roll(&seed)) >> 20);
     U total = 0;
     each i in n {
         U id = ids[i];

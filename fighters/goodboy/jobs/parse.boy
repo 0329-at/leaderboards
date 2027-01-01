@@ -47,7 +47,7 @@ job parse(seed, terms, rounds) {
     }
     each j in depth { put(&text, ')'); }
     each r in rounds {
-        Formula f = {text.s ? text.s : "", seed + r};
+        Formula f = {.p = text.s ? text.s : "", .x = seed + r};
         U value = expression(&f);
         total = total * 33 + value;
     }

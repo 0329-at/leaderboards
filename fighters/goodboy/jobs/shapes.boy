@@ -1,21 +1,25 @@
 typedef struct Shape Shape;
-typedef U (*Hit)(Shape *, U);
-struct Shape { Hit hit; U state; };
+struct Shape { U state; int8_t kind[4]; U (*hit)(Shape *, U); };
 
-static U shape_add(Shape *s, U x) { return (s->state += x) >> 3; }
-static U shape_scale(Shape *s, U x) { return (s->state = (s->state ^ x) * 31) >> 5; }
-static U shape_turn(Shape *s, U x) {
-    s->state = (s->state << 5 | s->state >> 27) + x;
-    return s->state;
+static U shape_hit(Shape *s, U x) {
+    const int8_t *m = s->kind;
+    U v = s->state;
+    U add = (v + x) & m[0];
+    U scale = ((v ^ x) * 31) & m[1];
+    U turn = ((v << 5 | v >> 27) + x) & m[2];
+    U count = (v + 1) & m[3];
+    s->state = add | scale | turn | count;
+    return (add >> 3) | (scale >> 5) | turn | (count * x);
 }
-static U shape_count(Shape *s, U x) { return ++s->state * x; }
 
 job shapes(x, steps) {
-    static const Hit kinds[] = {shape_add, shape_scale, shape_turn, shape_count};
     vec Shape objects(1024);
     each i in 1024 {
         roll(&x);
-        objects[i] = (Shape){kinds[x >> 30], x};
+        objects[i].state = x;
+        // vec zeroes all lanes. Sign extension makes the selected one all ones.
+        objects[i].kind[x >> 30] = -1;
+        objects[i].hit = shape_hit;
     }
     each step in steps {
         Shape *s = &objects[(x >> 12) & 1023];

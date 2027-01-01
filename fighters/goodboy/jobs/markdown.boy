@@ -10,9 +10,7 @@ static char *md_phrase(char *p, U *x) {
         if (d == 2 || d == 3) *p++ = "<&"[d-2];
         else {
             const char *m = !d ? "**" : d == 1 ? "`" : "";
-            p = md(p, m);
-            p = word_into(x, p);
-            p = md(p, m);
+            p = md(word_into(x, md(p, m)), m);
         }
     }
     return p;
@@ -53,6 +51,7 @@ job markdown(seed, blocks) {
     p = html;
 
     const char *begin[] = {"", "<ul>\n"}, *end[] = {"", "</ul>\n"};
+    const char *blocks_by_kind[] = {"p", "li"};
     U group = 0;
     for (char *line = doc, *next; line; line = next) {
         next = strchr(line, '\n');
@@ -63,10 +62,10 @@ job markdown(seed, blocks) {
             group = kind;
         }
         if (!*line) continue;
-        const char *tags[] = {"p", "h1", "h2", "h3"};
+        const char *tags[] = {blocks_by_kind[kind], "h1", "h2", "h3"};
         U n = 0;
         while (*line == '#') { n++; line++; }
-        p = md_element(p, kind ? "li" : tags[n], line + (kind ? 2 : n != 0));
+        p = md_element(p, tags[n], line + (kind == 1 ? 2 : n != 0));
         *p++ = '\n';
     }
     p = md(p, end[group]);

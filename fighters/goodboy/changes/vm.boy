@@ -9,7 +9,8 @@ job vm(seed, loops) {
     enum { Push, Get, Set, Load, Store, Add, Mul, Xor, And, Shr, Rot, Jump, Halt };
     const char *names[] = {"push","get","set","load","store","add",
                            "mul","xor","and","shr","rot","jump","halt"};
-    struct { U op, arg; } code[sizeof program];
+    typedef struct { U op, arg; } Instruction;
+    Instruction code[sizeof program];
     U n = 0;
     for (char *t = strtok(program, " "); t; t = strtok(NULL, " ")) {
         if (isdigit(*t)) code[n-1].arg = (U)strtoul(t, NULL, 10);
@@ -17,32 +18,32 @@ job vm(seed, loops) {
             U k = 0;
             while (k <= Halt && strcmp(t, names[k])) k++;
             if (k > Halt) fail("unknown instruction");
-            code[n].op = k;
-            code[n++].arg = 0;
+            code[n++] = (Instruction){k, 0};
         }
     }
     U slots[] = {seed, 0, 0, loops}, mem[256] = {0}, stack[sizeof program];
-    U pc = 0, sp = 0;
+    U pc = 0, *sp = stack;
     if (!loops) return 0;
     for (;;) {
         U op = code[pc].op, arg = code[pc++].arg, b;
         switch (op) {
-        case Push: stack[sp++] = arg; break;
-        case Get: stack[sp++] = slots[arg]; break;
-        case Set: slots[arg] = stack[--sp]; break;
-        case Load: stack[sp-1] = mem[stack[sp-1]]; break;
-        case Store: b = stack[--sp]; mem[b] = stack[--sp]; break;
-        case Jump: if (stack[--sp]) pc = arg; break;
+        case Push: *sp++ = arg; break;
+        case Get: *sp++ = slots[arg]; break;
+        case Set: slots[arg] = *--sp; break;
+        case Load: sp[-1] = mem[sp[-1]]; break;
+        case Store: b = *--sp; mem[b] = *--sp; break;
+        case Jump: if (*--sp) pc = arg; break;
         case Halt: return slots[1];
         default:
-            b = stack[--sp];
+            b = *--sp;
+            U *a = sp - 1;
             switch (op) {
-            case Add: stack[sp-1] += b; break;
-            case Mul: stack[sp-1] *= b; break;
-            case Xor: stack[sp-1] ^= b; break;
-            case And: stack[sp-1] &= b; break;
-            case Shr: stack[sp-1] >>= b; break;
-            case Rot: stack[sp-1] = stack[sp-1] << (b & 31) | stack[sp-1] >> (-b & 31); break;
+            case Add: *a += b; break;
+            case Mul: *a *= b; break;
+            case Xor: *a ^= b; break;
+            case And: *a &= b; break;
+            case Shr: *a >>= b; break;
+            case Rot: *a = *a << (b & 31) | *a >> (-b & 31); break;
             }
         }
     }

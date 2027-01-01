@@ -6,24 +6,24 @@ job csv(x, n) {
         const char *city = cities[roll(&x) >> 30];
         U quoted = roll(&x) >> 31;
         char note[20], amount[16];
-        strcpy(note, word(&x));
-        if (quoted) snprintf(note + strlen(note), sizeof note - strlen(note), ", \"%s\"", word(&x));
+        char *tail = word_into(&x, note);
+        if (quoted) snprintf(tail, sizeof note - (tail - note), ", \"%s\"", word(&x));
         snprintf(amount, sizeof amount, "%u", roll(&x) >> 20);
         if (!(roll(&x) >> 29)) strcpy(amount, "n/a");
-        rc_csv_row(&table, 3, (const char *[]){city,note,amount});
+        rc_csv_row(&table, 3, (const char *[]){city, note, amount});
     }
     char *p = table.s, *row[3];
     rc_csv_read(&p, 3, row);
-    U counts[4] = {0}, sum = 0, misses = 0;
-    vec U bad(n);
+    // Four city sums followed by the row numbers of missing amounts.
+    U used = 4, sum = 0;
+    vec U totals((Z)used + n);
     each i in n {
         if (rc_csv_read(&p, 3, row) != 3) fail("CSV row");
-        if (!strcmp(row[2],"n/a")) { bad[misses] = i + 1; ++misses; continue; }
+        if (!strcmp(row[2],"n/a")) { totals[used++] = i + 1; continue; }
         each j in 4 {
-            if (!strcmp(cities[j],row[0])) counts[j] += atoi(row[2]) + strlen(row[1]);
+            if (!strcmp(cities[j],row[0])) totals[j] += atoi(row[2]) + strlen(row[1]);
         }
     }
-    each i in 4 { sum = fold(sum, counts[i]); }
-    each i in misses { sum = fold(sum, bad[i]); }
+    each i in used { sum = fold(sum, totals[i]); }
     return sum;
 }
