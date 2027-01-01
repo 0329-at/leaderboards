@@ -14,7 +14,7 @@ priv struct Step {
 }
 
 ///|
-impl Compare for Step with compare(self, other) {
+impl Compare for Step with fn compare(self, other) {
   match other.far.compare(self.far) {
     0 => other.at.compare(self.at)
     c => c

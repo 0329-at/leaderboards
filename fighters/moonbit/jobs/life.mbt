@@ -1,13 +1,9 @@
 ///|
-fn step(
-  cur : FixedArray[Byte],
-  nxt : FixedArray[Byte],
-  size : Int32,
-) -> Unit {
+fn step(cur : FixedArray[Byte], nxt : FixedArray[Byte], size : Int32) -> Unit {
   for y in 0..<size {
-    let above = ((y + size - 1) % size) * size
+    let above = (y + size - 1) % size * size
     let row = y * size
-    let below = ((y + 1) % size) * size
+    let below = (y + 1) % size * size
     for x in 0..<size {
       let left = (x + size - 1) % size
       let right = (x + 1) % size
