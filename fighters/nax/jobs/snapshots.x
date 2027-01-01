@@ -1,0 +1,48 @@
+mod jobs
+
+type node_t = struct {
+    num key
+    num left
+    num right
+}
+
+fn snapshots(num dice, num n, num _):num {
+    // Every version is a number: where its root is. 0 is the empty tree.
+    var nodes = pool.alloc((n * 480) as int) as ptr<[node_t;400000]>
+    nodes[0] = node_t{}
+    var versions = room<num>(0, n + 1)
+    num used = 1
+    for i in 0..n {
+        num key = dice.roll() >> 12
+        // The nodes on the way to the key are copied, one behind the other. All others are shared.
+        num old = versions[i]
+        versions[i + 1] = used
+        for old > 0 && nodes[old].key != key {
+            var node = nodes[old]
+            if key < node.key {
+                old = node.left
+                node.left = used + 1
+            } else {
+                old = node.right
+                node.right = used + 1
+            }
+            nodes[used] = node
+            used += 1
+        }
+        nodes[used] = nodes[old]
+        nodes[used].key = key
+        used += 1
+    }
+    num total = 0
+    for i in 0..n {
+        num at = versions[dice.roll() % n + 1]
+        num key = dice.roll() >> 12
+        num last = 0
+        for at > 0 && last != key {
+            last = nodes[at].key
+            at = key < last ? nodes[at].left : nodes[at].right
+        }
+        total = fold(total, last)
+    }
+    return total
+}
