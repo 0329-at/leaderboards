@@ -1,73 +1,55 @@
-// Insertions only fill empty links. Increasing node IDs give every version
-// an exact boundary: any larger ID is still an empty link in that version.
+// A node's index is its insertion time. Old trees ignore links to newer
+// nodes. Duplicates keep the same tree and still get a version number.
 struct Branch { key: u32, left: u32, right: u32 }
 
-fn insert(nodes: [Branch], size: u32, key: u32) -> u32 {
-    let fresh = size + 1u;
-    if size > 0u {
+job snapshots(seed: u32, n: u32) -> u32 {
+    if n == 4294967295u { panic("too many versions"); }
+    let nodes = new Branch[n + 1u];
+    let first = new u32[8192u];
+    each i in n {
+        seed = draw(seed);
+        let key = seed >> 12u;
+        // Every earlier key outside a prefix sends the whole interval to
+        // the same side. Its first occupant is therefore a common ancestor.
         var id = 1u;
+        each j in 3u {
+            let slot = (1048576u | key) >> (16u - 4u*j);
+            if first[slot] == 0u { first[slot] = i + 1u; }
+            else { id = first[slot]; }
+        }
+        if i == 0u { nodes[1u].key = key; continue; }
         while true {
             let node = nodes[id];
-            if key == node.key { return size; }
-            let left = key < node.key;
+            if key == node.key { break; }
             var next = node.right;
-            if left { next = node.left; }
+            if key < node.key { next = node.left; }
             if next == 0u {
-                if left { nodes[id].left = fresh; }
-                else { nodes[id].right = fresh; }
+                if key < node.key { nodes[id].left = i + 1u; }
+                else { nodes[id].right = i + 1u; }
+                nodes[i + 1u].key = key;
                 break;
             }
             id = next;
         }
     }
-    nodes[fresh] = Branch(key, 0u, 0u);
-    return fresh;
-}
-
-job snapshots(seed: u32, n: u32) -> u32 {
-    if n == 4294967295u { panic("too many versions"); }
-    let nodes = new Branch[n + 1u];
-    let versions = new u32[n];
-    var size = 0u;
-    each i in n {
+    fold total by i in n times 31u {
         seed = draw(seed);
-        size = insert(nodes, size, seed >> 12u);
-        versions[i] = size;
-    }
-    // Interleave independent searches. Each lane stays on the last visible
-    // node whenever it finds its key or runs out of older children.
-    let lanes = 4u;
-    let ids = new u32[lanes];
-    let limits = new u32[lanes];
-    let keys = new u32[lanes];
-    var total = 0u;
-    var j = 0u;
-    while j < n {
-        var width = n - j;
-        if width > lanes { width = lanes; }
-        each k in width {
-            seed = draw(seed);
-            limits[k] = versions[seed % n];
-            seed = draw(seed);
-            keys[k] = seed >> 12u;
-            ids[k] = 1u;
+        let version = seed % n + 1u;
+        seed = draw(seed);
+        let key = seed >> 12u;
+        var id = 1u;
+        each j in 3u {
+            let k = first[(1048576u | key) >> (16u - 4u*j)];
+            if k != 0u && k <= version { id = k; }
         }
-        var active = 1u;
-        while active != 0u {
-            active = 0u;
-            // In a partial batch the unused lanes have either stopped in the
-            // previous batch or still point at the all-zero sentinel.
-            each k in lanes {
-                let node = nodes[ids[k]];
-                var next = node.left;
-                if keys[k] > node.key { next = node.right; }
-                next = next & -u32(keys[k] != node.key) & -u32(next <= limits[k]);
-                if next != 0u { ids[k] = next; }
-                active = active | next;
-            }
+        while true {
+            let node = nodes[id];
+            var next = node.left;
+            if key > node.key { next = node.right; }
+            if next == 0u || next > version || key == node.key { break; }
+            id = next;
         }
-        each k in width { total = checksum(total, nodes[ids[k]].key); }
-        j = j + width;
+        yield nodes[id].key;
     }
     return total;
 }

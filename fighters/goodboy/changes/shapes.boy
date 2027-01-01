@@ -8,7 +8,7 @@ fn hit(s: Shape, x: u32) -> Impact {
     let turn = ((v << 5u | v >> 27u) + x) & -u32(s.kind == 2u);
     let count = (v + 1u) & -u32(s.kind == 3u);
     let mixed = ((v + x) ^ (v >> 7u)) & -u32(s.kind == 4u);
-    return Impact(add | scale | turn | count | mixed, add >> 3u | scale >> 5u | turn | count * x | mixed >> 1u);
+    return Impact((add | scale) | (turn | count) | mixed, (add>>3u ^ scale>>5u) ^ (turn ^ count*x) ^ mixed>>1u);
 }
 
 job shapes(x: u32, steps: u32) -> u32 {

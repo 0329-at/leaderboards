@@ -1,8 +1,6 @@
-// The first character after a nested expression is its closing parenthesis.
-// Return the position following it so callers never rescan a substring.
-struct Parsed { value: u32, at: u32, zero: bool }
+struct Parsed { value: u32, zero: bool }
 
-fn expression(text: str, i: u32, x: u32) -> Parsed {
+fn expression(input: Scanner, x: u32) -> Parsed {
     var sum = 0u;
     var zero = false;
     var sign = 43u;
@@ -10,38 +8,18 @@ fn expression(text: str, i: u32, x: u32) -> Parsed {
         var term = 1u;
         var op = 42u;
         while true {
-            while text[i] == 32u { i = i + 1u; }
-            var v = 0u;
-            if text[i] == 40u {
-                let part = expression(text, i + 1u, x);
+            let tag = input.next_token();
+            var v = x;
+            if tag == 256u { v = input.token_value(); }
+            else if tag == 40u {
+                let part = expression(input, x);
                 v = part.value;
-                i = part.at;
                 zero = zero || part.zero;
-            } else if text[i] == 120u {
-                i = i + 1u;
-                v = x;
-            } else {
-                if len(text) - i >= 4u {
-                    let a = text[i] - 48u;
-                    let b = text[i + 1u] - 48u;
-                    let c = text[i + 2u] - 48u;
-                    let d = text[i + 3u] - 48u;
-                    if a < 10u && b < 10u && c < 10u && d < 10u {
-                        v = (a * 10u + b) * 100u + c * 10u + d;
-                        i = i + 4u;
-                    }
-                }
-                while text[i] - 48u < 10u {
-                    v = v * 10u + text[i] - 48u;
-                    i = i + 1u;
-                }
             }
             if op == 42u { term = term * v; }
             else if v != 0u { term = term / v; }
             else { zero = true; }
-            while text[i] == 32u { i = i + 1u; }
-            op = text[i];
-            i = i + 1u;
+            op = input.next_symbol();
             if op != 42u && op != 47u { break; }
         }
         if sign == 43u { sum = sum + term; }
@@ -50,12 +28,12 @@ fn expression(text: str, i: u32, x: u32) -> Parsed {
         sign = op;
     }
     if zero { sum = 57005u; }
-    return Parsed(sum, i, zero);
+    return Parsed(sum, zero);
 }
 
 job parse(seed: u32, terms: u32, rounds: u32) -> u32 {
     let r = rng(seed);
-    let b = buffer(terms * 10u + 1u);
+    let b = buffer(terms * 10u);
     var depth = 0u;
     each i in terms {
         if i != 0u {
@@ -76,10 +54,9 @@ job parse(seed: u32, terms: u32, rounds: u32) -> u32 {
         }
     }
     each j in depth { append_byte(b, 41u); }
-    append_byte(b, 0u);
     let text = contents(b);
     fold total by j in rounds times 33u {
-        yield expression(text, 0u, seed + j).value;
+        yield expression(scanner(text), seed + j).value;
     }
     return total;
 }
