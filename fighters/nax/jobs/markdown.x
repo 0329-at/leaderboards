@@ -12,9 +12,9 @@ fn text_t.marked(*self, string mark, u64 word) {
     self.put(mark)
 }
 
-fn text_t.phrase(*self, ptr<num> dice) {
+// A few words, each with a blank behind it.
+fn text_t.words(*self, ptr<num> dice) {
     for i in 0..(3 + (dice.roll() >> 29)) {
-        if i > 0 { self.push(SPACE) }
         match dice.roll() >> 28 {
             0 -> self.marked('**', dice.word())
             1 -> self.marked('`', dice.word())
@@ -22,6 +22,7 @@ fn text_t.phrase(*self, ptr<num> dice) {
             3 -> self.push(AND)
             _ -> self.word(dice.word())
         }
+        self.push(SPACE)
     }
 }
 
@@ -35,7 +36,7 @@ fn document(num dice, num blocks):text_t {
         } else if kind < 4 {
             out.put('- ')
         }
-        if kind != 4 { out.phrase(&dice) }
+        if kind != 4 { out.words(&dice) }
         out.push(NEWLINE)
     }
     return out

@@ -5,7 +5,8 @@ fn sprout(num depth, num x):[num] {
     var tree = blank<num>(2 << depth)
     tree[1] = x
     for i in 1..(tree.len() / 2) {
-        x = roll(tree[i])
+        x = tree[i]
+        x.roll()
         tree[i * 2] = x
         tree[i * 2 + 1] = x + 1
     }

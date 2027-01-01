@@ -22,16 +22,13 @@ fn blank<T>(num count):[T] {
     return header as anyptr as [T]
 }
 
-// The dice: a number that is the last roll, at first the seed. This is the roll after it.
-fn roll(num dice):num { return dice * 1664525 + 1013904223 }
-
-// Rolls, and remembers it.
+// The dice: a number that is the last roll, at first the seed. This makes it the roll after that.
 fn num.roll(*self):num {
-    *self = roll(*self)
+    *self = *self * 1664525 + 1013904223
     return *self
 }
 
-fn fold(num total, num x):num { return total * 31 + x }
+fn num.fold(*self, num x) { *self = *self * 31 + x }
 
 // A roll has to wait for the one before it, unless it leaps there: k rolls ahead of x, for k from 1 to 8, is
 // x * leaps[k - 1] + leaps[k + 7].
@@ -41,12 +38,13 @@ fn leap(num x, num rolls):num { return x * leaps[rolls - 1] + leaps[rolls + 7] }
 
 // The top bytes of the next eight rolls, the first in the lowest one. Leaps to all of them side by side.
 #inline always
-asm tops(num x, ptr<num> leaps):u64 {
+asm tops(num x):u64 {
     u32x4 rolls = simd.SPLAT32 x
-    u32x4 a = VLD [leaps]
-    u32x4 b = VLD [leaps + 16]
-    u32x4 c = VLD [leaps + 32]
-    u32x4 d = VLD [leaps + 48]
+    ptr<num> at = LEA leaps
+    u32x4 a = VLD [at]
+    u32x4 b = VLD [at + 16]
+    u32x4 c = VLD [at + 32]
+    u32x4 d = VLD [at + 48]
     a = VMUL a, rolls
     b = VMUL b, rolls
     a = VADD a, c
@@ -62,7 +60,7 @@ asm tops(num x, ptr<num> leaps):u64 {
 fn num.word(*self):u64 {
     num x = self.roll()
     num size = 3 + (x >> 30)
-    u64 letters = (tops(x, &leaps[0]) & 0x0f0f0f0f0f0f0f0f) + 0x6161616161616161
+    u64 letters = (tops(x) & 0x0f0f0f0f0f0f0f0f) + 0x6161616161616161
     *self = leap(x, size)
     return letters & ((1 << size as u64 * 8) - 1) | size as u64 << 56
 }
@@ -108,9 +106,9 @@ fn text_t.more(*self, int size):anyptr {
 fn text_t.put(*self, string s) { libc.memcpy(self.more(s.len()), s.ref(), s.len() as u64) }
 
 // Writes eight bytes, of which the first `size` count.
-fn text_t.eight(*self, int size, u64 bytes) { *(self.more(size) as ptr<u64>) = bytes }
+fn text_t.write(*self, int size, u64 bytes) { *(self.more(size) as ptr<u64>) = bytes }
 
-fn text_t.word(*self, u64 word) { self.eight((word >> 56) as int, word) }
+fn text_t.word(*self, u64 word) { self.write((word >> 56) as int, word) }
 
 // The last digits of n, with zeros in front when it has less.
 fn text_t.digits(*self, num n, num size) {
@@ -153,11 +151,9 @@ fn reader_t.take(*self):u8 {
 
 // The next byte that says something: no blank, no comma and no colon.
 fn reader_t.next(*self):u8 {
-    for true {
-        u8 c = self.take()
-        if c != SPACE && c != COMMA && c != COLON { return c }
-    }
-    return 0
+    u8 c = self.take()
+    for c == SPACE || c == COMMA || c == COLON { c = self.take() }
+    return c
 }
 
 fn reader_t.number(*self):num {

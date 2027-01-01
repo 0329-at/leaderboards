@@ -11,8 +11,7 @@ fn sort(num dice, num n, num _):num {
     // Keys have twelve bits: count them, then every record knows its place.
     var ends = list<num>(0, 4097)
     for id in 0..n {
-        dice = roll(dice)
-        num key = dice >> 20
+        num key = dice.roll() >> 20
         records[id] = record_t{key: key, id: id}
         ends[key + 1] += 1
     }
@@ -22,6 +21,6 @@ fn sort(num dice, num n, num _):num {
         ends[record.key] += 1
     }
     num total = 0
-    for record in sorted { total = fold(total, record.id ^ record.key) }
+    for record in sorted { total.fold(record.id ^ record.key) }
     return total
 }

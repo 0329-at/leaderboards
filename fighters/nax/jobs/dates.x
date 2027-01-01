@@ -5,7 +5,7 @@ import libc
 fn dates(num dice, num n, num _):num {
     num total = 0
     for i in 0..n {
-        libc.time_t start = (dice.roll() % 40000 * 86400) as libc.time_t
+        var start = (dice.roll() % 40000 * 86400) as libc.time_t
         var day = libc.tm{}
         libc.gmtime_r(&start, &day)
         // A date, a blank and the day of the week: twelve bytes and a 0.
@@ -14,7 +14,7 @@ fn dates(num dice, num n, num _):num {
         day = libc.tm{}
         libc.strptime(out.view().to_cstr(), '%Y-%m-%d'.to_cstr(), &day)
         if libc.timegm(&day) != start { return 0 }
-        total = fold(total, out.view().hash())
+        total.fold(out.view().hash())
     }
     return total
 }

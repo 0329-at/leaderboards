@@ -10,8 +10,8 @@ macro add(reg sum, reg cells, imm at) -> quote {
 
 // One row of the next round, sixteen cells at once. A cell lives when it has three neighbours, or when it lives and has two.
 asm grow(ptr<u8> grid, ptr<u8> next, i64 row, i64 left) {
-    ptr<u8> above = SUB grid, row
-    ptr<u8> below = ADD grid, row
+    above = SUB grid, row
+    below = ADD grid, row
     num number = 1
     u8x16 one = simd.SPLAT8 number
     number = 3
@@ -41,32 +41,30 @@ loop:
 
 fn life(num dice, num size, num rounds):num {
     // A frame of one cell around the square repeats the cells of the other side.
+    num end = size + 1
     num row = size + 2
     var grid = list<u8>(0, row * row + 16)
     var next = list<u8>(0, row * row + 16)
-    for y in 1..(size + 1) {
-        for x in 1..(size + 1) {
-            dice = roll(dice)
-            grid[y * row + x] = dice >> 30 == 0 ? 1 : 0
+    for y in 1..end {
+        for x in 1..end {
+            grid[y * row + x] = dice.roll() >> 30 == 0 ? 1 : 0
         }
     }
     for round in 0..rounds {
-        for y in 1..(size + 1) {
+        for y in 1..end {
             grid[y * row] = grid[y * row + size]
-            grid[y * row + size + 1] = grid[y * row + 1]
+            grid[y * row + end] = grid[y * row + 1]
         }
         for x in 0..row {
             grid[x] = grid[size * row + x]
-            grid[(size + 1) * row + x] = grid[row + x]
+            grid[end * row + x] = grid[row + x]
         }
-        for y in 1..(size + 1) { grow(&grid[y * row + 1], &next[y * row + 1], row as int, size as int) }
-        var old = grid
-        grid = next
-        next = old
+        for y in 1..end { grow(&grid[y * row + 1], &next[y * row + 1], row as int, size as int) }
+        (grid, next) = (next, grid)
     }
     num total = 0
-    for y in 1..(size + 1) {
-        for x in 1..(size + 1) { total = fold(total, grid[y * row + x] as num) }
+    for y in 1..end {
+        for x in 1..end { total.fold(grid[y * row + x] as num) }
     }
     return total
 }

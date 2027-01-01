@@ -75,10 +75,10 @@ fn bigint(num dice, num n, num rounds):num {
         b[0] += 1
         var row = multiply(a, b)
         num high = row.len() as num - 1
-        var out = text(row.len() as num * 8)
+        var out = text(high * 8 + 8)
         out.number(row[high])
         for i in 0..high { out.digits(row[high - 1 - i], 8) }
-        total = fold(total, out.view().hash())
+        total.fold(out.view().hash())
     }
     return total
 }

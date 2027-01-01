@@ -30,10 +30,10 @@ fn shape_t.hit(*self, num x):num {
 fn shapes(num x, num steps, num _):num {
     var all = list<shape_t>(shape_t{}, 1024)
     for i in 0..1024 {
-        x = roll(x)
+        x.roll()
         all[i] = shape_t{state: x, kind: x >> 30}
     }
-    for step in 0..steps { x = roll(x) ^ all[x >> 12 & 1023].hit(x) }
+    for step in 0..steps { x = all[x >> 12 & 1023].hit(x) ^ x.roll() }
     for i in 0..1024 { x = x * 33 + all[i].hit(1) }
     return x
 }

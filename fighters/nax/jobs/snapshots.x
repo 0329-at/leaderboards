@@ -34,7 +34,7 @@ fn snapshots(num dice, num n, num _):num {
             node = nodes[at]
             at = (key < node ? node >> 22 : node) & CHILD
         }
-        total = fold(total, (node >> 44) as num)
+        total.fold((node >> 44) as num)
     }
     return total
 }

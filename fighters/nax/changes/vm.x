@@ -2,8 +2,7 @@ mod jobs
 
 import libc
 
-const PROGRAM = `
-get 0 push 1664525 mul push 1013904223 add set 0
+const PROGRAM = `get 0 push 1664525 mul push 1013904223 add set 0
 get 0 push 13 shr push 255 and set 2
 get 2 load get 0 xor push 5 rot get 2 store
 get 1 get 2 load add set 1
@@ -19,17 +18,17 @@ type step_t = struct {
 fn assemble(string program):[step_t] {
     var code = list<step_t>(step_t{}, 0)
     [string;13] names = ['push', 'get', 'set', 'load', 'store', 'add', 'mul', 'xor', 'and', 'shr', 'jump', 'halt', 'rot']
-    var token = libc.strtok(libc.strdup(program.to_cstr()), ' \n'.to_cstr())
-    for token != null {
+    var rest = libc.strdup(program.to_cstr())
+    for rest != null {
+        var token = libc.strsep(&rest, ' \n'.to_cstr())
         // A number belongs to the name in front of it.
         if *(token as ptr<u8>) < COLON {
-            code[code.len() - 1].arg = libc.strtoul(token, null, 10) as num
+            code[code.len() - 1].arg = libc.atol(token) as num
         } else {
             int op = 0
             for libc.strcmp(token, names[op].to_cstr()) != 0 { op += 1 }
             code.push(step_t{op: op})
         }
-        token = libc.strtok(null, ' \n'.to_cstr())
     }
     return code
 }

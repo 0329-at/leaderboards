@@ -31,7 +31,7 @@ fn base64(num dice, num n, num _):num {
     var data = text(n)
     for i in 0..n { data.push((dice.roll() >> 24) as u8) }
     string before = data.view()
-    data.eight(3, 0)
+    data.write(3, 0)
     var code = encode(data, n)
     return decode(code).view() == before ? code.view().hash() : 0
 }

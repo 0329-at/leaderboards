@@ -3,34 +3,35 @@ mod jobs
 type place_t = struct {
     num key
     num value
-    num since
+    num time
     num older
     num newer
 }
 
 fn lru(num x, num size, num steps):num {
     // A ring of places from the oldest to the newest, and place 0 where it starts and ends. at[key] is the place of key, or 0.
-    var places = list(place_t{}, size + 1)
-    for i in 0..(size + 1) {
-        places[i] = place_t{key: size * 2, older: (i + size) % (size + 1), newer: (i + 1) % (size + 1)}
+    num count = size + 1
+    var places = list(place_t{}, count)
+    for i in 0..count {
+        places[i] = place_t{key: size * 2, older: (i + size) % count, newer: (i + 1) % count}
     }
     var at = list<num>(0, size * 2 + 1)
     num total = 0
     for step in 0..steps {
-        x = roll(x)
+        x.roll()
         num key = (x >> 8) % (size * 2)
         num i = at[key]
         var place = &places[i]
         num value = place.value
-        if i == 0 || step - place.since >= size {
+        if i == 0 || step - place.time >= size {
             value = 1
-            if i == 0 { i = places[0].newer }
+            i = i == 0 ? places[0].newer : i
             place = &places[i]
             at[place.key] = 0
             at[key] = i
             place.key = key
             place.value = x
-            place.since = step
+            place.time = step
         }
         // Out of the ring, and in again as the newest.
         places[place.older].newer = place.newer
@@ -39,7 +40,7 @@ fn lru(num x, num size, num steps):num {
         place.newer = 0
         places[place.older].newer = i
         places[0].older = i
-        total = fold(total, value)
+        total.fold(value)
     }
     return total
 }

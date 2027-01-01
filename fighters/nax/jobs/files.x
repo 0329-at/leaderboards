@@ -18,6 +18,6 @@ fn files(num dice, num n, num _):num {
     libc.remove(path)
     var lines = reader_t{text: out.view()}
     num total = 0
-    for i in 0..n { total = fold(total, lines.until(NEWLINE).hash()) }
+    for i in 0..n { total.fold(lines.until(NEWLINE).hash()) }
     return total
 }

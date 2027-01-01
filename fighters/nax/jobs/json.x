@@ -21,12 +21,12 @@ fn text_t.person(*self, num id, ptr<num> dice) {
 
 fn json(num dice, num n, num _):num {
     var out = text(n * 110 + 2)
-    out.push(OPEN)
+    out.put('[')
     for id in 0..n {
         if id > 0 { out.put(', ') }
         out.person(id, &dice)
     }
-    out.push(CLOSE)
+    out.put(']')
     var reader = reader_t{text: out.view(), at: 1}
     num total = 0
     // A brace for each of them, and the bracket at the end.
@@ -57,7 +57,7 @@ fn json(num dice, num n, num _):num {
                 _ -> {}
             }
         }
-        total = fold(total, sum)
+        total.fold(sum)
         if good { total += score }
     }
     return total

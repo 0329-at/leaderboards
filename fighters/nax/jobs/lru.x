@@ -9,14 +9,15 @@ type place_t = struct {
 
 fn lru(num x, num size, num steps):num {
     // A ring of places from the oldest to the newest, and place 0 where it starts and ends. at[key] is the place of key, or 0.
-    var places = list(place_t{}, size + 1)
-    for i in 0..(size + 1) {
-        places[i] = place_t{key: size * 2, older: (i + size) % (size + 1), newer: (i + 1) % (size + 1)}
+    num count = size + 1
+    var places = list(place_t{}, count)
+    for i in 0..count {
+        places[i] = place_t{key: size * 2, older: (i + size) % count, newer: (i + 1) % count}
     }
     var at = list<num>(0, size * 2 + 1)
     num total = 0
     for step in 0..steps {
-        x = roll(x)
+        x.roll()
         num key = (x >> 8) % (size * 2)
         num i = at[key]
         var place = &places[i]
@@ -37,7 +38,7 @@ fn lru(num x, num size, num steps):num {
         place.newer = 0
         places[place.older].newer = i
         places[0].older = i
-        total = fold(total, value)
+        total.fold(value)
     }
     return total
 }

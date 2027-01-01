@@ -47,7 +47,7 @@ fn matrix(num dice, num n, num _):num {
     var b = square(&dice, n, row, 1)
     num total = 0
     for i in 0..n {
-        for j in 0..n { total = fold(total, dot(&a[i * row], &b[j * row], row as int) as num) }
+        for j in 0..n { total.fold(dot(&a[i * row], &b[j * row], row as int) as num) }
     }
     return total
 }

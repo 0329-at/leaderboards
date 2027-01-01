@@ -22,10 +22,10 @@ fn route(num dice, num n, num _):num {
     var best = list<num>(0xffffffff, n)
     best[0] = 0
     // The queue: a road costs 256 at most, so a ring of that many lists has one for every distance that can be waiting.
-    var stops = list<stop_t>(stop_t{}, 1)
+    // The second stop is the start, place 0.
+    var stops = list<stop_t>(stop_t{}, 2)
     [num;512] ring = []
     ring[0] = 1
-    stops.push(stop_t{})
     num far = 0
     for num empty = 0; empty < 512; empty += 1 {
         for ring[far & 511] != 0 {
@@ -47,6 +47,6 @@ fn route(num dice, num n, num _):num {
         far += 1
     }
     num total = 0
-    for there in best { total = fold(total, there) }
+    for there in best { total.fold(there) }
     return total
 }

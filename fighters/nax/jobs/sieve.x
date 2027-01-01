@@ -16,6 +16,6 @@ fn sieve(num seed, num n, num _):num {
         count += crossed[i] ? 0 : 1
     }
     num total = 2
-    for i in 0..count { total = fold(total, primes[i]) }
+    for i in 0..count { total.fold(primes[i]) }
     return total
 }
