@@ -3,12 +3,8 @@ job lru(seed, room, steps) {
     U keys = room * 2, total = 0;
     Lru cache = lru_new(room, keys, 0);
     each tick in steps {
-        U x = roll(&seed), key = (x >> 8) % keys, value;
-        if (!lru_get(&cache, key, tick, &value)) {
-            lru_put(&cache, key, x, tick);
-            value = 1;
-        }
-        total = fold(total, value);
+        U x = roll(&seed), key = (x >> 8) % keys;
+        total = fold(total, lru_read_or_fill(&cache, key, x, tick, 1));
     }
     return total;
 }

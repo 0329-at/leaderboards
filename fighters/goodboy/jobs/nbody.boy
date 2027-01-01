@@ -26,8 +26,6 @@ job nbody(seed, steps) {
             vx[i] = u;
             vy[i] = v;
             vz[i] = w;
-        }
-        each i in 5 {
             x[i] += vx[i] * 0.01;
             y[i] += vy[i] * 0.01;
             z[i] += vz[i] * 0.01;

@@ -1,6 +1,6 @@
 FROM debian:trixie-slim AS toolchain
-ARG REV=0e8d44e83761afd2d81afb4fb260c7828ee7f71f
-ARG SHA256=8ec509680a976dd8d63de0152679d9dbdbc547a1fffd1cb600df34cf1d1eb5a9
+ARG REV=325b281cab5050e1462957d8e2158fa9d59aa315
+ARG SHA256=937f5390ae376794e596b4d32752f2cd777798178483ded09458a3ccf92ced91
 WORKDIR /src
 RUN apt-get update && apt-get install -y --no-install-recommends \
         ca-certificates curl gcc libc6-dev binutils musl-tools musl-dev tcc libtcc-dev xz-utils xzdec \
