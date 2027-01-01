@@ -4,7 +4,7 @@ ARG RELEASES=https://github.com/naxlang/nax/releases/download
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl \
  && arch="$(dpkg --print-architecture)" \
  && curl -fsSL "$RELEASES/$VERSION/nax-$VERSION-linux-$arch.tar.gz" \
-  | tar -xz -C /usr/local --exclude libuv_gcc.a nax/bin/nax nax/std "nax/lib/linux_$arch"
+  | tar -xz -C /usr/local nax/bin/nax nax/std "nax/lib/linux_$arch"
 
 FROM debian:trixie-slim AS nax-dev
 COPY --from=toolchain /usr/local/nax /usr/local/nax
