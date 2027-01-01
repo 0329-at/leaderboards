@@ -101,5 +101,8 @@ fn squeeze(num dice, num n, num _):num {
     var data = out.view()[..n as int]
     var codes = plan(data)
     var (packed, total) = pack(data, codes)
-    return same(packed, codes, data) ? packed.view().hash() ^ total : 0
+    num hash = packed.view().hash()
+    // The last read can start behind the codes.
+    packed.eight(4, 0)
+    return same(packed, codes, data) ? hash ^ total : 0
 }
