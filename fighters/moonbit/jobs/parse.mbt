@@ -5,9 +5,10 @@ fn sheet(d : Dice, terms : UInt32) -> String {
   let mut open = 0
   for i in 0U..<terms {
     if i > 0 {
-      text.write_char(' ')
-      text.write_char(signs[((d.roll() >> 28) & 3).reinterpret_as_int()])
-      text.write_char(' ')
+      text
+      ..write_char(' ')
+      ..write_char(signs[((d.roll() >> 28) & 3).reinterpret_as_int()])
+      .write_char(' ')
     }
     if d.roll() >> 30 == 0 && open < 8 {
       text.write_char('(')
@@ -66,7 +67,7 @@ fn Parser::factor(self : Parser) -> UInt32 {
     let mut value = 0U
     while self.pos < self.len {
       let ch = self.text.code_unit_at(self.pos)
-      if ch >= '0' && ch <= '9' {
+      if ch is ('0'..<='9') {
         value = value * 10 + (ch.to_uint() - 48)
         self.pos += 1
       } else {

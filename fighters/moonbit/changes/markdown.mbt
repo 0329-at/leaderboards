@@ -64,42 +64,38 @@ fn document(d : Dice, blocks : UInt32) -> String {
 
 ///|
 fn inline(text : StringView, out : StringBuilder) -> Unit {
-  let mut bold = false
-  let mut code = false
-  let len = text.length()
-  let mut i = 0
-  while i < len {
-    let c = text.code_unit_at(i)
-    if c == '*' && i + 1 < len && text.code_unit_at(i + 1) == '*' {
-      out.write_string(if bold { "</b>" } else { "<b>" })
-      bold = !bold
-      i += 2
-    } else if c == '`' {
-      out.write_string(if code { "</code>" } else { "<code>" })
-      code = !code
-      i += 1
-    } else if c == '<' {
-      out.write_string("&lt;")
-      i += 1
-    } else if c == '&' {
-      out.write_string("&amp;")
-      i += 1
-    } else {
-      out.write_char(c.unsafe_to_char())
-      i += 1
+  for rest = text, bold = false, code = false {
+    match rest {
+      [] => break
+      [.. "**", .. rest] => {
+        out.write_string(if bold { "</b>" } else { "<b>" })
+        continue rest, !bold, code
+      }
+      ['`', .. rest] => {
+        out.write_string(if code { "</code>" } else { "<code>" })
+        continue rest, bold, !code
+      }
+      ['<', .. rest] => {
+        out.write_string("&lt;")
+        continue rest, bold, code
+      }
+      ['&', .. rest] => {
+        out.write_string("&amp;")
+        continue rest, bold, code
+      }
+      [c, .. rest] => {
+        out.write_char(c)
+        continue rest, bold, code
+      }
     }
   }
 }
 
 ///|
 fn element(tag : String, text : StringView, out : StringBuilder) -> Unit {
-  out.write_char('<')
-  out.write_string(tag)
-  out.write_char('>')
+  out..write_char('<')..write_string(tag).write_char('>')
   inline(text, out)
-  out.write_string("</")
-  out.write_string(tag)
-  out.write_string(">\n")
+  out..write_string("</")..write_string(tag).write_string(">\n")
 }
 
 ///|
@@ -114,10 +110,10 @@ fn render(text : String) -> String {
     }
     if around != inside {
       if inside != "" {
-        out.write_string("</\{inside}>\n")
+        out..write_string("</")..write_string(inside).write_string(">\n")
       }
       if around != "" {
-        out.write_string("<\{around}>\n")
+        out..write_char('<')..write_string(around).write_string(">\n")
       }
       inside = around
     }
@@ -141,7 +137,7 @@ fn render(text : String) -> String {
     }
   }
   if inside != "" {
-    out.write_string("</\{inside}>\n")
+    out..write_string("</")..write_string(inside).write_string(">\n")
   }
   out.to_string()
 }
