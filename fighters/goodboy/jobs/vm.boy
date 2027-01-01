@@ -1,0 +1,48 @@
+job vm(seed, loops) {
+    char program[] =
+        "get 0 push 1664525 mul push 1013904223 add set 0 "
+        "get 0 push 13 shr push 255 and set 2 "
+        "get 2 load get 0 xor get 2 store "
+        "get 1 get 2 load add set 1 "
+        "get 3 push 4294967295 add set 3 "
+        "get 3 jump 0 halt";
+    enum { Push, Get, Set, Load, Store, Add, Mul, Xor, And, Shr, Jump, Halt };
+    const char *names[] = {"push","get","set","load","store","add",
+                           "mul","xor","and","shr","jump","halt"};
+    struct { U op, arg; } code[sizeof program];
+    U n = 0;
+    for (char *t = strtok(program, " "); t; t = strtok(NULL, " ")) {
+        if (isdigit(*t)) code[n-1].arg = (U)strtoul(t, NULL, 10);
+        else {
+            U k = 0;
+            while (k <= Halt && strcmp(t, names[k])) k++;
+            if (k > Halt) fail("unknown instruction");
+            code[n].op = k;
+            code[n++].arg = 0;
+        }
+    }
+    U slots[] = {seed, 0, 0, loops}, mem[256] = {0}, stack[sizeof program];
+    U pc = 0, sp = 0;
+    if (!loops) return 0;
+    for (;;) {
+        U op = code[pc].op, arg = code[pc++].arg, b;
+        switch (op) {
+        case Push: stack[sp++] = arg; break;
+        case Get: stack[sp++] = slots[arg]; break;
+        case Set: slots[arg] = stack[--sp]; break;
+        case Load: stack[sp-1] = mem[stack[sp-1]]; break;
+        case Store: b = stack[--sp]; mem[b] = stack[--sp]; break;
+        case Jump: if (stack[--sp]) pc = arg; break;
+        case Halt: return slots[1];
+        default:
+            b = stack[--sp];
+            switch (op) {
+            case Add: stack[sp-1] += b; break;
+            case Mul: stack[sp-1] *= b; break;
+            case Xor: stack[sp-1] ^= b; break;
+            case And: stack[sp-1] &= b; break;
+            case Shr: stack[sp-1] >>= b; break;
+            }
+        }
+    }
+}

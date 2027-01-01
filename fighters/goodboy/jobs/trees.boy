@@ -1,0 +1,27 @@
+// A complete tree has a compact heap layout. Node zero is unused.
+static void grow_tree(U *tree, U leaves, U seed) {
+    tree[1] = seed;
+    for (U i = 1; i < leaves; ++i) {
+        U x = tree[i];
+        tree[2*i] = roll(&x);
+        tree[2*i+1] = x + 1;
+    }
+}
+
+static U tree_sum(const U *tree, U leaves, U i) {
+    if (i >= leaves) return tree[i];
+    return tree[i] + (tree_sum(tree, leaves, 2*i) * 31 ^ tree_sum(tree, leaves, 2*i+1));
+}
+
+job trees(seed, depth, rounds) {
+    if (depth >= 31) fail("tree too deep");
+    U leaves = 1u << depth, total = 0;
+    vec U kept(2 * leaves);
+    vec U work(2 * leaves);
+    grow_tree(kept, leaves, seed);
+    each r in rounds {
+        grow_tree(work, leaves, seed + r);
+        total = total * 33 + tree_sum(work, leaves, 1);
+    }
+    return total ^ tree_sum(kept, leaves, 1);
+}

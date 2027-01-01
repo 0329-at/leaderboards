@@ -1,0 +1,13 @@
+job dates(x, n) {
+    U sum = 0;
+    each i in n {
+        I d = roll(&x) % 40000;
+        char text[13];
+        U weekday = rc_iso_date(d, text);
+        if (rc_parse_date(text) != d) return 0;
+        text[10] = ' ';
+        text[11] = '0' + weekday;
+        sum = fold(sum, fnv(text, 12));
+    }
+    return sum;
+}

@@ -1,0 +1,35 @@
+typedef struct Shape Shape;
+typedef U (*Hit)(Shape *, U);
+struct Shape { Hit hit; U state; };
+
+static U shape_add(Shape *s, U x) { return (s->state += x) >> 3; }
+static U shape_scale(Shape *s, U x) { return (s->state = (s->state ^ x) * 31) >> 5; }
+static U shape_turn(Shape *s, U x) {
+    s->state = (s->state << 5 | s->state >> 27) + x;
+    return s->state;
+}
+static U shape_count(Shape *s, U x) { return ++s->state * x; }
+static U shape_mix(Shape *s, U x) {
+    s->state = (s->state + x) ^ (s->state >> 7);
+    return s->state >> 1;
+}
+
+job shapes(x, steps) {
+    static const Hit kinds[] = {shape_add, shape_scale, shape_turn, shape_count, shape_mix};
+    vec Shape objects(1024);
+    each i in 1024 {
+        roll(&x);
+        objects[i] = (Shape){kinds[x % 5], x};
+    }
+    each step in steps {
+        Shape *s = &objects[(x >> 12) & 1023];
+        U hit = s->hit(s, x);
+        roll(&x);
+        x ^= hit;
+    }
+    each j in 1024 {
+        Shape *s = &objects[j];
+        x = x * 33 + s->hit(s, 1);
+    }
+    return x;
+}

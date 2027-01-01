@@ -1,0 +1,7 @@
+job mix(x, steps) {
+    each i in steps {
+        x = (x ^ (x >> 13)) * 1597334677;
+        x = (x ^ (x >> 15)) + (i ^ 2654435761);
+    }
+    return x;
+}

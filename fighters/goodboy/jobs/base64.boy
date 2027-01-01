@@ -1,0 +1,7 @@
+job base64(x, n) {
+    vec B bytes(n);
+    each i in n { bytes[i] = roll(&x) >> 24; }
+    Buf text = rc_b64_encode(bytes, n);
+    Buf data = rc_b64_decode(text.s, text.n);
+    return data.n == n && !memcmp(data.s, bytes, n) ? fnv(text.s, text.n) : 0;
+}

@@ -1,0 +1,11 @@
+job squeeze(seed, n) {
+    vec B data(n);
+    each i in n {
+        U x = roll(&seed);
+        data[i] = (x & roll(&seed)) >> 28;
+    }
+    RcHuff packed = rc_huff_pack(data, n);
+    vec B decoded(n);
+    if (rc_huff_unpack(packed, decoded, n) != n || memcmp(data, decoded, n)) return 0;
+    return fnv(packed.data, (packed.bits + 7) / 8) ^ (U)packed.bits;
+}

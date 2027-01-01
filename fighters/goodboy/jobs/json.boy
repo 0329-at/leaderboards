@@ -1,0 +1,40 @@
+job json(x,n) {
+    Buf b=buf_capacity((size_t)n*96+3);
+    char w[7];
+    put(&b,'[');
+    each i in n {
+        if (i) put(&b,',');
+        add(&b,"{\"id\":"); number(&b,i);
+        add(&b,",\"name\":"); word_into(&x,w); json_quote(&b,w);
+        add(&b,",\"score\":"); number(&b,roll(&x)>>12);
+        add(&b,",\"good\":"); add(&b,roll(&x)>>31 ? "true" : "false");
+        add(&b,",\"tags\":[");
+        U count=roll(&x)>>30;
+        each j in count {
+            if (j) put(&b,',');
+            word_into(&x,w); json_quote(&b,w);
+        }
+        add(&b,"]}");
+    }
+    put(&b,']');
+    Json d={b.s};
+    U total=0;
+    jexpect(&d,"[");
+    if (!jtake(&d,']')) {
+        do {
+            jexpect(&d,"{\"id\":"); U id=juint(&d);
+            jexpect(&d,",\"name\":"); U len=jstring_len(&d);
+            jexpect(&d,",\"score\":"); U score=juint(&d);
+            jexpect(&d,",\"good\":"); bool good=jbool(&d);
+            jexpect(&d,",\"tags\":["); U tags=0;
+            if (!jtake(&d,']')) {
+                do { jstring_len(&d); tags++; } while (jtake(&d,','));
+                jexpect(&d,"]");
+            }
+            jexpect(&d,"}");
+            total=fold(total,id+len+tags+(good?score:0));
+        } while (jtake(&d,','));
+        jexpect(&d,"]");
+    }
+    return total;
+}

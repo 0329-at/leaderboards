@@ -1,0 +1,14 @@
+job words(seed, n) {
+    RcCounter counts = rc_counter(n);
+    each i in n {
+        char text[7];
+        word_into(&seed, text);
+        rc_increment(&counts, text);
+    }
+    U total = 0;
+    each i in counts.len {
+        RcFrequency item = counts.entries[i];
+        total += item.hash * item.count * item.count;
+    }
+    return total ^ counts.len;
+}

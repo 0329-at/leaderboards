@@ -1,0 +1,21 @@
+static int by_frequency(const void *left, const void *right) {
+    const RcFrequency *a = left, *b = right;
+    if (a->count == b->count) return strcmp(a->key, b->key);
+    return a->count > b->count ? -1 : 1;
+}
+
+job words(seed, n) {
+    RcCounter counts = rc_counter(n);
+    each i in n {
+        char text[7];
+        word_into(&seed, text);
+        rc_increment(&counts, text);
+    }
+    U total = 0;
+    qsort(counts.entries, counts.len, sizeof(RcFrequency), by_frequency);
+    for (U i = 0; i < 10 && i < counts.len; ++i) {
+        RcFrequency item = counts.entries[i];
+        total = fold(total, item.hash + item.count);
+    }
+    return total;
+}

@@ -1,0 +1,13 @@
+job bigint(x,n,rounds) {
+    vec U factors(n);
+    U total=0;
+    each r in rounds {
+        each i in n { factors[i]=roll(&x)|1; }
+        Big a=big_product(factors,n);
+        each j in n { factors[j]=roll(&x)|1; }
+        Big b=big_product(factors,n);
+        char *s=big_decimal(big_mul(a,big_inc(b)));
+        total=fold(total,fnv(s,strlen(s)));
+    }
+    return total;
+}

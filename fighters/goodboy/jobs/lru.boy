@@ -1,0 +1,14 @@
+job lru(seed, room, steps) {
+    if (!room || room > UINT32_MAX / 2) fail("invalid cache size");
+    U keys = room * 2, total = 0;
+    Lru cache = lru_new(room, keys, 0);
+    each tick in steps {
+        U x = roll(&seed), key = (x >> 8) % keys, value;
+        if (!lru_get(&cache, key, tick, &value)) {
+            lru_put(&cache, key, x, tick);
+            value = 1;
+        }
+        total = fold(total, value);
+    }
+    return total;
+}

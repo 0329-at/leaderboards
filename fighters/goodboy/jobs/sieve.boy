@@ -1,0 +1,13 @@
+job sieve(seed, n) {
+    if (n > UINT32_MAX - seed % 1000) fail("sieve too large");
+    U top = n + seed % 1000;
+    if (top < 2) return 0;
+    U total = 2;
+    vec B crossed(top / 2 + 1);
+    for (Z p = 3; p <= top; p += 2) {
+        if (crossed[p / 2]) continue;
+        total = fold(total, p);
+        for (Z k = p * p; k <= top; k += 2 * p) crossed[k / 2] = 1;
+    }
+    return total;
+}

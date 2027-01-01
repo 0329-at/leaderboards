@@ -1,0 +1,74 @@
+static char *md(char *p, const char *s) {
+    while (*s) *p++ = *s++;
+    return p;
+}
+
+static char *md_phrase(char *p, U *x) {
+    each i in 3 + (roll(x) >> 29) {
+        if (i) *p++ = ' ';
+        U d = roll(x) >> 28;
+        if (d == 2 || d == 3) *p++ = "<&"[d-2];
+        else {
+            const char *m = !d ? "**" : d == 1 ? "`" : "";
+            p = md(p, m);
+            p = word_into(x, p);
+            p = md(p, m);
+        }
+    }
+    return p;
+}
+
+static char *md_element(char *p, const char *tag, const char *s) {
+    *p++ = '<'; p = md(p, tag); *p++ = '>';
+    bool bold = false, code = false;
+    for (; *s; s++) switch (*s) {
+    case '*':
+        if (s[1] != '*') { *p++ = *s; break; }
+        s++; p = md(p, (bold = !bold) ? "<b>" : "</b>"); break;
+    case '`': p = md(p, (code = !code) ? "<code>" : "</code>"); break;
+    case '<': p = md(p, "&lt;"); break;
+    case '&': p = md(p, "&amp;"); break;
+    default: *p++ = *s;
+    }
+    p = md(md(p, "</"), tag); *p++ = '>';
+    return p;
+}
+
+job markdown(seed, blocks) {
+    // At most ten six-letter words with two ** markers and nine spaces.
+    // One phrase needs 109 bytes, plus heading and newline (114 total).
+    char *doc = alloc((Z)blocks * 114 + 1), *p = doc;
+    each i in blocks {
+        if (i) *p++ = '\n';
+        U kind = roll(&seed) >> 29;
+        if (!kind) p = md(p, &"### "[2 - (roll(&seed) >> 30) % 3]);
+        else if (kind < 4) p = md(p, "- ");
+        if (kind != 4) p = md_phrase(p, &seed);
+    }
+    *p = 0;
+
+    // Ten code spans need 199 bytes, a list item and its surrounding list
+    // at most another 21. Every wrapper is charged to a nonempty block.
+    char *html = alloc((Z)blocks * 220 + 1);
+    p = html;
+
+    const char *begin[] = {"", "<ul>\n"}, *end[] = {"", "</ul>\n"};
+    U group = 0;
+    for (char *line = doc, *next; line; line = next) {
+        next = strchr(line, '\n');
+        if (next) *next++ = 0;
+        U kind = *line == '-';
+        if (kind != group) {
+            p = md(md(p, end[group]), begin[kind]);
+            group = kind;
+        }
+        if (!*line) continue;
+        const char *tags[] = {"p", "h1", "h2", "h3"};
+        U n = 0;
+        while (*line == '#') { n++; line++; }
+        p = md_element(p, kind ? "li" : tags[n], line + (kind ? 2 : n != 0));
+        *p++ = '\n';
+    }
+    p = md(p, end[group]);
+    return fnv(html, p-html);
+}

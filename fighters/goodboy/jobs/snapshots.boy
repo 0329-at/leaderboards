@@ -1,0 +1,57 @@
+typedef struct { U key, child[2]; } Branch;
+
+job snapshots(seed, n) {
+    // Reserve an initial path budget. Longer paths grow the pool as needed.
+    U cap = n < UINT32_MAX / 20 ? 20 * n + 1 : 1;
+    Branch *nodes = alloc(cap * sizeof(Branch));
+    vec U roots(n);
+    // Index zero is the empty tree. Every version keeps its own root.
+    U top = 1, root = 0, total = 0;
+    each i in n {
+        // One insertion copies at most one node per previous key, plus a leaf.
+        if ((Z)top + i >= cap) {
+            if (cap > UINT32_MAX / 2) fail("too many tree nodes");
+            cap *= 2;
+            Branch *grown = alloc(cap * sizeof(Branch));
+            memcpy(grown, nodes, top * sizeof(Branch));
+            nodes = grown;
+        }
+        U key = roll(&seed) >> 12, id = root;
+        root = top;
+        while (id && nodes[id].key != key) {
+            Branch *copy = &nodes[top++];
+            *copy = nodes[id];
+            U side = key > copy->key;
+            id = copy->child[side];
+            copy->child[side] = top;
+        }
+        nodes[top++] = id ? nodes[id] : (Branch){key, {0, 0}};
+        roots[i] = root;
+    }
+
+    // Interleave independent lookups to overlap memory loads. A finished lane
+    // stays on its last node. Fold the answers in their original order.
+    enum { lanes = 8 };
+    for (U j = 0; j < n;) {
+        U ids[lanes] = {0}, keys[lanes] = {0};
+        U count = n - j < lanes ? n - j : lanes;
+        each lane in count {
+            ids[lane] = roots[roll(&seed) % n];
+            keys[lane] = roll(&seed) >> 12;
+        }
+        U active;
+        do {
+            active = 0;
+            each lane in lanes {
+                const Branch *node = &nodes[ids[lane]];
+                U key = keys[lane];
+                U next = key == node->key ? 0 : node->child[key > node->key];
+                if (next) ids[lane] = next;
+                active |= next;
+            }
+        } while (active);
+        each lane in count { total = fold(total, nodes[ids[lane]].key); }
+        j += count;
+    }
+    return total;
+}

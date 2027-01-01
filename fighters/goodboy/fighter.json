@@ -1,0 +1,30 @@
+{
+  "name": "Goodboy",
+  "url": "https://github.com/catoncat/goodboy",
+  "safety": {
+    "types": "Native backend type checks the lowered module with warnings as errors",
+    "memory": "Goodboy checks direct vec indexing at runtime. Native C pointers are unchecked."
+  },
+  "skins": {
+    "native": {
+      "name": "native",
+      "how": "Goodboy streaming frontend with a native C backend",
+      "tools": ["goodboy"],
+      "version": "goodboy --version",
+      "says": "Goodboy ",
+      "fetch": null,
+      "packages": null,
+      "dev": {
+        "check": null,
+        "build": "goodboy build build/dev jobs/*.boy",
+        "run": "build/dev",
+        "test": "build/dev --test tests/*.boy"
+      },
+      "release": {
+        "build": "goodboy release build/release jobs/*.boy",
+        "run": "build/release"
+      },
+      "ships": ["build/release"]
+    }
+  }
+}

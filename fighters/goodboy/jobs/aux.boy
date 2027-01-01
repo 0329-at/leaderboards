@@ -1,0 +1,15 @@
+// CompilerBench stream generator and checksum helpers.
+static inline U fold(U h, U x) { return h * 31u + x; }
+static inline U roll(U *p) { return *p = *p * 1664525u + 1013904223u; }
+
+static char *word_into(U *state, char out[7]) {
+    U n = (roll(state) >> 30) + 3;
+    for (U i = 0; i < n; ++i) out[i] = (char)('a' + ((roll(state) >> 24) & 15));
+    out[n] = 0;
+    return out + n;
+}
+static char *word(U *state) {
+    char *s = alloc(7);
+    word_into(state, s);
+    return s;
+}

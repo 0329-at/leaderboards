@@ -1,0 +1,55 @@
+typedef struct { const char *p; U x; } Formula;
+
+// Parentheses recurse. A signed sum of products keeps precedence explicit.
+static U expression(Formula *f) {
+    U sum = 0;
+    char sign = '+';
+    do {
+        U term = 1;
+        char op = '*';
+        do {
+            while (*f->p == ' ') f->p++;
+            U v = 0;
+            if (*f->p == '(') {
+                f->p++;
+                v = expression(f);
+            } else if (*f->p == 'x') {
+                f->p++;
+                v = f->x;
+            } else {
+                while ((U)(*f->p - '0') < 10) v = v * 10 + *f->p++ - '0';
+            }
+            term *= v;
+            while (*f->p == ' ') f->p++;
+            op = *f->p;
+            if (op) f->p++;
+        } while (op == '*');
+        sum = sign == '+' ? sum + term : sum - term;
+        sign = op;
+    } while (sign == '+' || sign == '-');
+    return sum;
+}
+
+job parse(seed, terms, rounds) {
+    Buf text = {0};
+    U x = seed, depth = 0, total = 0;
+    each i in terms {
+        if (i) {
+            put(&text, ' ');
+            put(&text, "+-*+"[roll(&x) >> 28 & 3]);
+            put(&text, ' ');
+        }
+        if (!(roll(&x) >> 30) && depth < 8) { put(&text, '('); depth++; }
+        U v = roll(&x);
+        if (v >> 28) number(&text, v >> 8 & 65535);
+        else put(&text, 'x');
+        if (!(roll(&x) >> 30) && depth) { put(&text, ')'); depth--; }
+    }
+    each j in depth { put(&text, ')'); }
+    each r in rounds {
+        Formula f = {text.s ? text.s : "", seed + r};
+        U value = expression(&f);
+        total = total * 33 + value;
+    }
+    return total;
+}

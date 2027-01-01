@@ -1,0 +1,14 @@
+job files(x, n) {
+    FILE *file = tmpfile();
+    if (!file) fail("temporary file");
+    each i in n {
+        if (fprintf(file, "%s\n", word(&x)) < 0) fail("write");
+    }
+    if (fseek(file, 0, SEEK_SET)) fail("rewind");
+    char line[32];
+    U total = 0;
+    while (fgets(line, sizeof line, file))
+        total = fold(total, fnv(line, strcspn(line, "\n")));
+    if (ferror(file) || fclose(file)) fail("read or close");
+    return total;
+}
