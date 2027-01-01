@@ -13,9 +13,10 @@ TEXTS = r"'(?:\\.|[^'\\\n])*'"
 PATTERN = r"(?<=[(,=:\[!&|?{};])\s*/(?![/*])(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/\\\n\[])+/"
 HASH = r"\#[^\n]*"
 UNTYPED = r"\#(?!:|\s*@)[^\n]*"  # a comment that holds types for the checker is source, not a comment
+HS_SYMBOL = r"[!#$%&*+./<=>?@\\^|~:-]"  # -- is a comment, but --> and |-- are operators
 # suffix or file name: (comments, things that may hold a comment sign)
 SYNTAX = {
-    **{end: (SLASHES, rf"{QUOTED}|{LETTER}|`[^`]*`") for end in (".c", ".h", ".go", ".java", ".rs", ".swift", ".mod", ".sdr", ".pion", ".grace", ".ichor", ".odin")},
+    **{end: (SLASHES, rf"{QUOTED}|{LETTER}|`[^`]*`") for end in (".c", ".h", ".go", ".java", ".rs", ".swift", ".mod", ".sdr", ".pion", ".grace", ".ichor", ".odin", ".zl")},
     **{end: (SLASHES, rf"{QUOTED}|{LETTER}|[#$]\|[^\n]*") for end in (".mbt", ".pkg")},
     ".cs": (SLASHES, rf'""".*?"""|@"[^"]*"|{QUOTED}|{LETTER}'),
     **{end: (SLASHES, rf"{QUOTED}|{TEXTS}|`[^`]*`") for end in (".n", ".x")},
@@ -29,6 +30,8 @@ SYNTAX = {
     ".rb": (UNTYPED, rf"{QUOTED}|{TEXTS}|{PATTERN}"),
     **{end: (rf"\#\[.*?\]\#|{HASH}", rf'"""(?:[^"]|"(?!""))*"""|{QUOTED}|{LETTER}') for end in (".nim", ".nimble")},
     ".hd": (HASH, rf'"""(?:\\.|[^\\])*?"""|{QUOTED}|{LETTER}'),
+    ".hs": (rf"(?<!{HS_SYMBOL})--+(?!{HS_SYMBOL})[^\n]*" r"|\{-(?:\{-.*?-\}|(?!\{-|-\}).)*-\}",
+            rf"\{{-#.*?#-\}}|{QUOTED}|(?<![\w']){LETTER}"),  # compiler pragmas are source
     **{end: (HASH, QUOTED) for end in (".toml", ".rbs", ".ini", ".clang-tidy")},
     "Steepfile": (HASH, rf"{QUOTED}|{TEXTS}"),
     "Makefile": (HASH, QUOTED),
@@ -38,6 +41,7 @@ SYNTAX = {
     ".v": (SLASHES, rf"\br(?:'[^']*'|\"[^\"]*\")|'(?:\\.|[^'\\])*'|\"(?:\\.|[^\"\\])*\"|`(?:\\.|[^`\\])*`"),  # a text may span lines
     ".scala": (r"//(?!> using)[^\n]*|/\*.*?\*/", rf'""".*?"""+|{QUOTED}|{LETTER}'),  # //> using names the packages, so it is source
     ".cpp": (SLASHES, rf"{QUOTED}|{LETTER}"),
+    ".tas": (SLASHES, QUOTED),
     **{end: (SLASHES, rf'""".*?"""|{QUOTED}|{LETTER}') for end in (".kt", ".kts")},
     ".gleam": (r"//[^\n]*", r'"(?:\\.|[^"\\])*"'),  # a text may go on for many lines
     ".fs": (r"//[^\n]*|\(\*(?!\)).*?\*\)", rf'"""(?:\\.|[^\\])*?"""|{QUOTED}|{LETTER}'),  # (*) is a function
