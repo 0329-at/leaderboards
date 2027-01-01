@@ -5,10 +5,7 @@ fn sheet(d : Dice, terms : UInt32) -> String {
   let mut open = 0
   for i in 0U..<terms {
     if i > 0 {
-      text
-      ..write_char(' ')
-      ..write_char(signs[((d.roll() >> 28) & 3).reinterpret_as_int()])
-      .write_char(' ')
+      text <+ " \{signs[((d.roll() >> 28) & 3).reinterpret_as_int()]} "
     }
     if d.roll() >> 30 == 0 && open < 8 {
       text.write_char('(')

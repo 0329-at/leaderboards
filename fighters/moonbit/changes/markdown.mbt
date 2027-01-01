@@ -93,9 +93,9 @@ fn inline(text : StringView, out : StringBuilder) -> Unit {
 
 ///|
 fn element(tag : String, text : StringView, out : StringBuilder) -> Unit {
-  out..write_char('<')..write_string(tag).write_char('>')
+  out <+ "<\{tag}>"
   inline(text, out)
-  out..write_string("</")..write_string(tag).write_string(">\n")
+  out <+ "</\{tag}>\n"
 }
 
 ///|
@@ -110,10 +110,10 @@ fn render(text : String) -> String {
     }
     if around != inside {
       if inside != "" {
-        out..write_string("</")..write_string(inside).write_string(">\n")
+        out <+ "</\{inside}>\n"
       }
       if around != "" {
-        out..write_char('<')..write_string(around).write_string(">\n")
+        out <+ "<\{around}>\n"
       }
       inside = around
     }
@@ -137,7 +137,7 @@ fn render(text : String) -> String {
     }
   }
   if inside != "" {
-    out..write_string("</")..write_string(inside).write_string(">\n")
+    out <+ "</\{inside}>\n"
   }
   out.to_string()
 }

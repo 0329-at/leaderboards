@@ -82,9 +82,9 @@ fn inline(text : StringView, out : StringBuilder) -> Unit {
 
 ///|
 fn element(tag : String, text : StringView, out : StringBuilder) -> Unit {
-  out..write_char('<')..write_string(tag).write_char('>')
+  out <+ "<\{tag}>"
   inline(text, out)
-  out..write_string("</")..write_string(tag).write_string(">\n")
+  out <+ "</\{tag}>\n"
 }
 
 ///|

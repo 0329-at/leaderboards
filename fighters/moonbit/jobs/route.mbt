@@ -6,11 +6,12 @@ priv struct Road {
 }
 
 ///|
+#derive(Eq)
 #valtype
 priv struct Step {
   far : UInt32
   at : Int32
-} derive(Eq)
+}
 
 ///|
 impl Compare for Step with compare(self, other) {
