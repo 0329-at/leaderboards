@@ -16,7 +16,7 @@
       "version": "g++ --version",
       "says": "g++",
       "fetch": null,
-      "packages": "dpkg-query -W libgmp-dev libgtest-dev libssl-dev nlohmann-json3-dev mold xmake",
+      "packages": "dpkg-query -W libgmp-dev libgtest-dev libssl-dev mold xmake && echo glaze v9.1.0",
       "dev": {
         "check": null,
         "build": "xmake build",
@@ -41,7 +41,7 @@
       "version": "clang++ --version",
       "says": "clang",
       "fetch": null,
-      "packages": "dpkg-query -W libgmp-dev libgtest-dev libssl-dev nlohmann-json3-dev mold xmake",
+      "packages": "dpkg-query -W libgmp-dev libgtest-dev libssl-dev mold xmake && echo glaze v9.1.0",
       "dev": {
         "check": null,
         "build": "CB_CLANG=1 xmake build",
