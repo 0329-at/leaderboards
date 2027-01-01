@@ -92,7 +92,7 @@ fn letter(num dice, num n):text_t {
     [string;3] ends = ['.com', '.org', '.net']
     var out = text(n * 24)
     for i in 0..n {
-        if i > 0 { out.byte(SPACE) }
+        if i > 0 { out.push(SPACE) }
         num kind = dice.roll() >> 30
         out.word(dice.word())
         if kind % 2 == 0 { out.number(dice.roll() >> 20 & 255) }
@@ -110,9 +110,9 @@ fn regex(num seed, num n, num _):num {
     var regex = compile('([a-z]+[0-9]+@[a-z]+\\.(com|org|net))')
     num total = 0
     num state = 0
-    for i in 0..out.len {
-        state = regex.next[state][out.bytes[i]] as num
-        if (regex.states[state] & regex.ends) > 0 { total = fold(total, i + 1) }
+    for i, c in out {
+        state = regex.next[state][c] as num
+        if (regex.states[state] & regex.ends) > 0 { total = fold(total, i as num + 1) }
     }
     return total
 }

@@ -7,18 +7,17 @@ fn files(num dice, num n, num _):num {
     var out = text(n * 7)
     for i in 0..n {
         out.word(dice.word())
-        out.byte(NEWLINE)
+        out.push(NEWLINE)
     }
     var file = libc.fopen(path, 'w+'.to_cstr())
     libc.fputs(out.view().to_cstr(), file)
     libc.rewind(file)
-    num total = 0
-    var line = &out.bytes[0] as libc.cstr
-    for libc.fgets(line, 16, file) != null {
-        out.len = libc.strcspn(line, '\n'.to_cstr()) as num
-        total = fold(total, out.hash())
-    }
+    // Read back into the place where it was.
+    libc.fread(&out[0] as anyptr, 1, out.len() as u64, file)
     libc.fclose(file)
     libc.remove(path)
+    var lines = reader_t{text: out.view()}
+    num total = 0
+    for i in 0..n { total = fold(total, lines.until(NEWLINE).hash()) }
     return total
 }

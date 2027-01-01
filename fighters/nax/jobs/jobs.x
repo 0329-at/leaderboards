@@ -2,6 +2,7 @@ mod jobs
 
 import allocator.arena
 import allocator.types.{vec_header_t}
+import arch.bits
 import arch.simd
 import libc
 
@@ -16,12 +17,10 @@ fn list<T>(T value, num count):[T] { return vec<T>.alloc(pool, value, count as i
 
 // The same, but not cleared: for what is written before it is read.
 fn blank<T>(num count):[T] {
-    var header = vec_header_t{data: pool.alloc(count as int * @sizeof(T)), length: count as int, allocator: pool}
+    int size = count as int
+    var header = vec_header_t{data: pool.alloc(size * @sizeof(T)), length: size, capacity: size, allocator: pool}
     return header as anyptr as [T]
 }
-
-// Writes a value of any type at a byte of the memory at p.
-fn store<T>(anyptr p, num at, T value) { *((p + at as anyptr) as ptr<T>) = value }
 
 // The dice: a number that is the last roll, at first the seed. This is the roll after it.
 fn roll(num dice):num { return dice * 1664525 + 1013904223 }
@@ -68,8 +67,12 @@ fn num.word(*self):u64 {
     return letters & ((1 << size as u64 * 8) - 1) | size as u64 << 56
 }
 
-// Files and networks keep the highest byte of a number in front. This turns one around, into that order or back.
-fn big_endian(num x):num { return x << 24 | (x & 0xff00) << 8 | x >> 8 & 0xff00 | x >> 24 }
+// The bytes in the other order. Files and networks keep the highest byte of a number in front.
+#inline always
+asm flip(u64 x):u64 {
+    x = bits.BSWAP64 x
+    RET x
+}
 
 // Bytes that more than one job looks for.
 const NEWLINE = 10
@@ -86,27 +89,36 @@ const COLON = 58
 const BAR = 124
 
 // Text that is written from front to back.
-type text_t = struct {
-    [u8] bytes
-    num len
-}
+type text_t = [u8]
 
 // Empty text with room for so many bytes, and the 8 that text_t.word writes at once.
-fn text(num room):text_t { return text_t{bytes: blank<u8>(room + 8)} }
-
-fn text_t.byte(*self, u8 c) {
-    self.bytes[self.len] = c
-    self.len += 1
+fn text(num room):text_t {
+    var out = blank<u8>(room + 8) as text_t
+    out.more(-out.len())
+    return out
 }
 
-fn text_t.put(*self, string s) {
-    libc.memcpy(&self.bytes[self.len] as anyptr, s.ref(), s.len() as u64)
-    self.len += s.len() as num
+// Makes the text longer, or shorter, and gives the place behind the old end.
+fn text_t.more(*self, int size):anyptr {
+    var header = self as anyptr as ptr<vec_header_t>
+    header.length += size
+    return header.data + (header.length - size) as anyptr
 }
 
-fn text_t.word(*self, u64 word) {
-    store<u64>(&self.bytes[0] as anyptr, self.len, word)
-    self.len += (word >> 56) as num
+fn text_t.put(*self, string s) { libc.memcpy(self.more(s.len()), s.ref(), s.len() as u64) }
+
+// Writes eight bytes, of which the first `size` count.
+fn text_t.eight(*self, int size, u64 bytes) { *(self.more(size) as ptr<u64>) = bytes }
+
+fn text_t.word(*self, u64 word) { self.eight((word >> 56) as int, word) }
+
+// The last digits of n, with zeros in front when it has less.
+fn text_t.digits(*self, num n, num size) {
+    self.more(size as int)
+    for i in 1..(size as int + 1) {
+        (*self)[self.len() - i] = (ZERO + n % 10) as u8
+        n /= 10
+    }
 }
 
 fn text_t.number(*self, num n) {
@@ -115,26 +127,16 @@ fn text_t.number(*self, num n) {
     self.digits(n, size)
 }
 
-// The last digits of n, with zeros in front when it has less.
-fn text_t.digits(*self, num n, num size) {
-    self.len += size
-    for i in 1..(size + 1) {
-        self.bytes[self.len - i] = (ZERO + n % 10) as u8
-        n /= 10
-    }
-}
-
 // The text as a string, with a 0 behind it, as the functions of C want it.
 fn text_t.view(*self):string {
-    self.bytes[self.len] = 0
-    var bytes = self.bytes[0..self.len]
-    return *(&bytes as anyptr as ptr<string>)
+    *(self.more(0) as ptr<u8>) = 0
+    return *(self as anyptr as ptr<string>)
 }
 
 // FNV-1a.
-fn text_t.hash(*self):num {
+fn string.hash(*self):num {
     num hash = 2166136261
-    for i in 0..self.len { hash = (hash ^ self.bytes[i] as num) * 16777619 }
+    for c in *self { hash = (hash ^ c as num) * 16777619 }
     return hash
 }
 
@@ -149,11 +151,31 @@ fn reader_t.take(*self):u8 {
     return self.text[self.at - 1]
 }
 
-// A number. Its first digit is read already.
-fn reader_t.number(*self, u8 first):num {
-    num value = first as num - ZERO
-    for self.text[self.at] >= ZERO && self.text[self.at] < COLON { value = value * 10 + self.take() as num - ZERO }
+// The next byte that says something: no blank, no comma and no colon.
+fn reader_t.next(*self):u8 {
+    for true {
+        u8 c = self.take()
+        if c != SPACE && c != COMMA && c != COLON { return c }
+    }
+    return 0
+}
+
+fn reader_t.number(*self):num {
+    u8 c = self.next()
+    num value = 0
+    for c - ZERO < 10 {
+        value = value * 10 + (c - ZERO) as num
+        c = self.take()
+    }
+    self.at -= 1
     return value
+}
+
+// What comes before the next byte like this one, which is read too.
+fn reader_t.until(*self, u8 end):string {
+    int start = self.at
+    for self.take() != end {}
+    return self.text[start..(self.at - 1)]
 }
 
 // Runs the one of these jobs that the question names.

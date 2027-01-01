@@ -2,46 +2,34 @@ mod jobs
 
 type shape_t = struct {
     num state
-    fn(ptr<shape_t>, num):num hit
+    num kind
 }
 
-fn adder(ptr<shape_t> self, num x):num {
-    self.state += x
-    return self.state >> 3
+// The value for this kind. Every one is worked out, because that costs less than a jump nobody can foresee.
+fn pick(num kind, num a, num b, num c, num d, num e):num {
+    num low = kind == 0 ? a : b
+    num high = kind == 2 ? c : d
+    return kind < 2 ? low : kind < 4 ? high : e
 }
 
-fn scaler(ptr<shape_t> self, num x):num {
-    self.state = (self.state ^ x) * 31
-    return self.state >> 5
-}
-
-fn turner(ptr<shape_t> self, num x):num {
-    self.state = (self.state << 5 | self.state >> 27) + x
-    return self.state
-}
-
-fn counter(ptr<shape_t> self, num x):num {
-    self.state += 1
-    return self.state * x
-}
-
-fn mixer(ptr<shape_t> self, num x):num {
-    self.state = self.state + x ^ self.state >> 7
-    return self.state >> 1
+fn shape_t.hit(*self, num x):num {
+    num s = self.state
+    num a = s + x
+    num b = (s ^ x) * 31
+    num c = (s << 5 | s >> 27) + x
+    num d = s + 1
+    num e = s + x ^ s >> 7
+    self.state = pick(self.kind, a, b, c, d, e)
+    return pick(self.kind, a >> 3, b >> 5, c, d * x, e >> 1)
 }
 
 fn shapes(num x, num steps, num _):num {
-    [fn(ptr<shape_t>, num):num;5] kinds = [adder, scaler, turner, counter, mixer]
-    var all = list<shape_t>(shape_t{hit: adder}, 1024)
+    var all = list<shape_t>(shape_t{}, 1024)
     for i in 0..1024 {
         x = roll(x)
-        all[i] = shape_t{state: x, hit: kinds[x % 5]}
+        all[i] = shape_t{state: x, kind: x % 5}
     }
-    for step in 0..steps {
-        var shape = &all[x >> 12 & 1023]
-        num hit = shape.hit(shape, x)
-        x = roll(x) ^ hit
-    }
-    for i in 0..1024 { x = x * 33 + all[i].hit(&all[i], 1) }
+    for step in 0..steps { x = roll(x) ^ all[x >> 12 & 1023].hit(x) }
+    for i in 0..1024 { x = x * 33 + all[i].hit(1) }
     return x
 }

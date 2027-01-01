@@ -5,38 +5,38 @@ import libc
 // One cell and the byte that ends it. A cell with quotes, commas or ends of lines in it stands in quotes, its own ones twice.
 fn text_t.cell(*self, string cell, u8 end) {
     bool quoted = libc.strpbrk(cell.to_cstr(), '",\n'.to_cstr()) != null
-    if quoted { self.byte(QUOTE) }
+    if quoted { self.push(QUOTE) }
     for c in cell {
-        if c == QUOTE { self.byte(QUOTE) }
-        self.byte(c)
+        if c == QUOTE { self.push(c) }
+        self.push(c)
     }
-    if quoted { self.byte(QUOTE) }
-    self.byte(end)
+    if quoted { self.push(QUOTE) }
+    self.push(end)
 }
 
 // Reads a cell and the byte that ends it.
-fn reader_t.cell(*self):text_t {
+fn reader_t.cell(*self):string {
     var cell = text(32)
     bool quoted = false
     for true {
         u8 c = self.take()
-        if !quoted && (c == COMMA || c == NEWLINE) { return cell }
-        if c != QUOTE {
-            cell.byte(c)
-        } else if quoted && self.text[self.at] == QUOTE {
-            cell.byte(self.take())
-        } else {
+        if c == QUOTE {
             quoted = !quoted
+            // The second one of two is part of the cell.
+            if quoted && self.text[self.at - 2] == QUOTE { cell.push(c) }
+        } else if quoted || c != COMMA && c != NEWLINE {
+            cell.push(c)
+        } else {
+            return cell.view()
         }
     }
-    return cell
+    return ''
 }
 
 fn csv(num dice, num n, num _):num {
     [string;4] cities = ['cairo', 'lima', 'oslo', 'tokyo']
-    string header = 'city,note,amount\n'
     var out = text(n * 40 + 32)
-    out.put(header)
+    out.put('city,note,amount\n')
     for i in 0..n {
         out.cell(cities[dice.roll() >> 30], COMMA)
         num quoted = dice.roll() >> 31
@@ -45,24 +45,26 @@ fn csv(num dice, num n, num _):num {
         if quoted > 0 {
             note.put(', "')
             note.word(dice.word())
-            note.put('"')
+            note.push(QUOTE)
         }
         out.cell(note.view(), COMMA)
         num amount = dice.roll() >> 20
         out.number(amount)
-        out.byte(NEWLINE)
+        out.push(NEWLINE)
     }
-    var reader = reader_t{text: out.view(), at: header.len()}
-    [num;4] sums = []
+    var reader = reader_t{text: out.view()}
+    reader.until(NEWLINE)
+    // One for each city.
+    var sums = list<num>(0, 4)
     for row in 0..n {
-        var city = reader.cell()
-        var note = reader.cell()
-        var amount = reader.cell()
+        string city = reader.cell()
+        string note = reader.cell()
+        string amount = reader.cell()
         for i in 0..4 {
-            if city.view() == cities[i] { sums[i] += note.len + libc.atol(amount.view().to_cstr()) as num }
+            if city == cities[i] { sums[i] += note.len() as num + libc.atol(amount.to_cstr()) as num }
         }
     }
     num total = 0
-    for i in 0..4 { total = fold(total, sums[i]) }
+    for sum in sums { total = fold(total, sum) }
     return total
 }

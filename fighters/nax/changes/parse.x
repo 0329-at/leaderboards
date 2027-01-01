@@ -1,7 +1,5 @@
 mod jobs
 
-const SLASH = 47
-
 // A sum such as (3 + x) * 7, with a 0 at the end.
 fn sheet(num dice, num terms):text_t {
     var out = text(terms * 11 + 9)
@@ -10,18 +8,18 @@ fn sheet(num dice, num terms):text_t {
     for i in 0..terms {
         if i > 0 { out.put(signs[dice.roll() >> 28 & 3]) }
         if dice.roll() >> 30 == 0 && depth < 8 {
-            out.byte(OPEN)
+            out.push(OPEN)
             depth += 1
         }
         num value = dice.roll()
         if value >> 28 > 0 { out.number(value >> 8 & 65535) } else { out.put('x') }
         if dice.roll() >> 30 == 0 && depth > 0 {
-            out.byte(CLOSE)
+            out.push(CLOSE)
             depth -= 1
         }
     }
-    for i in 0..depth { out.byte(CLOSE) }
-    out.byte(0)
+    for i in 0..depth { out.push(CLOSE) }
+    out.push(0)
     return out
 }
 
@@ -65,16 +63,18 @@ fn value(string sheet, num x):num {
                 at += 1
             }
         }
-        if now.op == STAR {
-            now.product *= number
-        } else if now.op == SLASH {
-            if number == 0 { return 57005 }
-            now.product /= number
-        } else {
-            now.sum += now.sign * now.product
-            // Plus is 43 and minus is 45, which makes 1 and -1.
-            now.sign = 44 - now.op as num
-            now.product = number
+        match now.op {
+            STAR -> { now.product *= number }
+            47 -> {     // a slash
+                if number == 0 { return 57005 }
+                now.product /= number
+            }
+            _ -> {
+                now.sum += now.sign * now.product
+                // Plus is 43 and minus is 45, which makes 1 and -1.
+                now.sign = 44 - now.op as num
+                now.product = number
+            }
         }
     }
     return 0

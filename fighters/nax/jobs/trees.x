@@ -1,43 +1,25 @@
 mod jobs
 
-// The left branch stands right behind its tree. A leaf has no right one: 0.
-type tree_t = struct {
-    num value
-    num right
-}
-
-type grove_t = struct {
-    [tree_t] trees
-    num count
-}
-
-fn grove_t.plant(*self, num depth, num x):num {
-    num at = self.count
-    self.count += 1
-    self.trees[at].value = x
-    self.trees[at].right = 0
-    if depth > 0 {
-        x = roll(x)
-        self.plant(depth - 1, x)
-        self.trees[at].right = self.plant(depth - 1, x + 1)
+// A complete tree, level by level: the branches of place i are at 2 * i and 2 * i + 1.
+fn sprout(num depth, num x):[num] {
+    var tree = list<num>(x, 2 << depth)
+    for i in 1..(tree.len() / 2) {
+        x = roll(tree[i])
+        tree[i * 2] = x
+        tree[i * 2 + 1] = x + 1
     }
-    return at
+    return tree
 }
 
-fn grove_t.sum(*self, num at):num {
-    var tree = self.trees[at]
-    if tree.right == 0 { return tree.value }
-    return (self.sum(at + 1) * 31 ^ self.sum(tree.right)) + tree.value
+// Adds the branches to their trees, from the leaves down to the root.
+fn harvest([num] tree):num {
+    for int i = tree.len() / 2 - 1; i > 0; i -= 1 { tree[i] += tree[i * 2] * 31 ^ tree[i * 2 + 1] }
+    return tree[1]
 }
 
 fn trees(num seed, num depth, num rounds):num {
-    var grove = grove_t{trees: list<tree_t>(tree_t{}, 4 << depth)}
-    num kept = grove.plant(depth, seed)
+    var kept = sprout(depth, seed)
     num total = 0
-    for r in 0..rounds {
-        // The one before is gone.
-        grove.count = 2 << depth
-        total = total * 33 + grove.sum(grove.plant(depth, seed + r))
-    }
-    return total ^ grove.sum(kept)
+    for r in 0..rounds { total = total * 33 + harvest(sprout(depth, seed + r)) }
+    return total ^ harvest(kept)
 }

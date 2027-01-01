@@ -14,12 +14,12 @@ fn text_t.marked(*self, string mark, u64 word) {
 
 fn text_t.phrase(*self, ptr<num> dice) {
     for i in 0..(3 + (dice.roll() >> 29)) {
-        if i > 0 { self.byte(SPACE) }
+        if i > 0 { self.push(SPACE) }
         match dice.roll() >> 28 {
             0 -> self.marked('**', dice.word())
             1 -> self.marked('`', dice.word())
-            2 -> self.byte(LESS)
-            3 -> self.byte(AND)
+            2 -> self.push(LESS)
+            3 -> self.push(AND)
             _ -> self.word(dice.word())
         }
     }
@@ -30,8 +30,8 @@ fn document(num dice, num blocks):text_t {
     for i in 0..blocks {
         num kind = dice.roll() >> 29
         if kind == 0 {
-            for level in 0..(1 + (dice.roll() >> 30) % 3) { out.byte(HASH) }
-            out.byte(SPACE)
+            for level in 0..(1 + (dice.roll() >> 30) % 3) { out.push(HASH) }
+            out.push(SPACE)
         } else if kind < 4 {
             out.put('- ')
         }
@@ -39,11 +39,11 @@ fn document(num dice, num blocks):text_t {
             for cell in 0..(2 + (dice.roll() >> 31)) {
                 out.put('| ')
                 out.phrase(&dice)
-                out.byte(SPACE)
+                out.push(SPACE)
             }
-            out.byte(BAR)
+            out.push(BAR)
         } else if kind != 4 { out.phrase(&dice) }
-        out.byte(NEWLINE)
+        out.push(NEWLINE)
     }
     return out
 }
@@ -51,17 +51,22 @@ fn document(num dice, num blocks):text_t {
 fn text_t.tag(*self, string start, string name) {
     self.put(start)
     self.put(name)
-    self.byte(MORE)
+    self.push(MORE)
 }
 
-// A line of the page, with its tag around it.
-fn text_t.element(*self, string name, [u8] line) {
+// A piece of the page with its tag around it, and without the blanks at its ends.
+fn text_t.element(*self, string name, string piece) {
     self.tag('<', name)
     bool bold = false
     bool code = false
-    for int i = 0; i < line.len(); i += 1 {
-        u8 c = line[i]
-        if c == STAR && line[i + 1] == STAR {
+    int end = piece.len()
+    for piece[end - 1] == SPACE { end -= 1 }
+    int i = 0
+    for piece[i] == SPACE { i += 1 }
+    for i < end {
+        u8 c = piece[i]
+        i += 1
+        if c == STAR && piece[i] == STAR {
             bold = !bold
             self.put(bold ? '<b>' : '</b>')
             i += 1
@@ -73,61 +78,51 @@ fn text_t.element(*self, string name, [u8] line) {
         } else if c == AND {
             self.put('&amp;')
         } else {
-            self.byte(c)
+            self.push(c)
         }
     }
     self.tag('</', name)
 }
 
-fn render(text_t page):text_t {
+fn markdown(num dice, num blocks, num _):num {
+    var page = document(dice, blocks)
     // One more empty line closes the list that is still open at the end.
-    page.byte(NEWLINE)
-    var out = text(page.len * 4)
+    page.push(NEWLINE)
+    var reader = reader_t{text: page.view()}
+    var out = text(page.len() as num * 4)
     string inside = ''
-    num start = 0
-    for start < page.len {
-        num end = start
-        for page.bytes[end] != NEWLINE { end += 1 }
-        u8 first = page.bytes[start]
+    for reader.at < page.len() {
+        u8 first = page[reader.at]
+        string line = reader.until(NEWLINE)
         string around = first == DASH ? 'ul' : first == BAR ? 'table' : ''
         if around != inside {
             if inside != '' {
                 out.tag('</', inside)
-                out.byte(NEWLINE)
+                out.push(NEWLINE)
             }
             if around != '' {
                 out.tag('<', around)
-                out.byte(NEWLINE)
+                out.push(NEWLINE)
             }
             inside = around
         }
+        if first == NEWLINE { continue }
         if first == DASH {
-            out.element('li', page.bytes[(start + 2)..end])
+            out.element('li', line[1..])
         } else if first == HASH {
-            [string;3] names = ['h1', 'h2', 'h3']
-            num level = 0
-            for page.bytes[start + level + 1] == HASH { level += 1 }
-            out.element(names[level], page.bytes[(start + level + 2)..end])
+            [string;4] names = ['', 'h1', 'h2', 'h3']
+            int level = 1
+            for line[level] == HASH { level += 1 }
+            out.element(names[level], line[level..])
         } else if first == BAR {
+            var cells = reader_t{text: line, at: 1}
             out.put('<tr>')
-            num cell = start + 2
-            for i in cell..end {
-                if page.bytes[i] == BAR {
-                    out.element('td', page.bytes[cell..(i - 1)])
-                    cell = i + 2
-                }
-            }
+            for cells.at < line.len() { out.element('td', cells.until(BAR)) }
             out.put('</tr>')
-        } else if end > start {
-            out.element('p', page.bytes[start..end])
+        } else {
+            out.element('p', line)
         }
-        if end > start { out.byte(NEWLINE) }
-        start = end + 1
+        out.push(NEWLINE)
     }
-    return out
-}
-
-fn markdown(num seed, num blocks, num _):num {
-    var out = render(document(seed, blocks))
-    return out.hash()
+    return out.view().hash()
 }

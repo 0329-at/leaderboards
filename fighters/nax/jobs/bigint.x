@@ -78,7 +78,7 @@ fn bigint(num dice, num n, num rounds):num {
         var out = text(row.len() as num * 8)
         out.number(row[high])
         for i in 0..high { out.digits(row[high - 1 - i], 8) }
-        total = fold(total, out.hash())
+        total = fold(total, out.view().hash())
     }
     return total
 }

@@ -10,8 +10,8 @@ fn snapshots(num dice, num n, num _):num {
     // Every version is a number: where its root is. 0 is the empty tree.
     var nodes = blank<node_t>(n * 40)
     nodes[0] = node_t{}
-    var versions = list<num>(0, n + 1)
     num used = 1
+    var versions = list<num>(0, n + 1)
     for i in 0..n {
         num key = dice.roll() >> 12
         // The nodes on the way to the key are copied, one behind the other. All others are shared.
@@ -39,8 +39,11 @@ fn snapshots(num dice, num n, num _):num {
         num key = dice.roll() >> 12
         num last = 0
         for at > 0 && last != key {
-            last = nodes[at].key
-            at = key < last ? nodes[at].left : nodes[at].right
+            var node = nodes[at]
+            last = node.key
+            num left = node.left
+            num right = node.right
+            at = key < last ? left : right
         }
         total = fold(total, last)
     }
