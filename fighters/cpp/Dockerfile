@@ -1,6 +1,10 @@
 # Every stage starts from the same empty Linux image, so what a stage adds is what C++ needs.
 FROM debian:trixie-slim AS libraries
-RUN apt-get update && apt-get install -y --no-install-recommends make libc6-dev libgmp-dev libgtest-dev libssl-dev nlohmann-json3-dev
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        xmake mold libc6-dev libgmp-dev libgtest-dev libssl-dev nlohmann-json3-dev
+
+# xmake refuses to run as root unless told it is fine in a container.
+ENV XMAKE_ROOT=y
 
 # GCC brings its standard library and the sanitizers along.
 FROM libraries AS gcc-dev
