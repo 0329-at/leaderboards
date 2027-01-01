@@ -2,7 +2,8 @@ mod jobs
 
 // A complete tree, level by level: the branches of place i are at 2 * i and 2 * i + 1.
 fn sprout(num depth, num x):[num] {
-    var tree = list<num>(x, 2 << depth)
+    var tree = blank<num>(2 << depth)
+    tree[1] = x
     for i in 1..(tree.len() / 2) {
         x = roll(tree[i])
         tree[i * 2] = x

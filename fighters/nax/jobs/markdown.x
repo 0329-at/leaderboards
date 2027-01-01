@@ -100,15 +100,15 @@ fn markdown(num dice, num blocks, num _):num {
             inside = around
         }
         if first == NEWLINE { continue }
-        if first == DASH {
-            out.element('li', line[1..])
-        } else if first == HASH {
-            [string;4] names = ['', 'h1', 'h2', 'h3']
-            int level = 1
-            for line[level] == HASH { level += 1 }
-            out.element(names[level], line[level..])
-        } else {
-            out.element('p', line)
+        match first {
+            DASH -> { out.element('li', line[1..]) }
+            HASH -> {
+                [string;4] names = ['', 'h1', 'h2', 'h3']
+                int level = 1
+                for line[level] == HASH { level += 1 }
+                out.element(names[level], line[level..])
+            }
+            _ -> { out.element('p', line) }
         }
         out.push(NEWLINE)
     }

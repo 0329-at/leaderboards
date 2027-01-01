@@ -174,8 +174,10 @@ fn reader_t.number(*self):num {
 // What comes before the next byte like this one, which is read too.
 fn reader_t.until(*self, u8 end):string {
     int start = self.at
-    for self.take() != end {}
-    return self.text[start..(self.at - 1)]
+    int stop = start
+    for self.text[stop] != end { stop += 1 }
+    self.at = stop + 1
+    return self.text[start..stop]
 }
 
 // Runs the one of these jobs that the question names.

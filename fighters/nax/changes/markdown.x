@@ -107,20 +107,21 @@ fn markdown(num dice, num blocks, num _):num {
             inside = around
         }
         if first == NEWLINE { continue }
-        if first == DASH {
-            out.element('li', line[1..])
-        } else if first == HASH {
-            [string;4] names = ['', 'h1', 'h2', 'h3']
-            int level = 1
-            for line[level] == HASH { level += 1 }
-            out.element(names[level], line[level..])
-        } else if first == BAR {
-            var cells = reader_t{text: line, at: 1}
-            out.put('<tr>')
-            for cells.at < line.len() { out.element('td', cells.until(BAR)) }
-            out.put('</tr>')
-        } else {
-            out.element('p', line)
+        match first {
+            DASH -> { out.element('li', line[1..]) }
+            HASH -> {
+                [string;4] names = ['', 'h1', 'h2', 'h3']
+                int level = 1
+                for line[level] == HASH { level += 1 }
+                out.element(names[level], line[level..])
+            }
+            BAR -> {
+                var cells = reader_t{text: line, at: 1}
+                out.put('<tr>')
+                for cells.at < line.len() { out.element('td', cells.until(BAR)) }
+                out.put('</tr>')
+            }
+            _ -> { out.element('p', line) }
         }
         out.push(NEWLINE)
     }

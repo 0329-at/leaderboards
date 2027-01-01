@@ -5,25 +5,26 @@ type shape_t = struct {
     num kind
 }
 
+// Nobody can foresee the kind. These become selects and no jumps.
 fn shape_t.hit(*self, num x):num {
-    match self.kind {
-        0 -> {
-            self.state += x
-            return self.state >> 3
-        }
-        1 -> {
-            self.state = (self.state ^ x) * 31
-            return self.state >> 5
-        }
-        2 -> {
-            self.state = (self.state << 5 | self.state >> 27) + x
-            return self.state
-        }
-        _ -> {
-            self.state += 1
-            return self.state * x
-        }
+    num kind = self.kind
+    num old = self.state
+    num state = old + 1
+    num hit = state * x
+    if kind == 0 {
+        state = old + x
+        hit = state >> 3
     }
+    if kind == 1 {
+        state = (old ^ x) * 31
+        hit = state >> 5
+    }
+    if kind == 2 {
+        state = (old << 5 | old >> 27) + x
+        hit = state
+    }
+    self.state = state
+    return hit
 }
 
 fn shapes(num x, num steps, num _):num {

@@ -19,17 +19,18 @@ fn lru(num x, num size, num steps):num {
         x = roll(x)
         num key = (x >> 8) % (size * 2)
         num i = at[key]
-        num value = places[i].value
+        var place = &places[i]
+        num value = place.value
         if i == 0 {
             value = 1
             i = places[0].newer
-            at[places[i].key] = 0
+            place = &places[i]
+            at[place.key] = 0
             at[key] = i
-            places[i].key = key
-            places[i].value = x
+            place.key = key
+            place.value = x
         }
         // Out of the ring, and in again as the newest.
-        var place = &places[i]
         places[place.older].newer = place.newer
         places[place.newer].older = place.older
         place.older = places[0].older
